@@ -367,8 +367,8 @@ export function BuyCheckout({
           <form onSubmit={handleSubmit} className="pay-form h-fit space-y-5 rounded-2xl bg-card p-6 shadow-e2 sm:p-7 lg:sticky lg:top-[88px] lg:col-start-2 lg:row-span-2 lg:row-start-1" noValidate>
             {isCloud && (
               <>
-                <Field label="Workspace address" required>
-                  <WorkspaceAddressField value={slug} onChange={changeSlug} onVerdict={setAddressVerdict} inputClassName={inputCls} refused={addressRefused} error={fieldErrors.address} />
+                <Field label="Workspace address" required error={errorFor("address")}>
+                  <WorkspaceAddressField value={slug} onChange={changeSlug} onVerdict={setAddressVerdict} inputClassName={inputCls} refused={addressRefused} errorId={errorFor("address")?.id} />
                 </Field>
                 <fieldset>
                   <legend className={FIELD_LABEL}>AI features</legend>
@@ -510,17 +510,29 @@ export function BuyCheckout({
             {/* Its words wrap, balanced, rather than run out of the form: a
                 button keeps one line (ui-btn), and these are the site's
                 longest, a price and its estimate (at 390 px they overflowed). */}
+            {/* The lock is part of the words, so wrapped it rides beside the
+                first word and the words centre as one. Busy, "Processing…"
+                sits over the label made invisible: the button keeps its
+                height (two lines stay two lines) and nothing under it jumps. */}
             <Button type="submit" disabled={busy} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance">
-              <Icon name="lock" />
-              {busy
-                ? "Processing…"
-                : isCloud
-                  ? // The chosen plan's own price: Business once read Team's here.
-                    // The rupees first, the figure on Razorpay's window (plan A6).
-                    `Subscribe for ${priceWithEstimate(pricing, price.inr, region, price.per)}`
-                  : pricing.charge_usd
-                    ? `Pay ${isIndia ? fmtINR(pricing.lifetime_inr) : fmtUSD(pricing.lifetime_usd)} & get your key`
-                    : `Pay ${priceWithEstimate(pricing, pricing.lifetime_inr, region)} and get your key`}
+              <span className="grid min-w-0 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+                <span aria-hidden={busy || undefined} className={busy ? "invisible" : undefined}>
+                  <PayLock />
+                  {isCloud
+                    ? // The chosen plan's own price: Business once read Team's here.
+                      // The rupees first, the figure on Razorpay's window (plan A6).
+                      `Subscribe for ${priceWithEstimate(pricing, price.inr, region, price.per)}`
+                    : pricing.charge_usd
+                      ? `Pay ${isIndia ? fmtINR(pricing.lifetime_inr) : fmtUSD(pricing.lifetime_usd)} & get your key`
+                      : `Pay ${priceWithEstimate(pricing, pricing.lifetime_inr, region)} and get your key`}
+                </span>
+                {busy && (
+                  <span>
+                    <PayLock />
+                    Processing…
+                  </span>
+                )}
+              </span>
             </Button>
             </div>
             {/* The one sentence about money that has to be read before it is
@@ -586,6 +598,11 @@ const inputCls =
   "ui-field";
 
 /** The fields a submit checks, in the order they sit in the form: focus goes to the first that needs fixing. */
+/** The pay button's lock, inline with its words, beside the first one. */
+function PayLock() {
+  return <Icon name="lock" className="mr-1.5 inline-block align-[-0.125em]" />;
+}
+
 const CHECKED_FIELDS = ["address", "email", "gstin"] as const;
 type CheckedField = (typeof CHECKED_FIELDS)[number];
 type FieldErrors = Partial<Record<CheckedField, string>>;

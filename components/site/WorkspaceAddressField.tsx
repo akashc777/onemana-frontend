@@ -17,7 +17,7 @@ export function WorkspaceAddressField({
   onVerdict,
   inputClassName,
   refused = false,
-  error,
+  errorId,
 }: {
   value: string;
   onChange: (slug: string) => void;
@@ -29,8 +29,13 @@ export function WorkspaceAddressField({
    * live check alone only marks it, with the ring and its words.
    */
   refused?: boolean;
-  /** Why a submit was refused, said in the field's own line under it until the address changes. */
-  error?: string;
+  /**
+   * The id of a refused submit's words about this address, drawn under it by
+   * its Field (components/ui/Field.tsx) as every field's error is, until the
+   * address changes. While they are shown the field points at them, and its
+   * own line steps aside, so the error is said once.
+   */
+  errorId?: string;
 }) {
   const [verdict, setVerdict] = useState<SlugVerdict | null>(null);
   const [checking, setChecking] = useState(false);
@@ -68,9 +73,7 @@ export function WorkspaceAddressField({
     };
   }, [value]);
 
-  const tone = error
-    ? "text-danger-ink"
-    : verdict?.tone === "ok"
+  const tone = verdict?.tone === "ok"
       ? "text-success-ink"
       : verdict?.tone === "bad"
         ? "text-danger-ink"
@@ -88,15 +91,17 @@ export function WorkspaceAddressField({
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          aria-describedby="workspace-address-status"
-          aria-invalid={refused || Boolean(error) || verdict?.tone === "bad" || undefined}
+          aria-describedby={errorId ?? "workspace-address-status"}
+          aria-invalid={refused || Boolean(errorId) || verdict?.tone === "bad" || undefined}
           data-shake={refused || undefined}
         />
         <span className="shrink-0 text-small text-muted-foreground">.{WORKSPACE_ZONE}</span>
       </div>
-      <span id="workspace-address-status" role="status" className={`mt-1 block text-caption ${tone}`}>
-        {error
-          ? error
+      {/* Always drawn, so a check's words are announced as they come; empty
+          while a refused submit's error is shown in its place. */}
+      <span id="workspace-address-status" role="status" className={errorId ? "sr-only" : `mt-1 block text-caption ${tone}`}>
+        {errorId
+          ? ""
           : checking
             ? "Checking…"
             : verdict

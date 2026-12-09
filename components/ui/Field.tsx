@@ -40,9 +40,11 @@ export function Field({
   error?: { id: string; text: string } | null;
   children: ReactNode;
 }) {
-  // The error sits outside the <label>, so it describes the field without
-  // becoming part of its name. The wrapper is always drawn, so the control
-  // keeps its place (and its focus) as an error comes and goes.
+  // While there is an error it takes the hint's place, right under the
+  // field: its words carry the hint's reason, so the field says it once. It
+  // sits outside the <label>, so it describes the field without becoming part
+  // of its name. The wrapper is always drawn, so the control keeps its place
+  // (and its focus) as an error comes and goes.
   return (
     <div>
       <label className="block">
@@ -50,7 +52,7 @@ export function Field({
           {label} {required && <RequiredMark />}
         </span>
         {children}
-        {hint && <span className={FIELD_HINT}>{hint}</span>}
+        {hint && !error && <span className={FIELD_HINT}>{hint}</span>}
       </label>
       {error && <FieldError id={error.id}>{error.text}</FieldError>}
     </div>
@@ -59,8 +61,9 @@ export function Field({
 
 /**
  * A refused submit's words about one field, directly under it in the danger
- * ink with the alert mark (more than colour). Not an alert: focus moves to the
- * field, and the field reads it out as its description.
+ * ink with the alert mark (more than colour), the one look every field's error
+ * has. Not an alert, nor in a live region: focus moves to the field, and the
+ * field reads it out as its description, once.
  */
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
