@@ -10,7 +10,9 @@ import { defaultPricing } from "@/lib/pricing"
  * a visitor who deleted "40" and typed "120" got "1120", and the totals were
  * worked out for 1,000 people (the most the calculator takes). Typing,
  * deleting, pasting and a phone's number pad all leave exactly what was typed
- * in the field, and the totals follow it.
+ * in the field, and the totals follow it. Above 1,000 the field shows 1000 at
+ * once (the calculator's most), so it never shows a team the totals are not
+ * priced for.
  */
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -104,14 +106,25 @@ describe("the cost calculator's team field", () => {
     expect(sentence(host)).toContain("for 40 people")
   })
 
-  it("over a thousand is priced for the thousand the calculator takes, and says so on leaving", async () => {
+  it("over a thousand, the field shows the thousand the calculator takes at once, as the totals are priced", async () => {
     const { host, field } = await mount()
     await becomes(field, "1500")
-    expect(field.value).toBe("1500")
+    // Never 1500 in the field beside a price for 1000.
+    expect(field.value).toBe("1000")
     expect(sentence(host)).toContain("for 1000 people")
     await act(async () => {
       field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
     })
+    expect(field.value).toBe("1000")
+  })
+
+  it("a pasted 1,200 shows 1000 at once; a thousand typed as it is stays as typed", async () => {
+    const { field } = await mount()
+    await becomes(field, "1,200")
+    expect(field.value).toBe("1000")
+    await becomes(field, "100")
+    expect(field.value).toBe("100")
+    await becomes(field, "1000")
     expect(field.value).toBe("1000")
   })
 })

@@ -47,10 +47,15 @@ const clampTeam = (n: number) => Math.min(1000, Math.max(1, n))
  * pasted "1,200" or "1 200" reads as twelve hundred.
  */
 export const teamFromText = (text: string): number | null => {
+    const n = numberIn(text)
+    return n !== null && n >= 1 ? clampTeam(n) : null
+}
+
+/** The whole number in what was typed, unclamped, or null if there is none. */
+const numberIn = (text: string): number | null => {
     const digits = text.replace(/[\s,'\u00a0\u202f_]/g, "")
     if (!/^\d+$/.test(digits)) return null
-    const n = Number(digits)
-    return n >= 1 ? clampTeam(n) : null
+    return Number(digits)
 }
 
 // The totals are in the reader's money. In India, rupees: the rivals' dollar
@@ -71,6 +76,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
     // The field shows what was typed, exactly, while it has focus: putting a
     // number back into an emptied field turned "120" into "1120". The totals
     // follow the last team it held; leaving the field shows that team again.
+    // Above 1000 it shows 1000 at once, the team the totals are priced for.
     const [typed, setTyped] = useState<string | null>(null)
     const setPeople = (next: number | ((n: number) => number)) => {
         setTyped(null)
@@ -122,7 +128,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                             const text = e.target.value
                             const n = teamFromText(text)
                             if (n !== null) setPeopleNow(n)
-                            setTyped(text)
+                            setTyped(n !== null && (numberIn(text) ?? 0) > n ? String(n) : text)
                         }}
                         onBlur={() => setTyped(null)}
                         className="ui-field w-20 text-center tabular-nums"
