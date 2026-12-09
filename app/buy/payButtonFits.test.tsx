@@ -13,10 +13,12 @@ import { defaultPricing } from "@/lib/pricing"
 /**
  * THE PAY BUTTON FITS A PHONE. Every button keeps its words on one line
  * (ui-btn, white-space: nowrap), and the pay button's are the longest on the
- * site: "Pay ₹24,999 (≈ $258) and get your key", "Subscribe for ₹… (≈ …)". At
- * 390 px they ran past the button's right edge and out of the form. The pay
- * button may wrap to a second line, balanced, and never grows wider than the
- * form; measured in a browser at 390 px with touch, light and dark.
+ * site: "Pay ₹24,999 (≈ $…) and get your key", "Subscribe for ₹… (≈ …)". On
+ * one line the licence's ran through the button's padding to 5 px from its
+ * edge at 390 px, 10 px past the edge at 360 px, and past the form as well at
+ * 320 px. The pay button may wrap to a second line, balanced, and never grows
+ * wider than the form; measured in a browser at 390 px with touch, light and
+ * dark, and at 360 and 320 px.
  */
 function payButton(html: string): string {
   const at = html.indexOf('type="submit"')
