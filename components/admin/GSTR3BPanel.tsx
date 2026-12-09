@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { adminApi, downloadWithToken, type GSTR3BSummary, type GSTR3BRecon, type GSTR3BManual } from "@/lib/adminApi";
+import { adminApi, downloadWithToken, type GSTR3BManual } from "@/lib/adminApi";
+import { usePeriodPreview } from "@/hooks/usePeriodPreview";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -27,37 +28,29 @@ export function GSTR3BPanel() {
   const [year, setYear] = useState(init.year);
   const [month, setMonth] = useState(init.month);
   const [manual, setManual] = useState<GSTR3BManual>({});
-  const [summary, setSummary] = useState<GSTR3BSummary | null>(null);
-  const [recon, setRecon] = useState<GSTR3BRecon | null>(null);
-  const [loading, setLoading] = useState(false);
+  // The preview is the chosen month's, as the download is (hooks/usePeriodPreview).
+  const shown = usePeriodPreview(`${year}-${month}`, () => adminApi.gstr3bSummary(year, month, manual), "Failed to generate GSTR-3B preview.");
+  const summary = shown.data?.summary ?? null;
+  const recon = shown.data?.recon ?? null;
   const [downloading, setDownloading] = useState(false);
-  const [err, setErr] = useState("");
+  const [downloadErr, setDownloadErr] = useState("");
+  const err = downloadErr || shown.error;
 
   const years: number[] = [];
   for (let y = new Date().getFullYear(); y >= 2017; y--) years.push(y);
 
-  async function preview() {
-    setLoading(true);
-    setErr("");
-    setSummary(null);
-    try {
-      const { summary, recon } = await adminApi.gstr3bSummary(year, month, manual);
-      setSummary(summary);
-      setRecon(recon);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to generate GSTR-3B preview.");
-    } finally {
-      setLoading(false);
-    }
+  function preview() {
+    setDownloadErr("");
+    void shown.preview();
   }
 
   async function download() {
     setDownloading(true);
-    setErr("");
+    setDownloadErr("");
     try {
       await downloadWithToken(adminApi.gstr3bJsonUrl(year, month, manual), `GSTR3B_${year}-${String(month).padStart(2, "0")}.json`);
     } catch {
-      setErr("Download failed. Please retry.");
+      setDownloadErr("Download failed. Please retry.");
     } finally {
       setDownloading(false);
     }
@@ -88,8 +81,8 @@ export function GSTR3BPanel() {
             {years.map((y) => (<option key={y} value={y}>{y}</option>))}
           </select>
         </label>
-        <button onClick={preview} disabled={loading} className="btn-ghost px-4 py-2 text-sm">
-          {loading ? "Generating…" : "Preview"}
+        <button onClick={preview} disabled={shown.loading} className="btn-ghost px-4 py-2 text-sm">
+          {shown.loading ? "Generating…" : "Preview"}
         </button>
         <button onClick={download} disabled={downloading} className="btn-primary px-4 py-2 text-sm">
           {downloading ? "Downloading…" : "Download JSON"}

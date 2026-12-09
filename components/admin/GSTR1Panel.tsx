@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { adminApi, downloadWithToken, type GSTR1Summary, type GSTR1Exception } from "@/lib/adminApi";
+import { adminApi, downloadWithToken } from "@/lib/adminApi";
+import { usePeriodPreview } from "@/hooks/usePeriodPreview";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -26,37 +27,29 @@ export function GSTR1Panel() {
   const init = defaultPeriod();
   const [year, setYear] = useState(init.year);
   const [month, setMonth] = useState(init.month);
-  const [summary, setSummary] = useState<GSTR1Summary | null>(null);
-  const [exceptions, setExceptions] = useState<GSTR1Exception[]>([]);
-  const [loading, setLoading] = useState(false);
+  // The preview is the chosen month's, as the download is (hooks/usePeriodPreview).
+  const shown = usePeriodPreview(`${year}-${month}`, () => adminApi.gstr1Summary(year, month), "Failed to generate GSTR-1 preview.");
+  const summary = shown.data?.summary ?? null;
+  const exceptions = shown.data?.exceptions ?? [];
   const [downloading, setDownloading] = useState(false);
-  const [err, setErr] = useState("");
+  const [downloadErr, setDownloadErr] = useState("");
+  const err = downloadErr || shown.error;
 
   const years: number[] = [];
   for (let y = new Date().getFullYear(); y >= 2017; y--) years.push(y);
 
-  async function preview() {
-    setLoading(true);
-    setErr("");
-    setSummary(null);
-    try {
-      const { summary, exceptions } = await adminApi.gstr1Summary(year, month);
-      setSummary(summary);
-      setExceptions(exceptions);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to generate GSTR-1 preview.");
-    } finally {
-      setLoading(false);
-    }
+  function preview() {
+    setDownloadErr("");
+    void shown.preview();
   }
 
   async function download() {
     setDownloading(true);
-    setErr("");
+    setDownloadErr("");
     try {
       await downloadWithToken(adminApi.gstr1JsonUrl(year, month), `GSTR1_${year}-${String(month).padStart(2, "0")}.json`);
     } catch {
-      setErr("Download failed. Please retry.");
+      setDownloadErr("Download failed. Please retry.");
     } finally {
       setDownloading(false);
     }
@@ -86,8 +79,8 @@ export function GSTR1Panel() {
             ))}
           </select>
         </label>
-        <button onClick={preview} disabled={loading} className="btn-ghost px-4 py-2 text-sm">
-          {loading ? "Generating…" : "Preview"}
+        <button onClick={preview} disabled={shown.loading} className="btn-ghost px-4 py-2 text-sm">
+          {shown.loading ? "Generating…" : "Preview"}
         </button>
         <button onClick={download} disabled={downloading} className="btn-primary px-4 py-2 text-sm">
           {downloading ? "Downloading…" : "Download JSON"}
