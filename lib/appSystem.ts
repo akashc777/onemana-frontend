@@ -63,8 +63,9 @@ export const SHARED: Record<"light" | "dark", Record<string, [number, number, nu
     warning: [178, 107, 0],
     danger: [209, 41, 61],
     // Words on a danger fill (a destructive button), as brand-foreground is
-    // on the brand: white here (5.1:1), a dark red ink in dark, where white on
-    // the lighter red was 3.4:1. The app's destructive-foreground.
+    // on the brand: white here (5.1:1), the app's near-black ink in dark,
+    // where white on the lighter red was 3.4:1. The app's
+    // destructive-foreground in both themes.
     "danger-foreground": [255, 255, 255],
     info: [47, 111, 219],
     "success-ink": [23, 107, 58],
@@ -97,7 +98,7 @@ export const SHARED: Record<"light" | "dark", Record<string, [number, number, nu
     success: [76, 195, 138],
     warning: [240, 180, 76],
     danger: [242, 85, 90],
-    "danger-foreground": [34, 16, 15], // #22100F, 5.4:1 on danger
+    "danger-foreground": [14, 15, 17], // #0E0F11, 5.7:1 on danger
     info: [110, 164, 245],
     "success-ink": [76, 195, 138],
     "warning-ink": [240, 180, 76],

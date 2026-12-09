@@ -91,7 +91,7 @@ function PollMoment() {
 
 function CallButton({ icon, danger = false }: { icon: "mic" | "video" | "browser" | "close"; danger?: boolean }) {
   return (
-    <span className={`grid size-7 place-items-center rounded-full ${danger ? "bg-danger text-white" : "bg-muted text-muted-foreground shadow-[inset_0_0_0_1px_var(--line-c)]"}`}>
+    <span className={`grid size-7 place-items-center rounded-full ${danger ? "bg-danger text-danger-foreground" : "bg-muted text-muted-foreground shadow-[inset_0_0_0_1px_var(--line-c)]"}`}>
       <Icon name={icon} size={14} />
     </span>
   );
