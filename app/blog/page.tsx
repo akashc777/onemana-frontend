@@ -15,8 +15,16 @@ import { formatDayMonth } from "@/lib/format";
 import Link from "next/link";
 import { ix } from "@/lib/interactive";
 
-/** One CSS rule a topic: while a topic is chosen, the other topics' posts are hidden (TopicFilter). */
-const FILTER_CSS = BLOG_TOPICS.map((t) => `#posts[data-topic-filter="${t.key}"] [data-topic]:not([data-topic="${t.key}"]){display:none}`).join("");
+/**
+ * Two CSS rules a topic: while a topic is chosen, the other topics' posts are
+ * hidden (TopicFilter), and so is a month with none in it, which otherwise
+ * kept its heading over an empty space.
+ */
+const FILTER_CSS = BLOG_TOPICS.map(
+  (t) =>
+    `#posts[data-topic-filter="${t.key}"] [data-topic]:not([data-topic="${t.key}"]){display:none}` +
+    `#posts[data-topic-filter="${t.key}"] [data-month-topics]:not([data-month-topics~="${t.key}"]){display:none}`,
+).join("");
 
 // Said plainly, as the page header says it. "From the OneCamp team" described
 // a team that does not exist: OneMana is one person (see /about).
@@ -81,7 +89,12 @@ export default async function BlogIndexPage() {
           <style dangerouslySetInnerHTML={{ __html: FILTER_CSS }} />
           <div id="posts" className="mt-6 border-t border-border">
             {byMonth(posts.slice(1)).map(([month, items]) => (
-              <section key={month} className="grid gap-0 border-b border-border py-2 grid-cols-1 lg:grid-cols-12 lg:gap-x-8">
+              <section
+                key={month}
+                // The topics this month has a post in, for the filter's rules.
+                data-month-topics={[...new Set(items.map(({ post }) => blogTopic(post.tags, post.title).key))].join(" ")}
+                className="grid gap-0 border-b border-border py-2 grid-cols-1 lg:grid-cols-12 lg:gap-x-8"
+              >
                 <h2 className="pt-6 font-sans text-small font-medium tracking-normal text-muted-foreground lg:sticky lg:top-24 lg:col-span-3 lg:h-fit">
                   {month}
                 </h2>
