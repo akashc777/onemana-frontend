@@ -510,7 +510,7 @@ export function BuyCheckout({
             {/* Its words wrap, balanced, rather than run out of the form: a
                 button keeps one line (ui-btn), and these are the site's
                 longest, a price and its estimate (at 390 px they overflowed). */}
-            <Button type="submit" disabled={busy} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance leading-snug">
+            <Button type="submit" disabled={busy} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance">
               <Icon name="lock" />
               {busy
                 ? "Processing…"
