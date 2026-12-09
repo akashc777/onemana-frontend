@@ -414,7 +414,14 @@ function planCodeFor(to: string): string | undefined {
 
 function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]; onChanged: () => void }) {
   const [subs, setSubs] = useState<PortalSubscription[]>(initial);
-  const [busy, setBusy] = useState<string | null>(null);
+  // The one action running, and on which subscription. Its own button says
+  // so; the others on that subscription wait, disabled, with their own words.
+  // One flag a subscription once relabelled Cancel "Cancelling…" while the
+  // customer paid for a switch.
+  const [busy, setBusyNow] = useState<{ id: string; action: string } | null>(null);
+  const setBusy = (id: string | null, action = "") => setBusyNow(id ? { id, action } : null);
+  const waiting = (s: PortalSubscription) => busy?.id === s.id;
+  const running = (s: PortalSubscription, action: string) => busy?.id === s.id && busy.action === action;
   const [note, setNote] = useState<Record<string, string>>({});
   const [pricing, setPricing] = useState<Pricing>(defaultPricing);
   const region = useVisitorRegion();
@@ -432,7 +439,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
       yes: changesNow(to, s.plan_code) ? "Go ahead" : "Schedule it",
     };
     if (!(await confirm(ask))) return;
-    setBusy(s.id);
+    setBusy(s.id, `switch:${to}`);
     const done = async (detail: string) => {
       setNote((n) => ({ ...n, [s.id]: detail }));
       setSubs(await portalApi.subscriptions());
@@ -468,7 +475,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
   /** Keep a cancelled workspace, or move the renewal to a new card: both are
    *  a new subscription the customer authorises in Razorpay's window. */
   async function replace(s: PortalSubscription, kind: "keep" | "card") {
-    setBusy(s.id);
+    setBusy(s.id, kind);
     try {
       const checkout = await portalApi.replacement(s.id, kind);
       openSubscriptionCheckout(checkout, cloudCheckoutDescription(s.plan_code), {
@@ -505,7 +512,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
       danger: true,
     };
     if (!(await confirm(ask))) return;
-    setBusy(s.id);
+    setBusy(s.id, "cancel");
     try {
       await portalApi.cancelSubscription(s.id);
       const fresh = await portalApi.subscriptions();
@@ -568,21 +575,21 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {s.can_cancel &&
               (s.switch_options ?? []).map((to) => (
-                <button key={to} onClick={() => changePlan(s, to)} disabled={busy === s.id} className={secondary}>
-                  {busy === s.id ? "Working…" : switchLabel(to, s.plan_code, pricing)}
+                <button key={to} onClick={() => changePlan(s, to)} disabled={waiting(s)} className={secondary}>
+                  {running(s, `switch:${to}`) ? "Working…" : switchLabel(to, s.plan_code, pricing)}
                 </button>
               ))}
             {s.can_cancel ? (
               <button
                 onClick={() => cancel(s)}
-                disabled={busy === s.id}
+                disabled={waiting(s)}
                 className="h-9 rounded-md px-3.5 text-small font-medium text-danger-ink transition-colors hover:bg-danger/10 disabled:opacity-60"
               >
-                {busy === s.id ? "Cancelling…" : "Cancel subscription"}
+                {running(s, "cancel") ? "Cancelling…" : "Cancel subscription"}
               </button>
             ) : s.can_keep ? (
-              <button onClick={() => replace(s, "keep")} disabled={busy === s.id} className="btn-brand h-9 px-3.5 py-0">
-                {busy === s.id ? "Working…" : "Keep my workspace"}
+              <button onClick={() => replace(s, "keep")} disabled={waiting(s)} className="btn-brand h-9 px-3.5 py-0">
+                {running(s, "keep") ? "Working…" : "Keep my workspace"}
               </button>
             ) : s.cancel_at_period_end ? (
               <span className="text-caption text-muted-foreground">Cancellation scheduled</span>
@@ -603,8 +610,8 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
           {s.can_change_card && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-caption text-muted-foreground">
               <span>The next renewal is charged to the card or UPI mandate you paid with.</span>
-              <button onClick={() => replace(s, "card")} disabled={busy === s.id} className={`${secondary} h-8 px-3 text-caption`}>
-                Use a different card
+              <button onClick={() => replace(s, "card")} disabled={waiting(s)} className={`${secondary} h-8 px-3 text-caption`}>
+                {running(s, "card") ? "Working…" : "Use a different card"}
               </button>
             </div>
           )}
