@@ -13,6 +13,12 @@ import { appComponents } from "@/lib/tailwindAppSystem"
  * site's overlay rule on phones) with a search field at the top, 16 px so
  * iOS does not zoom the page, and the matching options under it. On a
  * computer it stays the list under the field, keys and all.
+ *
+ * Escape closes the sheet wherever focus is inside it (the Close button too),
+ * and the edge is exact: 639 px is a phone, 640 px is not. The sheet's rows
+ * are 44 px with 16 px words, in line with the search above them, and the
+ * sheet keeps its height while the buyer types, so the search never jumps and
+ * the matches stay above a keyboard that covers the page.
  */
 
 const COUNTRIES = [
@@ -176,6 +182,65 @@ describe("the select on a phone (390 px)", () => {
   })
 })
 
+describe("the sheet's keys and shape (390 px)", () => {
+  beforeEach(() => screen(390))
+
+  it("Escape with focus on the sheet's Close closes it and gives focus back to the field", async () => {
+    const host = await mount()
+    await act(async () => combobox(host).click())
+    const close = sheet()!.querySelector('button[aria-label="Close"]') as HTMLButtonElement
+    close.focus()
+    await key(close, "Escape")
+    expect(sheet()).toBeNull()
+    expect(document.activeElement).toBe(combobox(host))
+  })
+
+  it("its rows are 44 px with 16 px words, and the list lines up with the search", async () => {
+    const host = await mount()
+    await act(async () => combobox(host).click())
+    const dialog = sheet()!
+    for (const row of Array.from(dialog.querySelectorAll('[role="option"]'))) {
+      expect(row.className).toMatch(/\bmin-h-11\b/)
+      expect(row.className).toMatch(/\btext-body\b/)
+      expect(row.className).not.toMatch(/\bmin-h-9\b|\btext-small\b/)
+    }
+    // The search's box is px-4; so is the list's, so a row's tint runs as wide as the field.
+    expect(dialog.querySelector('input[type="search"]')!.parentElement!.className).toMatch(/\bpx-4\b/)
+    expect(dialog.querySelector('[role="listbox"]')!.className).toMatch(/\bpx-4\b/)
+  })
+
+  it("keeps its height while the buyer types: a fixed height, not one that follows the matches", async () => {
+    const host = await mount()
+    await act(async () => combobox(host).click())
+    await type(sheet()!.querySelector('input[type="search"]') as HTMLInputElement, "ind")
+    const cls = sheet()!.className
+    expect(cls).toMatch(/(^|\s)h-\[85dvh\](\s|$)/)
+    expect(cls).not.toMatch(/max-h-/)
+    // No match is said right under the search, not at the sheet's foot.
+    const search = sheet()!.querySelector('input[type="search"]') as HTMLInputElement
+    await type(search, "zzz")
+    const none = sheet()!.querySelector('[role="status"]') as HTMLElement
+    expect(none.textContent).toContain("No match")
+    expect(none.previousElementSibling).toBe(search.parentElement)
+  })
+})
+
+describe("the edge between a phone and a computer", () => {
+  it("at 640 px the list stays under the field", async () => {
+    screen(640)
+    const host = await mount()
+    await act(async () => combobox(host).click())
+    expect(sheet()).toBeNull()
+  })
+
+  it("at 639 px the sheet opens", async () => {
+    screen(639)
+    const host = await mount()
+    await act(async () => combobox(host).click())
+    expect(sheet()).not.toBeNull()
+  })
+})
+
 describe("the select on a computer (1280 px)", () => {
   beforeEach(() => screen(1280))
 
@@ -186,5 +251,7 @@ describe("the select on a computer (1280 px)", () => {
     const list = host.querySelector('[role="listbox"]') as HTMLElement
     expect(list.hidden).toBe(false)
     expect(optionLabels(list)).toHaveLength(COUNTRIES.length)
+    // The list under the field keeps its own rows.
+    for (const row of Array.from(list.querySelectorAll('[role="option"]'))) expect(row.className).toMatch(/\bmin-h-9\b/)
   })
 })

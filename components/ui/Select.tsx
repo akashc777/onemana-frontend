@@ -282,10 +282,7 @@ function SelectSheet({
   }, [active, listId]);
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
       setActive((a) => Math.min(shown.length - 1, Math.max(0, a + step)));
@@ -296,8 +293,14 @@ function SelectSheet({
     }
   };
 
-  // Tab stays inside the sheet, as it does in the site's other modal sheets.
-  const trapTab = (e: KeyboardEvent<HTMLDivElement>) => {
+  // Escape closes the sheet wherever focus is inside it (the search or
+  // Close), and Tab stays inside it, as in the site's other modal sheets.
+  const panelKeys = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onClose();
+      return;
+    }
     if (e.key !== "Tab") return;
     const stops = Array.from(panel.current?.querySelectorAll<HTMLElement>("button, input") ?? []);
     if (stops.length === 0) return;
@@ -316,8 +319,11 @@ function SelectSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        onKeyDown={trapTab}
-        className="flex max-h-[85dvh] w-full animate-sheet-in flex-col rounded-t-2xl bg-pop text-foreground shadow-e3"
+        onKeyDown={panelKeys}
+        // A fixed height, not one that follows the matches: the search stays
+        // put as the buyer types, and the matches stay right under it, above
+        // a keyboard that covers the page rather than resizing it.
+        className="flex h-[85dvh] w-full animate-sheet-in flex-col rounded-t-2xl bg-pop text-foreground shadow-e3"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-3">
           <h2 id={titleId} className="text-body font-semibold">
@@ -349,14 +355,21 @@ function SelectSheet({
             className="ui-field [&::-webkit-search-cancel-button]:hidden"
           />
         </div>
+        {/* Right under the search, not at the foot of the sheet. */}
+        {shown.length === 0 && (
+          <p role="status" className="shrink-0 px-7 pb-3 text-body text-muted-foreground">
+            No match for &ldquo;{query.trim()}&rdquo;.
+          </p>
+        )}
         <ul
           ref={listRef}
           id={listId}
           role="listbox"
           aria-labelledby={titleId}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <SelectOptions
+            touch
             listId={listId}
             options={shown.map((o) => o.opt)}
             chosen={shown.findIndex((o) => o.at === chosen)}
@@ -365,11 +378,6 @@ function SelectSheet({
             onPick={(i) => onPick(shown[i]!.at)}
           />
         </ul>
-        {shown.length === 0 && (
-          <p role="status" className="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-small text-muted-foreground">
-            No match for &ldquo;{query.trim()}&rdquo;.
-          </p>
-        )}
       </div>
     </div>,
     document.body,
@@ -419,10 +427,12 @@ export function comboboxAria({
 /**
  * The open list's options: each with the id the combobox points at, the
  * chosen one selected and ticked, the one under the keys or the pointer
- * highlighted (data-active). They are the interaction layer's items, 44 px
- * tall under a finger.
+ * highlighted (data-active). They are the interaction layer's items. In the
+ * phone sheet (`touch`) each row is 44 px with 16 px words, the search's size;
+ * the list under a field on a computer keeps its 36 px rows.
  */
 export function SelectOptions({
+  touch = false,
   listId,
   options,
   chosen,
@@ -430,6 +440,7 @@ export function SelectOptions({
   onActive,
   onPick,
 }: {
+  touch?: boolean;
   listId: string;
   options: SelectOption[];
   chosen: number;
@@ -452,9 +463,9 @@ export function SelectOptions({
             onPointerMove={() => onActive(i)}
             onClick={() => onPick(i)}
             // The layer's item: the highlight is the accent's press tint
-            // and the focus, with no ring; 44 px under a finger.
+            // and the focus, with no ring.
             {...ix("item")}
-            className="flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-small text-muted-foreground"
+            className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-muted-foreground ${touch ? "min-h-11 text-body" : "min-h-9 text-small"}`}
           >
             <span className="truncate">{opt.label}</span>
             {isChosen && <Icon name="check" className="shrink-0 text-foreground" />}
