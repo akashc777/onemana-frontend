@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/icons";
 import { FIELD_HINT, FIELD_LABEL, RequiredMark } from "@/components/ui/Field";
 import { closedState, optionId, selectKey, type SelectState } from "@/lib/selectKeys";
@@ -40,9 +41,19 @@ interface SelectProps {
  * Up and Down, type-ahead, Enter, Escape, and Tab chooses and moves on).
  * A tap or click outside closes the list and keeps the value. Options are 44
  * px tall under a finger.
+ *
+ * ON A PHONE (below 640 px) it opens a sheet from the bottom edge instead, as
+ * every overlay there does: the field's name at the top, a search field under
+ * it (16 px, so iOS does not zoom the page), and the options that match what
+ * is typed. The checkout's country list is about 250 names; a thumb scrolling
+ * a small list under the field, with no way to type "Ind", was the phone's way
+ * to choose one.
  */
 export function Select({ label, hint, value, onChange, options, placeholder = "Select…", required, disabled, className = "" }: SelectProps) {
   const [state, setState] = useState<SelectState>(closedState);
+  const phone = useNarrow();
+  const [sheet, setSheet] = useState(false);
+  const comboRef = useRef<HTMLDivElement>(null);
   const live = useRef(state);
   live.current = state;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -88,6 +99,12 @@ export function Select({ label, hint, value, onChange, options, placeholder = "S
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
+    // On a phone, the keys that open the list open the sheet.
+    if (phone && (e.key === "Enter" || e.key === " " || e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      setSheet(true);
+      return;
+    }
     const r = selectKey(live.current, { key: e.key, altKey: e.altKey, now: Date.now() }, labels, chosen);
     if (r.handled) e.preventDefault();
     if (r.commit !== undefined) choose(r.commit);
@@ -96,6 +113,10 @@ export function Select({ label, hint, value, onChange, options, placeholder = "S
 
   const toggle = () => {
     if (disabled) return;
+    if (phone) {
+      setSheet(true);
+      return;
+    }
     setState(live.current.open ? closedState() : { open: true, active: chosen >= 0 ? chosen : 0, typed: "", typedAt: 0 });
   };
 
@@ -107,7 +128,8 @@ export function Select({ label, hint, value, onChange, options, placeholder = "S
       </span>
       <div ref={rootRef} className="relative">
         <div
-          {...comboboxAria({ open, active: state.active, labelId, listId, hintId: hint ? hintId : undefined, required, disabled })}
+          ref={comboRef}
+          {...comboboxAria({ open: open || sheet, active: state.active, labelId, listId, hintId: hint ? hintId : undefined, required, disabled, popup: phone ? "dialog" : "listbox" })}
           onClick={toggle}
           onKeyDown={onKeyDown}
           // Focus leaving any other way (another window, a script) closes the
@@ -150,7 +172,207 @@ export function Select({ label, hint, value, onChange, options, placeholder = "S
           {hint}
         </span>
       )}
+      {sheet && (
+        <SelectSheet
+          label={label}
+          options={options}
+          chosen={chosen}
+          onPick={(i) => {
+            choose(i);
+            setSheet(false);
+          }}
+          onClose={() => setSheet(false)}
+          returnTo={comboRef}
+        />
+      )}
     </div>
+  );
+}
+
+/** Below 640 px, as the site's other sheets (ConfirmSheet) are; false on the server. */
+const NARROW = "(max-width: 639.98px)";
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(NARROW);
+    setNarrow(mq.matches);
+    const on = (e: MediaQueryListEvent) => setNarrow(e.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  return narrow;
+}
+
+/** A label as a search compares it: lower case, accents off ("Côte" is "cote"). */
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/**
+ * The options that match what was typed, with their place in the whole list:
+ * those whose name starts with it first, then those with a word that does,
+ * then any that contain it, each in the list's own order.
+ */
+export function matchOptions(options: SelectOption[], query: string): { opt: SelectOption; at: number }[] {
+  const q = fold(query.trim());
+  const all = options.map((opt, at) => ({ opt, at }));
+  if (!q) return all;
+  const rank = ({ opt }: { opt: SelectOption }) => {
+    const name = fold(opt.label);
+    if (name.startsWith(q)) return 0;
+    if (name.split(/[^a-z0-9]+/).some((w) => w.startsWith(q))) return 1;
+    return name.includes(q) ? 2 : 3;
+  };
+  return all
+    .map((o) => ({ o, r: rank(o) }))
+    .filter(({ r }) => r < 3)
+    .sort((a, b) => a.r - b.r || a.o.at - b.o.at)
+    .map(({ o }) => o);
+}
+
+/**
+ * The phone's select: a sheet from the bottom edge (the site's drawer, as
+ * ConfirmSheet is), named by the field, with the search pinned at the top and
+ * the options scrolling under it, clear of the home indicator. It has no
+ * footer: a tap on an option is the action, and closes it.
+ *
+ * The search is the sheet's combobox: the arrows move the option under the
+ * keys (aria-activedescendant), Enter picks it, Escape and the backdrop close
+ * and keep the value, and focus goes back to the field.
+ */
+function SelectSheet({
+  label,
+  options,
+  chosen,
+  onPick,
+  onClose,
+  returnTo,
+}: {
+  label: string;
+  options: SelectOption[];
+  chosen: number;
+  onPick: (i: number) => void;
+  onClose: () => void;
+  returnTo: RefObject<HTMLElement>;
+}) {
+  const base = useId().replace(/:/g, "");
+  const titleId = `${base}-title`;
+  const listId = `${base}-list`;
+  const [query, setQuery] = useState("");
+  const shown = useMemo(() => matchOptions(options, query), [options, query]);
+  const [active, setActive] = useState(() => Math.max(0, shown.findIndex((o) => o.at === chosen)));
+  const search = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const page = document.body.style;
+    const overflow = page.overflow;
+    page.overflow = "hidden";
+    search.current?.focus();
+    const back = returnTo.current;
+    return () => {
+      page.overflow = overflow;
+      back?.focus();
+    };
+  }, [returnTo]);
+
+  // The option under the keys stays in view.
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>(`#${CSS.escape(optionId(listId, active))}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, listId]);
+
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onClose();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setActive((a) => Math.min(shown.length - 1, Math.max(0, a + step)));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const hit = shown[active];
+      if (hit) onPick(hit.at);
+    }
+  };
+
+  // Tab stays inside the sheet, as it does in the site's other modal sheets.
+  const trapTab = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab") return;
+    const stops = Array.from(panel.current?.querySelectorAll<HTMLElement>("button, input") ?? []);
+    if (stops.length === 0) return;
+    const first = stops[0]!;
+    const last = stops[stops.length - 1]!;
+    if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onKeyDown={trapTab}
+        className="flex max-h-[85dvh] w-full animate-sheet-in flex-col rounded-t-2xl bg-pop text-foreground shadow-e3"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-3">
+          <h2 id={titleId} className="text-body font-semibold">
+            {label}
+          </h2>
+          <button type="button" aria-label="Close" onClick={onClose} {...ix("icon")} className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="shrink-0 px-4 pb-3">
+          <input
+            ref={search}
+            type="search"
+            role="combobox"
+            aria-label={`Search ${label.toLowerCase()}`}
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={shown[active] ? optionId(listId, active) : undefined}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onKey}
+            placeholder="Search"
+            autoComplete="off"
+            enterKeyHint="go"
+            className="ui-field"
+          />
+        </div>
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-labelledby={titleId}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        >
+          <SelectOptions
+            listId={listId}
+            options={shown.map((o) => o.opt)}
+            chosen={shown.findIndex((o) => o.at === chosen)}
+            active={active}
+            onActive={setActive}
+            onPick={(i) => onPick(shown[i]!.at)}
+          />
+        </ul>
+        {shown.length === 0 && (
+          <p role="status" className="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-small text-muted-foreground">
+            No match for &ldquo;{query.trim()}&rdquo;.
+          </p>
+        )}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -168,6 +390,7 @@ export function comboboxAria({
   hintId,
   required,
   disabled,
+  popup = "listbox",
 }: {
   open: boolean;
   active: number;
@@ -176,6 +399,8 @@ export function comboboxAria({
   hintId?: string;
   required?: boolean;
   disabled?: boolean;
+  /** What it opens: its list, or on a phone the sheet holding a search and the list. */
+  popup?: "listbox" | "dialog";
 }) {
   return {
     role: "combobox",
@@ -183,7 +408,7 @@ export function comboboxAria({
     "aria-labelledby": labelId,
     "aria-controls": listId,
     "aria-expanded": open,
-    "aria-haspopup": "listbox",
+    "aria-haspopup": popup,
     "aria-activedescendant": open && active >= 0 ? optionId(listId, active) : undefined,
     "aria-describedby": hintId,
     "aria-required": required || undefined,

@@ -160,6 +160,11 @@ const config: Config = {
           "70%": { opacity: "1", transform: "translate(0, 0) scale(1)" },
           "100%": { opacity: "0", transform: "translate(0, 0) scale(0.6)" },
         },
+        // A phone's sheet rises from the bottom edge (240 ms, the panel's time).
+        "sheet-in": {
+          "0%": { opacity: "0", transform: "translateY(24px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
         "fade-up": {
           "0%": { opacity: "0", transform: "translateY(10px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
@@ -185,6 +190,7 @@ const config: Config = {
       },
       animation: {
         "popover-in": "popover-in 180ms cubic-bezier(.22,1,.36,1) both",
+        "sheet-in": "sheet-in 240ms cubic-bezier(.22,1,.36,1) both",
         "spark-out": "spark-out 460ms cubic-bezier(0.3,1.35,0.5,1) both",
         "spark-burst": "spark-burst 760ms cubic-bezier(0.22,1,0.36,1) both",
         "fade-up": "fade-up 0.45s cubic-bezier(0.16,1,0.3,1) both",
