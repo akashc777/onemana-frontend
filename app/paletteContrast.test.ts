@@ -42,6 +42,8 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
   ["brand-ink", "brand-soft", 4.5],
   ["brand-foreground", "brand", 4.5],
   ["agent-foreground", "agent", 4.5],
+  // A destructive button's words (Cancel subscription) on its red.
+  ["danger-foreground", "danger", 4.5],
   // An agent tag is agent-i on agent-t (design v3).
   ["agent-ink", "agent-muted", 4.5],
   // A filled button against the page, and the focus ring: non-text, 3:1.

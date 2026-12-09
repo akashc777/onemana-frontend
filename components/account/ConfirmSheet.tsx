@@ -121,7 +121,7 @@ function ConfirmSheet({ ask, onClose }: { ask: ConfirmAsk; onClose: (ok: boolean
           <button
             type="button"
             onClick={() => onClose(true)}
-            className={ask.danger ? "ui-btn ui-btn-md min-h-11 bg-danger text-white shadow-e1" : buttonClasses("brand", "md", "min-h-11")}
+            className={ask.danger ? "ui-btn ui-btn-md min-h-11 bg-danger text-danger-foreground shadow-e1" : buttonClasses("brand", "md", "min-h-11")}
           >
             {ask.yes}
           </button>

@@ -67,7 +67,11 @@ const config: Config = {
         },
         success: { DEFAULT: "rgb(var(--success) / <alpha-value>)", ink: "rgb(var(--success-ink) / <alpha-value>)" },
         warning: { DEFAULT: "rgb(var(--warning) / <alpha-value>)", ink: "rgb(var(--warning-ink) / <alpha-value>)" },
-        danger: { DEFAULT: "rgb(var(--danger) / <alpha-value>)", ink: "rgb(var(--danger-ink) / <alpha-value>)" },
+        danger: {
+          DEFAULT: "rgb(var(--danger) / <alpha-value>)",
+          ink: "rgb(var(--danger-ink) / <alpha-value>)",
+          foreground: "rgb(var(--danger-foreground) / <alpha-value>)",
+        },
         info: { DEFAULT: "rgb(var(--info) / <alpha-value>)", ink: "rgb(var(--info-ink) / <alpha-value>)" },
         // The camp palette, six identity hues in three cuts (globals.css):
         // bg-camp-sky-tint, text-camp-sky-ink, fill-camp-sky and so on.
