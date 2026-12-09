@@ -87,3 +87,18 @@ it("the global page draws the whole document, in the reader's theme", async () =
   // The theme script the site's frame runs, so a dark reader gets a dark page.
   expect(html).toContain("prefers-color-scheme: dark")
 })
+
+it("drawn in the browser, where an inline script does not run, the global page keeps the theme the reader had", async () => {
+  const Page = await page("global-error")
+  const root = document.documentElement
+  try {
+    root.classList.add("dark")
+    const html = renderToStaticMarkup(<Page error={boom()} reset={() => {}} />)
+    expect(html).toMatch(/^<html[^>]*class="font-sans-var font-mono-var font-rupee-var dark"/)
+    expect(html).toMatch(/^<html[^>]*style="color-scheme:dark"/)
+    root.classList.replace("dark", "light")
+    expect(renderToStaticMarkup(<Page error={boom()} reset={() => {}} />)).toMatch(/^<html[^>]*class="[^"]*\blight"/)
+  } finally {
+    root.classList.remove("dark", "light")
+  }
+})
