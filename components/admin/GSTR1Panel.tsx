@@ -65,7 +65,7 @@ export function GSTR1Panel() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col text-xs text-muted-foreground">
           Month
-          <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className="mt-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground">
+          <select value={month} onChange={(e) => { setDownloadErr(""); setMonth(Number(e.target.value)); }} className="mt-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground">
             {MONTHS.map((m, i) => (
               <option key={m} value={i + 1}>{m}</option>
             ))}
@@ -73,7 +73,7 @@ export function GSTR1Panel() {
         </label>
         <label className="flex flex-col text-xs text-muted-foreground">
           Year
-          <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="mt-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground">
+          <select value={year} onChange={(e) => { setDownloadErr(""); setYear(Number(e.target.value)); }} className="mt-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground">
             {years.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}

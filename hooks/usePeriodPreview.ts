@@ -4,14 +4,17 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 /**
  * usePeriodPreview holds a preview that is asked for on demand and belongs to
- * one period, as the GST return panels' month does.
+ * one period, as the GST return panels' month does. `period` is everything the
+ * figures are made from: the month, and for GSTR-3B the amounts typed under
+ * it too, as the download sends them.
  *
  * - The figures on screen are always the chosen period's: a preview is shown
  *   only while its period is the one chosen.
  * - Once a preview has been asked for, choosing another period asks for that
  *   period's, so the screen and the download read the same month.
  * - An answer that lands after a newer ask (a slow month answering after the
- *   next one) is dropped, so it never replaces newer figures.
+ *   next one) is dropped, so it never replaces newer figures; nor does a late
+ *   failure, and neither ends the newer ask's loading.
  */
 export function usePeriodPreview<T>(period: string, load: () => Promise<T>, failed: string) {
   const [shown, setShown] = useState<{ period: string; data: T } | null>(null)

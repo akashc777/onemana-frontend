@@ -28,8 +28,10 @@ export function GSTR3BPanel() {
   const [year, setYear] = useState(init.year);
   const [month, setMonth] = useState(init.month);
   const [manual, setManual] = useState<GSTR3BManual>({});
-  // The preview is the chosen month's, as the download is (hooks/usePeriodPreview).
-  const shown = usePeriodPreview(`${year}-${month}`, () => adminApi.gstr3bSummary(year, month, manual), "Failed to generate GSTR-3B preview.");
+  // The preview is the chosen month's with the amounts typed below, as the
+  // download is (hooks/usePeriodPreview): once previewed, an edit there drops
+  // the figures made without it and asks again.
+  const shown = usePeriodPreview(`${year}-${month}|${JSON.stringify(manual)}`, () => adminApi.gstr3bSummary(year, month, manual), "Failed to generate GSTR-3B preview.");
   const summary = shown.data?.summary ?? null;
   const recon = shown.data?.recon ?? null;
   const [downloading, setDownloading] = useState(false);
@@ -58,6 +60,7 @@ export function GSTR3BPanel() {
 
   const setField = (k: keyof GSTR3BManual) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value === "" ? undefined : Number(e.target.value);
+    setDownloadErr("");
     setManual((m) => ({ ...m, [k]: v }));
   };
 
@@ -71,13 +74,13 @@ export function GSTR3BPanel() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col text-xs text-muted-foreground">
           Month
-          <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className="mt-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground">
+          <select value={month} onChange={(e) => { setDownloadErr(""); setMonth(Number(e.target.value)); }} className="mt-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground">
             {MONTHS.map((m, i) => (<option key={m} value={i + 1}>{m}</option>))}
           </select>
         </label>
         <label className="flex flex-col text-xs text-muted-foreground">
           Year
-          <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="mt-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground">
+          <select value={year} onChange={(e) => { setDownloadErr(""); setYear(Number(e.target.value)); }} className="mt-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground">
             {years.map((y) => (<option key={y} value={y}>{y}</option>))}
           </select>
         </label>
@@ -105,7 +108,7 @@ export function GSTR3BPanel() {
           <NumIn label="Late fee" onChange={setField("late_fee")} />
         </div>
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Reverse charge = import of services (e.g. AWS, OpenAI, Anthropic, Groq, Resend). It is payable in cash and also claimable as ITC. Press Preview after editing.
+          Reverse charge = import of services (e.g. AWS, OpenAI, Anthropic, Groq, Resend). It is payable in cash and also claimable as ITC. Once previewed, the figures follow your edits.
         </p>
       </div>
 
