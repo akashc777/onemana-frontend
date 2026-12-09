@@ -507,7 +507,10 @@ export function BuyCheckout({
                 has focus, so a keyboard that resizes the page never puts the
                 bar over the field being typed into (storefront audit K8). */}
             <div className="pay-bar sticky bottom-3 z-20 -mx-2 rounded-ctl bg-background/95 p-2 shadow-e3 md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none">
-            <Button type="submit" disabled={busy} variant="brand" size="xl" className="w-full">
+            {/* Its words wrap, balanced, rather than run out of the form: a
+                button keeps one line (ui-btn), and these are the site's
+                longest, a price and its estimate (at 390 px they overflowed). */}
+            <Button type="submit" disabled={busy} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance leading-snug">
               <Icon name="lock" />
               {busy
                 ? "Processing…"
