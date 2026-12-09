@@ -85,9 +85,30 @@ export function BuyCheckout({
   }, []);
 
   const [email, setEmail] = useState("");
-  // The field a failed check points at (site.md S10): it takes the danger
-  // ring and shakes once, or flashes for reduced motion. Display only.
-  const [invalid, setInvalid] = useState<"" | "email">("");
+  // What a refused submit says, field by field, under each field (site.md
+  // S10): the field takes the danger ring, shakes once (or flashes, for
+  // reduced motion), points at its words with aria-describedby, and the first
+  // one takes focus. A box above the pay button said it a screen away.
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [focusField, setFocusField] = useState<CheckedField | null>(null);
+  const clearFieldError = (field: CheckedField) =>
+    setFieldErrors((errs) => {
+      if (!errs[field]) return errs;
+      const next = { ...errs };
+      delete next[field];
+      return next;
+    });
+  useEffect(() => {
+    if (!focusField) return;
+    document.getElementById(FIELD_IDS[focusField])?.focus();
+    setFocusField(null);
+  }, [focusField]);
+  const errorFor = (field: CheckedField) => (fieldErrors[field] ? { id: `${FIELD_IDS[field]}-error`, text: fieldErrors[field]! } : null);
+  // A refused field is marked, shakes once, and is described by its words.
+  const invalidProps = (field: CheckedField) =>
+    fieldErrors[field]
+      ? ({ "aria-invalid": true, "data-shake": true, "aria-describedby": `${FIELD_IDS[field]}-error` } as const)
+      : {};
   const [name, setName] = useState("");
   // Cloud: the workspace's address and whether it has AI, chosen before paying
   // so building starts from the payment itself. See lib/workspaceAddress.
@@ -98,6 +119,7 @@ export function BuyCheckout({
   const changeSlug = (next: string) => {
     setSlug(next);
     setAddressRefused(false);
+    clearFieldError("address");
   };
   const [addressVerdict, setAddressVerdict] = useState<SlugVerdict | null>(null);
   const [edition, setEdition] = useState<EditionChoice>("ai");
@@ -146,29 +168,23 @@ export function BuyCheckout({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim()) {
-      setError("Please enter your email: your licence key is sent there.");
-      setInvalid("email");
-      return;
-    }
-    setInvalid("");
+    // Every field that needs fixing says so at once, each under itself.
+    const errs: FieldErrors = {};
     // A name the check refused is said here, before the payment window opens.
     // One still being checked goes ahead: the backend checks it again before
     // the window opens, and once more when the payment arrives.
-    if (isCloud && slug.length < 3) {
-      setError("Choose an address for your workspace: at least 3 letters or numbers.");
-      setAddressRefused(true);
-      return;
-    }
-    if (isCloud && addressVerdict && !addressVerdict.canPay) {
-      setError(addressVerdict.text);
-      setAddressRefused(true);
-      return;
-    }
+    if (isCloud && slug.length < 3) errs.address = "Choose an address for your workspace: at least 3 letters or numbers.";
+    else if (isCloud && addressVerdict && !addressVerdict.canPay) errs.address = addressVerdict.text;
+    if (!email.trim()) errs.email = isCloud ? "Please enter your email: you sign in to your workspace with it." : "Please enter your email: your licence key is sent there.";
     // What goes on an Indian tax invoice is checked here, before payment; see lib/gstin.
     const billing = isIndia ? checkIndianBilling(gstin, stateName) : { ok: true as const, gstin: "", state: "", stateCode: "" };
-    if (!billing.ok) {
-      setError(billing.error);
+    if (!billing.ok) errs.gstin = billing.error;
+    setFieldErrors(errs);
+    setAddressRefused(Boolean(errs.address));
+    const first = CHECKED_FIELDS.find((f) => errs[f]);
+    if (first || !billing.ok) {
+      setError("");
+      if (first) setFocusField(first);
       return;
     }
     if (isIndia && billing.state !== stateName) setStateName(billing.state);
@@ -352,7 +368,7 @@ export function BuyCheckout({
             {isCloud && (
               <>
                 <Field label="Workspace address" required>
-                  <WorkspaceAddressField value={slug} onChange={changeSlug} onVerdict={setAddressVerdict} inputClassName={inputCls} refused={addressRefused} />
+                  <WorkspaceAddressField value={slug} onChange={changeSlug} onVerdict={setAddressVerdict} inputClassName={inputCls} refused={addressRefused} error={fieldErrors.address} />
                 </Field>
                 <fieldset>
                   <legend className={FIELD_LABEL}>AI features</legend>
@@ -386,8 +402,22 @@ export function BuyCheckout({
               label="Email"
               required
               hint={isCloud ? "You sign in to your workspace with it, and your invoices are sent here." : "Your licence key and invoice are sent here."}
+              error={errorFor("email")}
             >
-              <input type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setInvalid(""); }} aria-invalid={invalid === "email" || undefined} data-shake={invalid === "email" || undefined} className={inputCls} placeholder="you@company.com" autoComplete="email" />
+              <input
+                id={FIELD_IDS.email}
+                type="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError("email");
+                }}
+                {...invalidProps("email")}
+                className={inputCls}
+                placeholder="you@company.com"
+                autoComplete="email"
+              />
             </Field>
             <Field label="Name">
               <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Your name or company…" autoComplete="name" />
@@ -399,12 +429,27 @@ export function BuyCheckout({
                   label="State"
                   hint="For your GST invoice (place of supply)."
                   value={stateName}
-                  onChange={setStateName}
+                  onChange={(next) => {
+                    setStateName(next);
+                    // A GSTIN refused for naming another state may now agree.
+                    clearFieldError("gstin");
+                  }}
                   placeholder="Select state"
                   options={STATE_OPTIONS}
                 />
-                <Field label="GSTIN (optional)" hint="Add to claim input tax credit (B2B).">
-                  <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} className={inputCls} placeholder="29ABCDE1234F1Z5" maxLength={15} />
+                <Field label="GSTIN (optional)" hint="Add to claim input tax credit (B2B)." error={errorFor("gstin")}>
+                  <input
+                    id={FIELD_IDS.gstin}
+                    value={gstin}
+                    onChange={(e) => {
+                      setGstin(e.target.value.toUpperCase());
+                      clearFieldError("gstin");
+                    }}
+                    {...invalidProps("gstin")}
+                    className={inputCls}
+                    placeholder="29ABCDE1234F1Z5"
+                    maxLength={15}
+                  />
                 </Field>
               </>
             )}
@@ -536,6 +581,13 @@ export function BuyCheckout({
 
 const inputCls =
   "ui-field";
+
+/** The fields a submit checks, in the order they sit in the form: focus goes to the first that needs fixing. */
+const CHECKED_FIELDS = ["address", "email", "gstin"] as const;
+type CheckedField = (typeof CHECKED_FIELDS)[number];
+type FieldErrors = Partial<Record<CheckedField, string>>;
+/** Each checked field's control (the address field names its own). */
+const FIELD_IDS: Record<CheckedField, string> = { address: "workspace-address", email: "buy-email", gstin: "buy-gstin" };
 
 /** The select's options, built once rather than on every keystroke in the form. */
 const COUNTRY_OPTIONS = countries.map((c) => ({ value: c.code, label: c.name }));

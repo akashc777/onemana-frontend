@@ -17,6 +17,7 @@ export function WorkspaceAddressField({
   onVerdict,
   inputClassName,
   refused = false,
+  error,
 }: {
   value: string;
   onChange: (slug: string) => void;
@@ -28,6 +29,8 @@ export function WorkspaceAddressField({
    * live check alone only marks it, with the ring and its words.
    */
   refused?: boolean;
+  /** Why a submit was refused, said in the field's own line under it until the address changes. */
+  error?: string;
 }) {
   const [verdict, setVerdict] = useState<SlugVerdict | null>(null);
   const [checking, setChecking] = useState(false);
@@ -65,8 +68,9 @@ export function WorkspaceAddressField({
     };
   }, [value]);
 
-  const tone =
-    verdict?.tone === "ok"
+  const tone = error
+    ? "text-danger-ink"
+    : verdict?.tone === "ok"
       ? "text-success-ink"
       : verdict?.tone === "bad"
         ? "text-danger-ink"
@@ -85,19 +89,21 @@ export function WorkspaceAddressField({
           autoCapitalize="none"
           spellCheck={false}
           aria-describedby="workspace-address-status"
-          aria-invalid={refused || verdict?.tone === "bad" || undefined}
+          aria-invalid={refused || Boolean(error) || verdict?.tone === "bad" || undefined}
           data-shake={refused || undefined}
         />
         <span className="shrink-0 text-small text-muted-foreground">.{WORKSPACE_ZONE}</span>
       </div>
       <span id="workspace-address-status" role="status" className={`mt-1 block text-caption ${tone}`}>
-        {checking
-          ? "Checking…"
-          : verdict
-            ? verdict.text
-            : value.length > 0 && value.length < 3
-              ? "At least 3 letters or numbers."
-              : "Letters, numbers and hyphens. This is where your team signs in."}
+        {error
+          ? error
+          : checking
+            ? "Checking…"
+            : verdict
+              ? verdict.text
+              : value.length > 0 && value.length < 3
+                ? "At least 3 letters or numbers."
+                : "Letters, numbers and hyphens. This is where your team signs in."}
       </span>
     </div>
   );
