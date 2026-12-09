@@ -41,6 +41,18 @@ import { ix } from "@/lib/interactive"
 /** The calculator's team, 1 to 1000 people. */
 const clampTeam = (n: number) => Math.min(1000, Math.max(1, n))
 
+/**
+ * The team in what the visitor typed, or null while it holds no team yet
+ * (empty, 0, or not a number). Group separators and spaces are allowed, so a
+ * pasted "1,200" or "1 200" reads as twelve hundred.
+ */
+export const teamFromText = (text: string): number | null => {
+    const digits = text.replace(/[\s,'\u00a0\u202f_]/g, "")
+    if (!/^\d+$/.test(digits)) return null
+    const n = Number(digits)
+    return n >= 1 ? clampTeam(n) : null
+}
+
 // The totals are in the reader's money. In India, rupees: the rivals' dollar
 // list prices at the day's rate (pricing.usd_rate), rounded to the hundred.
 // Elsewhere the rivals' prices are dollars to begin with, so a dollar reader
@@ -55,7 +67,15 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
     // 40, not 20: above the free plan's 25, so the comparison beside the $259
     // licence is about the licence. At 20 it priced the free plan and claimed
     // "70x less" next to a price it was not about (buyer review, 3 Oct 2026).
-    const [people, setPeople] = useState(40)
+    const [people, setPeopleNow] = useState(40)
+    // The field shows what was typed, exactly, while it has focus: putting a
+    // number back into an emptied field turned "120" into "1120". The totals
+    // follow the last team it held; leaving the field shows that team again.
+    const [typed, setTyped] = useState<string | null>(null)
+    const setPeople = (next: number | ((n: number) => number)) => {
+        setTyped(null)
+        setPeopleNow(next)
+    }
     // The day's rates (hooks/useDayPricing), as every price beside it.
     const p = useDayPricing(pricing ?? defaultPricing)
     const rate = p.usd_rate || DEFAULT_USD_RATE
@@ -94,11 +114,17 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                     </button>
                     <input
                         id="team-size"
-                        type="number"
-                        min={1}
-                        max={1000}
-                        value={people}
-                        onChange={(e) => setPeople(Number(e.target.value) || 1)}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={typed ?? String(people)}
+                        onChange={(e) => {
+                            const text = e.target.value
+                            const n = teamFromText(text)
+                            if (n !== null) setPeopleNow(n)
+                            setTyped(text)
+                        }}
+                        onBlur={() => setTyped(null)}
                         className="ui-field w-20 text-center tabular-nums"
                     />
                     <button
