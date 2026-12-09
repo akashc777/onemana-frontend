@@ -346,7 +346,7 @@ function SelectSheet({
             placeholder="Search"
             autoComplete="off"
             enterKeyHint="go"
-            className="ui-field"
+            className="ui-field [&::-webkit-search-cancel-button]:hidden"
           />
         </div>
         <ul

@@ -126,6 +126,13 @@ describe("the select on a phone (390 px)", () => {
     expect(document.body.style.overflow).toBe("hidden")
   })
 
+  it("shows one close mark: the browser's own clear button in the search is hidden, as in the docs search", async () => {
+    const host = await mount()
+    await act(async () => combobox(host).click())
+    const search = sheet()!.querySelector('input[type="search"]') as HTMLInputElement
+    expect(search.className).toContain("[&::-webkit-search-cancel-button]:hidden")
+  })
+
   it("narrows to what is typed, names first, ignoring case and accents", async () => {
     const host = await mount()
     await act(async () => combobox(host).click())
