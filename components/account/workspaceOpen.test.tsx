@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { act } from "react"
+import { createRoot, type Root } from "react-dom/client"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { PortalInstance } from "@/lib/portalApi"
+import { defaultPricing } from "@/lib/pricing"
+
+/**
+ * A LIVE WORKSPACE OPENS FROM ONE BUTTON. A Cloud customer's card had no
+ * button to open the workspace: its address was an underlined orange link,
+ * one of four orange links on the card (the address, Download the copy, Use
+ * my own domain, Upgrade to Business), with an orange Add storage button
+ * beside them. The card now has one primary button, Open workspace, and the
+ * rest are quiet: links in ink, the storage offer a secondary button.
+ */
+
+vi.mock("next/script", () => ({ default: () => null }))
+// The backend's pricing: Business offered and sized (so the card's upgrade
+// step is drawn) and extra storage on sale (so its offer is drawn too).
+const PRICING = { ...defaultPricing, business_seats: 100, storage_addon_configured: true, storage_addon_gb: 50, storage_addon_paise: 49900, storage_addon_inr: 499 }
+vi.mock("@/hooks/useDayPricing", async (actual) => ({
+  ...(await actual<typeof import("@/hooks/useDayPricing")>()),
+  livePricing: async () => PRICING,
+}))
+
+const live: PortalInstance = {
+  id: "i1", address: "camp.example.com", state: "live", status: "Live", needs_name: false, region: "in", tier: "cloud",
+  edition: "ai", has_ai: true, working: false, terminal: false, seats_used: 34, seats_included: 30, size: "team",
+  backups_nightly: true, offsite_configured: true, offsite_backup_at: "2026-12-08T02:00:00Z", storage_addon_gb: 0, storage_addon_state: "",
+}
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let root: Root | undefined
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ data: PRICING }), { status: 200 })))
+})
+afterEach(async () => {
+  if (root) await act(async () => root?.unmount())
+  root = undefined
+  document.body.innerHTML = ""
+  vi.unstubAllGlobals()
+})
+
+async function card(): Promise<HTMLElement> {
+  const { WorkspaceSection } = await import("@/components/account/WorkspaceSection")
+  const host = document.createElement("div")
+  document.body.appendChild(host)
+  root = createRoot(host)
+  const team = { id: "s1", plan_code: "onecamp_cloud_monthly", status: "active", seats: 30, next_due_date: null, cancel_at_period_end: false, can_cancel: true, created_at: "", instance_id: "i1", switch_options: ["business"] }
+  await act(async () => root!.render(<WorkspaceSection onReload={() => {}} onUpgrade={() => {}} subscriptions={[team]} initial={[live]} />))
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0))
+  })
+  return host
+}
+
+/** Everything on the card drawn in the brand's orange: filled buttons and orange words. */
+function orange(host: HTMLElement): Element[] {
+  return Array.from(host.querySelectorAll("a, button")).filter((el) => {
+    const cls = ` ${el.getAttribute("class") ?? ""} `
+    return /\s(ui-btn-primary|btn-brand|link|text-brand-ink|go)\s/.test(cls)
+  })
+}
+
+describe("a live Cloud workspace's card", () => {
+  it("opens the workspace from one primary button", async () => {
+    const host = await card()
+    const open = Array.from(host.querySelectorAll("a")).filter((a) => /Open workspace/.test(a.textContent ?? ""))
+    expect(open).toHaveLength(1)
+    expect(open[0]!.getAttribute("href")).toBe("https://camp.example.com")
+    expect(open[0]!.getAttribute("target")).toBe("_blank")
+    expect(open[0]!.getAttribute("class")).toMatch(/\bui-btn-primary\b/)
+  })
+
+  it("draws nothing else in orange: the other links and buttons are quiet", async () => {
+    const host = await card()
+    // The card still offers each of them ...
+    for (const words of [/Download the copy/, /Use my own domain/, /Upgrade to Business/, /Add 50 GB/]) {
+      expect(Array.from(host.querySelectorAll("a, button")).some((el) => words.test(el.textContent ?? "")), String(words)).toBe(true)
+    }
+    // ... and only Open is in the brand's orange.
+    expect(orange(host).map((el) => el.textContent)).toEqual([expect.stringMatching(/Open workspace/)])
+  })
+
+  it("still shows the address, as words", async () => {
+    const host = await card()
+    expect(host.textContent).toContain("camp.example.com")
+  })
+})

@@ -20,6 +20,7 @@ import { SpotWelcome } from "@/components/ui/graphics/spots";
 import { WORKSPACE_ZONE, editionLabel, slugFromInput } from "@/lib/workspaceAddress";
 import { usePoll } from "@/hooks/usePoll";
 import { buttonClasses } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/icons";
 import { useConfirm } from "./ConfirmSheet";
 import { livePricing } from "@/hooks/useDayPricing";
 
@@ -142,7 +143,7 @@ function BackupDownload({ id }: { id: string }) {
       <button
         type="button"
         disabled={busy}
-        className="font-medium text-brand-ink underline decoration-brand-ink/35 underline-offset-[3px] hover:decoration-brand-ink disabled:opacity-60"
+        className="link-quiet text-foreground disabled:opacity-60"
         onClick={async () => {
           setBusy(true);
           setErr("");
@@ -252,17 +253,22 @@ function Workspace({
         )}
       </div>
 
+      {/* A live workspace opens from the card's one primary button; the
+          address beside it is words. It was an underlined orange link, one of
+          four on the card, with no button to open the workspace. */}
       {inst.state === "live" ? (
-        <p className="text-body">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <p className="min-w-0 break-all text-body font-medium text-foreground">{inst.address}</p>
           <a
             href={`https://${inst.address}`}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-brand-ink underline decoration-brand-ink/35 underline-offset-[3px] hover:decoration-brand-ink"
+            className={buttonClasses("brand", "md", "max-sm:w-full")}
           >
-            {inst.address}
+            Open workspace
+            <Icon name="arrow-up-right" size={14} />
           </a>
-        </p>
+        </div>
       ) : (
         <p className="text-body text-foreground/80">{inst.address}</p>
       )}
@@ -283,7 +289,7 @@ function Workspace({
                   e.preventDefault();
                   onUpgrade();
                 }}
-                className="link"
+                className="link-quiet text-foreground"
               >
                 Upgrade to Business
               </a>
@@ -292,7 +298,7 @@ function Workspace({
           {seats.step === "talk" && (
             <>
               {" "}
-              <a href={`mailto:${SUPPORT}`} className="link">
+              <a href={`mailto:${SUPPORT}`} className="link-quiet text-foreground">
                 Get in touch about a larger workspace
               </a>
             </>
@@ -356,7 +362,7 @@ function UseOwnDomain({ inst }: { inst: PortalInstance }) {
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="text-small font-medium text-brand-ink underline decoration-brand-ink/35 underline-offset-[3px] hover:decoration-brand-ink">
+      <button onClick={() => setOpen(true)} className="link-quiet text-small text-muted-foreground">
         Use my own domain
       </button>
     );

@@ -101,7 +101,8 @@ export function StorageAddon({ inst, onChanged }: { inst: PortalInstance; onChan
           type="button"
           onClick={() => void buy()}
           disabled={busy}
-          className="btn-brand h-9 px-3.5 py-0"
+          // Secondary: the card's one primary is Open workspace.
+          className="btn-ghost h-9 px-3.5 py-0"
         >
           {busy ? "Opening checkout…" : `Add ${pricing.storage_addon_gb} GB`}
         </button>
