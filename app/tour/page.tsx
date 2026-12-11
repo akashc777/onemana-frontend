@@ -2,18 +2,17 @@ import type { Metadata } from "next";
 import { HeroProductVideo } from "@/components/site/HeroProductVideo";
 import { PageHeader } from "@/components/site/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
-import { defaultOgImages, defaultTwitterImages } from "@/lib/og-card";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
 
 const DESCRIPTION = "OneCamp's 92-second launch film: an AI agent stopped from overstepping, then chat, docs and tasks on your own server.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Launch film",
   description: DESCRIPTION,
-  alternates: { canonical: "/tour" },
-  openGraph: { title: `${site.name} launch film`, description: DESCRIPTION, url: `${site.url}/tour`, type: "website", images: defaultOgImages },
-  twitter: { card: "summary_large_image", title: `${site.name} launch film`, description: DESCRIPTION, images: defaultTwitterImages },
-};
+  path: "/tour",
+  shareTitle: `${site.name} launch film`,
+});
 
 /** The launch film, moved off the home page so the home page can be short. */
 export default function TourPage() {

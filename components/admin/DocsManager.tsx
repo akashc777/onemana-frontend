@@ -5,6 +5,7 @@ import { adminApi, type AdminDoc } from "@/lib/adminApi";
 import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { DocEditor } from "@/components/admin/DocEditor";
+import { DOCS_GROUPS } from "@/lib/docsGroups";
 
 type View = { mode: "list" } | { mode: "new" } | { mode: "edit"; doc: AdminDoc };
 
@@ -27,14 +28,17 @@ function groupByCategory(docs: AdminDoc[]): { category: string; items: AdminDoc[
   return order.map((key) => ({ category: labels.get(key)!, items: map.get(key)! }));
 }
 
-/** Unique existing category labels (for the editor's reuse datalist). */
+/** The editor's category suggestions: the docs' own groups in their order
+ *  (lib/docsGroups.ts, which gives each its mark and colour), then any other
+ *  label a guide already uses, alphabetically. */
 function uniqueCategories(docs: AdminDoc[]): string[] {
+  const known = new Set(DOCS_GROUPS.map((g) => g.name.toLowerCase()));
   const seen = new Map<string, string>();
   for (const d of docs) {
     const label = d.category.trim();
-    if (label && !seen.has(label.toLowerCase())) seen.set(label.toLowerCase(), label);
+    if (label && !known.has(label.toLowerCase()) && !seen.has(label.toLowerCase())) seen.set(label.toLowerCase(), label);
   }
-  return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+  return [...DOCS_GROUPS.map((g) => g.name), ...Array.from(seen.values()).sort((a, b) => a.localeCompare(b))];
 }
 
 export function DocsManager() {

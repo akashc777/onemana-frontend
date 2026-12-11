@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CompareView } from "@/components/site/CompareView";
-import { defaultOgImages, defaultTwitterImages } from "@/lib/og-card";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
 import { getPricing } from "@/lib/pricing";
 import { rivalNames } from "@/lib/compare";
@@ -11,24 +11,12 @@ export const revalidate = 300;
 // different set of rivals from the page it opens (it once listed four of six).
 const DESCRIPTION = `OneCamp against ${rivalNames()}: how each one bills you, what governs its agents, and what each of them does better.`;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Compare",
   description: DESCRIPTION,
-  alternates: { canonical: "/compare" },
-  openGraph: {
-    title: `Compare ${site.name}`,
-    description: DESCRIPTION,
-    url: `${site.url}/compare`,
-    type: "website",
-    images: defaultOgImages,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `Compare ${site.name}`,
-    description: DESCRIPTION,
-    images: defaultTwitterImages,
-  },
-};
+  path: "/compare",
+  shareTitle: `Compare ${site.name}`,
+});
 
 export default async function ComparePage() {
   return <CompareView pricing={await getPricing()} />;

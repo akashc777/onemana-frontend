@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { listPublishedPosts } from "@/lib/blog";
-import { defaultOgImages, defaultTwitterImages } from "@/lib/og-card";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
 import { PageHeader } from "@/components/site/PageHeader";
 import { PostCard } from "@/components/blog/PostCard";
@@ -30,24 +30,12 @@ const FILTER_CSS = BLOG_TOPICS.map(
 // a team that does not exist: OneMana is one person (see /about).
 const DESCRIPTION = `Notes from building ${site.name}, written by the person who builds it: what shipped, what broke, and what changed because of it.`;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Blog: notes from building OneCamp",
   description: DESCRIPTION,
-  alternates: { canonical: "/blog" },
-  openGraph: {
-    title: `${site.name} Blog`,
-    description: DESCRIPTION,
-    url: `${site.url}/blog`,
-    type: "website",
-    images: defaultOgImages,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${site.name} Blog`,
-    description: DESCRIPTION,
-    images: defaultTwitterImages,
-  },
-};
+  path: "/blog",
+  shareTitle: `${site.name} Blog`,
+});
 
 export const dynamic = "force-dynamic";
 

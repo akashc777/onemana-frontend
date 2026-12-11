@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { renderToString } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { OG } from "@/lib/og-card"
-import { PostOgCard } from "@/lib/og-post-card"
+import { cardPalette, loadCover, PostOgCard, POST_CARD_VERSION } from "@/lib/og-post-card"
 
 /**
  * A post's or a guide's link preview looks like the site's (version 5): the
@@ -44,11 +44,75 @@ describe("the post and guide card", () => {
  * ran into the rings.
  */
 describe("the fallback cards", () => {
-  for (const file of ["blog/[slug]/opengraph-image.tsx", "blog/[slug]/twitter-image.tsx", "docs/[slug]/opengraph-image.tsx", "docs/[slug]/twitter-image.tsx"]) {
+  for (const file of ["blog/[slug]/opengraph-image.tsx", "docs/[slug]/opengraph-image.tsx"]) {
     it(`${file} falls back in sentence case, briefly`, () => {
       const src = readFileSync(join(process.cwd(), "app", file), "utf8")
       expect(src).not.toMatch(/"OneCamp (Blog|Docs)"/)
       expect(src).not.toContain("|| site.tagline")
     })
   }
+})
+
+/**
+ * The right of the card says what the page is about (site-wide share audit,
+ * Dec 2026): it was an empty gradient panel, so on X, which shows only the
+ * image, every guide's card looked the same.
+ */
+describe("the card's picture", () => {
+  it("draws a guide's group mark large, white on its hue's gradient, with a small Docs label", () => {
+    const html = renderToString(<PostOgCard eyebrow="Chat" title="Polls" hue="sky" mark={{ icon: "chat", label: "Docs" }} />)
+    expect(html).toContain(`linear-gradient(140deg, ${OG.camp.sky.a1}, ${OG.camp.sky.a2})`)
+    expect(html).toContain('stroke="white"')
+    expect(html).toContain(">Docs<")
+    // The rings and dots wear the group's hue.
+    expect(html).toContain(`dashed ${OG.camp.sky.strong}59`)
+  })
+
+  it("draws an AI group in the agent's indigo and a group that is no area in ink, never sky", () => {
+    const agent = renderToString(<PostOgCard eyebrow="AI" title="Model per job" hue="agent" mark={{ icon: "agent", label: "Docs" }} />)
+    expect(agent).toContain(`linear-gradient(140deg, ${OG.agent.a1}, ${OG.agent.a2})`)
+    expect(agent.toLowerCase()).not.toContain(OG.camp.sky.strong.toLowerCase())
+    const ink = renderToString(<PostOgCard eyebrow="Deployment" title="Disk space" hue="ink" mark={{ icon: "server", label: "Docs" }} />)
+    expect(ink).toContain(`linear-gradient(140deg, ${OG.text2}, ${OG.text})`)
+    expect(ink.toLowerCase()).not.toContain(OG.camp.sky.strong.toLowerCase())
+    expect(cardPalette("ink").tint).toBe(OG.paper)
+  })
+
+  it("draws a group it can't name by its initial", () => {
+    const html = renderToString(<PostOgCard eyebrow="Billing" title="Invoices" hue="ink" mark={{ icon: null, label: "Docs" }} />)
+    expect(html).toMatch(/>B<\/div>/)
+  })
+
+  it("shows a post's cover instead of the mark, and narrows the title beside it", () => {
+    const src = "data:image/png;base64,iVBORw0KGgo="
+    const html = renderToString(<PostOgCard eyebrow="Tables" title="Tables grow into bases" hue="lake" mark={{ icon: "table", label: "Blog" }} cover={src} />)
+    expect(html).toContain(`src="${src}"`)
+    expect(html).not.toContain(">Blog<")
+    expect(html).toContain("max-width:560px")
+  })
+
+  it("is version 8, so social caches fetch the new card", () => {
+    expect(POST_CARD_VERSION).toBe("8")
+  })
+})
+
+describe("a post's cover for the card", () => {
+  const reply = (body: BodyInit, type: string, status = 200) => async () => new Response(body, { status, headers: { "content-type": type } })
+
+  it("comes back as a data URL for a JPEG or PNG", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(reply(new Uint8Array([0xff, 0xd8, 0xff]), "image/jpeg"))
+    expect(await loadCover("https://backend.example/m/1")).toBe("data:image/jpeg;base64,/9j/")
+    fetchSpy.mockRestore()
+  })
+
+  it("is null for what the card can't draw, a failed read, or no cover at all", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(reply("x", "image/webp"))
+    expect(await loadCover("https://backend.example/m/1")).toBeNull()
+    fetchSpy.mockImplementation(reply("x", "image/png", 404))
+    expect(await loadCover("https://backend.example/m/1")).toBeNull()
+    fetchSpy.mockImplementation(async () => { throw new Error("timeout") })
+    expect(await loadCover("https://backend.example/m/1")).toBeNull()
+    expect(await loadCover("")).toBeNull()
+    fetchSpy.mockRestore()
+  })
 })

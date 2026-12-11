@@ -3,7 +3,11 @@ import { join } from "node:path"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { OG, OG_IMAGE_VERSION, OgCard } from "@/lib/og-card"
+import { CAMP_HUES, campHueOf } from "@/lib/campHue"
+import { DOCS_GROUPS } from "@/lib/docsGroups"
+import { OG, OG_ALT, OG_IMAGE_VERSION, OgCard } from "@/lib/og-card"
+import { cardPalette } from "@/lib/og-post-card"
+import { pageMetadata } from "@/lib/pageMetadata"
 
 /**
  * The link preview looks like the site: the logo's ring with the workspace's
@@ -77,4 +81,57 @@ describe("the buy card's prices", () => {
         expect(fonts).toContain("text=%E2%82%B9")
         expect(fonts).toMatch(/catch \{\s*return null/)
     })
+})
+
+/**
+ * A page with no card of its own shows the site's, with the site card's words
+ * on every network: X's twitter:image:alt was missing, and og:image:alt said
+ * "OneCamp docs" on all 49 guides.
+ */
+describe("the site card on a page without its own", () => {
+  it("carries the site card's words to Open Graph and X alike", () => {
+    const m = pageMetadata({ title: "Compare", description: "d", path: "/compare" })
+    expect((m.openGraph as { images: { url: string; alt: string }[] }).images[0]).toMatchObject({ url: `/opengraph-image?v=${OG_IMAGE_VERSION}`, alt: OG_ALT })
+    expect((m.twitter as { images: { url: string; alt: string }[] }).images[0]).toEqual({ url: `/twitter-image?v=${OG_IMAGE_VERSION}`, alt: OG_ALT })
+  })
+})
+
+/**
+ * Every hue a guide's or post's mark is drawn in reads as that hue: the
+ * mark's gradient folds back onto its own camp hue (lib/campHue's nearest
+ * anchor), so sun is yellow and not a muddy orange, and the agent's indigo
+ * never reads as sky.
+ */
+describe("the mark's colours", () => {
+  it("read as their own hue, for every camp hue", () => {
+    for (const hue of CAMP_HUES) {
+      const c = cardPalette(hue)
+      expect(campHueOf(c.a1), `${hue} a1`).toBe(hue)
+      expect(campHueOf(c.a2), `${hue} a2`).toBe(hue)
+      expect(campHueOf(c.strong), `${hue} strong`).toBe(hue)
+    }
+  })
+
+  it("keep the agent's indigo off sky, and ink neutral", () => {
+    // Indigo sits between sky (216°) and dusk (253°): the agent's gradient
+    // stays on the indigo side of the line, clear of sky's strong cut.
+    const angle = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+      const max = Math.max(r!, g!, b!), min = Math.min(r!, g!, b!)
+      const h = max === r ? ((g! - b!) / (max - min)) % 6 : max === g ? (b! - r!) / (max - min) + 2 : (r! - g!) / (max - min) + 4
+      return (h * 60 + 360) % 360
+    }
+    const agent = cardPalette("agent")
+    for (const colour of [agent.a1, agent.a2]) {
+      expect(angle(colour)).toBeGreaterThanOrEqual(230)
+      expect(angle(colour)).toBeLessThanOrEqual(260)
+      expect(angle(colour) - angle(OG.camp.sky.strong)).toBeGreaterThan(15)
+    }
+    const ink = cardPalette("ink")
+    for (const colour of [ink.a1, ink.a2, ink.strong]) expect(campHueOf(colour)).toBeNull()
+  })
+
+  it("cover every docs group", () => {
+    for (const g of DOCS_GROUPS) expect(() => cardPalette(g.hue)).not.toThrow()
+  })
 })

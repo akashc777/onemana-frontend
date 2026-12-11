@@ -10,6 +10,8 @@ import { blogTopic, relatedPosts } from "@/lib/blogTopics";
 import { jsonLdScript } from "@/lib/jsonLd";
 import { formatDay } from "@/lib/format";
 import { site } from "@/lib/site";
+import { absoluteUrl, pageMetadata, shareCardUrl } from "@/lib/pageMetadata";
+import { POST_CARD_VERSION } from "@/lib/og-post-card";
 import { Prose } from "@/components/reading/Prose";
 import { PostCover } from "@/components/blog/PostCover";
 import { TopicChip, TopicLabel } from "@/components/blog/Topic";
@@ -28,29 +30,23 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const post = await getPost(params.slug);
   if (!post) return { title: "Post not found" };
-  const title = post.seo_title || post.title;
-  const description = post.seo_desc || post.excerpt;
-  const url = `${site.url}/blog/${post.slug}`;
-  // Social share image is the dynamic title card from
-  // app/blog/[slug]/opengraph-image.tsx (and twitter-image.tsx); Next wires the
-  // og:image / twitter:image meta automatically, so we don't set images here.
-  return {
-    title,
-    description,
+  return pageMetadata({
+    title: post.seo_title || post.title,
+    description: post.seo_desc || post.excerpt,
+    path: `/blog/${post.slug}`,
     // The post's tags, for search, rather than as a line of words under it.
-    ...(post.tags?.length ? { keywords: post.tags } : {}),
-    alternates: { canonical: url },
-    openGraph: {
-      title,
-      description,
-      url,
-      type: "article",
-      publishedTime: post.published_at ?? undefined,
-      modifiedTime: post.updated_at,
-      authors: post.author ? [post.author] : undefined,
-    },
-    twitter: { card: "summary_large_image", title, description },
-  };
+    keywords: post.tags ?? undefined,
+    type: "article",
+    publishedTime: post.published_at ?? post.created_at,
+    modifiedTime: post.updated_at,
+    authors: post.author ? [post.author] : undefined,
+    image: postCard(post),
+  });
+}
+
+/** The post's card (app/blog/[slug]/opengraph-image.tsx), at an address that changes with the post. */
+function postCard(post: BlogPost) {
+  return { url: shareCardUrl(`/blog/${post.slug}`, POST_CARD_VERSION, post.updated_at), alt: `${post.title} · ${site.name} blog` };
 }
 
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
@@ -72,9 +68,10 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
     "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt,
-    image: cover || undefined,
+    // The share card, which Google's article results want, and the cover the post opens with.
+    image: [absoluteUrl(postCard(post).url), ...(cover ? [cover] : [])],
     datePublished: post.published_at ?? post.created_at,
-    dateModified: post.updated_at,
+    dateModified: post.updated_at || post.published_at || post.created_at,
     author: { "@type": "Organization", name: post.author || site.company },
     publisher: { "@type": "Organization", name: site.company },
     mainEntityOfPage: { "@type": "WebPage", "@id": `${site.url}/blog/${post.slug}` },

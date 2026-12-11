@@ -1,5 +1,4 @@
 import { AREA, type AreaHue } from "./areas";
-import type { CampHue } from "./campHue";
 
 // What a post is about, for the blog's colour: one of six topics, each with a
 // camp hue of its own (the playful layer, "a hue per topic or tag").
@@ -94,13 +93,4 @@ export function relatedPosts<T extends { slug: string; tags?: string[] | null; t
   const same = others.filter((p) => blogTopic(p.tags, p.title).key === topic);
   const rest = others.filter((p) => !same.includes(p));
   return [...same, ...rest].slice(0, count);
-}
-
-/**
- * The camp hue a topic's share card draws with (lib/og-post-card, which has
- * the six camp hues only): its area's, or none for the agents' indigo and
- * the neutral topics, where the card keeps its default.
- */
-export function topicCampHue(hue: BlogTopic["hue"]): CampHue | undefined {
-  return hue === "agent" || hue === "ink" ? undefined : hue;
 }

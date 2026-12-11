@@ -20,3 +20,14 @@ describe("the guides either side of one", () => {
     expect(docNeighbours(groups, "missing")).toEqual({});
   });
 });
+
+describe("the docs groups", () => {
+  it("are listed in the docs' own order, whatever order the CMS's guides come in, with unknown groups last", () => {
+    const groups = groupDocs([
+      doc("dns", "Deployment"), doc("polls", "Chat"), doc("cloud", "Getting started"),
+      doc("odd", "Something new"), doc("install", "getting started"), doc("goals", "Planning and reports"),
+    ]);
+    expect(groups.map((g) => g.category)).toEqual(["Getting started", "Chat", "Planning and reports", "Deployment", "Something new"]);
+    expect(groups[0]!.items.map((i) => i.slug)).toEqual(["cloud", "install"]);
+  });
+});

@@ -4,30 +4,18 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { SECTION_END } from "@/components/ui/Section";
 import { RecordRows } from "@/components/site/RecordRows";
 import { attemptAndRefusal } from "@/lib/recordExcerpt";
-import { defaultOgImages, defaultTwitterImages } from "@/lib/og-card";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
 
 const DESCRIPTION =
   "Somebody handed you a record of what an AI agent did. Check it here, in your browser, without OneCamp and without an account. Nothing is uploaded.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Verify a record",
   description: DESCRIPTION,
-  alternates: { canonical: "/verify" },
-  openGraph: {
-    title: "Verify a OneCamp record",
-    description: DESCRIPTION,
-    url: `${site.url}/verify`,
-    type: "website",
-    images: defaultOgImages,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Verify a OneCamp record",
-    description: DESCRIPTION,
-    images: defaultTwitterImages,
-  },
-};
+  path: "/verify",
+  shareTitle: "Verify a OneCamp record",
+});
 
 /**
  * The verifier. The drop zone comes first, because somebody who arrives here

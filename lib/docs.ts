@@ -1,6 +1,7 @@
 // Typed client for the self-hosted docs CMS (onemana-backend).
 
 import { backendJSON, backendJSONOrNull } from "./backend";
+import { docsGroupRank } from "./docsGroups";
 
 export interface DocPage {
   id: string;
@@ -53,9 +54,12 @@ export async function getDoc(slug: string): Promise<DocPage | null> {
   return backendJSONOrNull<DocPage>(`/onecamp/docs/${encodeURIComponent(slug)}`, { revalidate: 120 });
 }
 
-/** Groups docs into ordered sidebar sections, preserving first-seen order.
- *  Categories are merged case-insensitively (trimmed) so "deployment" and
- *  "Deployment" land in one section; the first-seen label is kept. */
+/** Groups docs into ordered sidebar sections: the groups in the order
+ *  lib/docsGroups.ts lists them (Getting started first, Deployment last), any
+ *  group it doesn't know after those in first-seen order, and the guides in
+ *  each in the CMS's order. Categories are merged case-insensitively (trimmed)
+ *  so "deployment" and "Deployment" land in one section; the first-seen label
+ *  is kept. */
 export function groupDocs(docs: DocPage[]): DocNavGroup[] {
   const order: string[] = [];
   const labels = new Map<string, string>();
@@ -70,7 +74,11 @@ export function groupDocs(docs: DocPage[]): DocNavGroup[] {
     }
     map.get(key)!.push({ slug: d.slug, title: d.title, summary: d.seo_desc?.trim() || undefined });
   }
-  return order.map((key) => ({ category: labels.get(key)!, items: map.get(key)! }));
+  // A stable sort: groups of one rank (every unknown one) keep first-seen order.
+  return order
+    .map((key, seen) => ({ key, seen, rank: docsGroupRank(labels.get(key)!) }))
+    .sort((a, b) => a.rank - b.rank || a.seen - b.seen)
+    .map(({ key }) => ({ category: labels.get(key)!, items: map.get(key)! }));
 }
 
 /** The guides either side of one, in the order the sidebar lists them. */

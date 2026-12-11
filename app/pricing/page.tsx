@@ -7,7 +7,7 @@ import { PlanOrbit } from "@/components/ui/graphics/v3marks";
 import { TaxQuestion } from "@/components/site/RegionalMoney";
 import { Margin, MarginHeading, SECTION_END, Section } from "@/components/ui/Section";
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
-import { defaultOgImages, defaultTwitterImages } from "@/lib/og-card";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { currencyNote, fmtINR, getPricing } from "@/lib/pricing";
 import { whyRupees } from "@/lib/content";
 import { site } from "@/lib/site";
@@ -19,13 +19,7 @@ export const revalidate = 300;
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getPricing();
   const description = `Free for up to ${FREE_SEATS} people. A licence for ${fmtINR(p.lifetime_inr)} once for ${PEOPLE.licence.toLowerCase()} on your server, or OneCamp Cloud from ${fmtINR(p.cloud_inr)} a month.`;
-  return {
-    title: "Pricing",
-    description,
-    alternates: { canonical: "/pricing" },
-    openGraph: { title: `${site.name} pricing`, description, url: `${site.url}/pricing`, type: "website", images: defaultOgImages },
-    twitter: { card: "summary_large_image", title: `${site.name} pricing`, description, images: defaultTwitterImages },
-  };
+  return pageMetadata({ title: "Pricing", description, path: "/pricing", shareTitle: `${site.name} pricing` });
 }
 
 /**

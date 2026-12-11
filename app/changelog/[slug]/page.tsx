@@ -4,6 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { getChangelog } from "@/lib/releases";
 import { entryDescription, pillEntry, sameDayEntry } from "@/lib/changelog";
 import { site } from "@/lib/site";
+import { pageMetadata, shareCardUrl } from "@/lib/pageMetadata";
+import { POST_CARD_VERSION } from "@/lib/og-post-card";
 import { SubscribeForm } from "@/components/site/SubscribeForm";
 import { SECTION_END } from "@/components/ui/Section";
 import { Icon } from "@/components/ui/icons";
@@ -25,17 +27,18 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const entry = (await getChangelog())?.find((e) => e.slug === params.slug);
   if (!entry) return { title: "What's new" };
-  const description = entryDescription(entry);
-  const url = `${site.url}/changelog/${entry.slug}`;
-  // The share card is app/changelog/[slug]/opengraph-image.tsx (and
-  // twitter-image.tsx), which Next wires into og:image and twitter:image.
-  return {
+  return pageMetadata({
     title: entry.title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title: entry.title, description, url, type: "article", publishedTime: entry.publishedAt, siteName: site.name },
-    twitter: { card: "summary_large_image", title: entry.title, description },
-  };
+    description: entryDescription(entry),
+    path: `/changelog/${entry.slug}`,
+    type: "article",
+    publishedTime: entry.publishedAt,
+    // The entry's card, app/changelog/[slug]/opengraph-image.tsx.
+    image: {
+      url: shareCardUrl(`/changelog/${entry.slug}`, POST_CARD_VERSION, entry.publishedAt),
+      alt: `${entry.title} · What's new in ${site.name}`,
+    },
+  });
 }
 
 /**

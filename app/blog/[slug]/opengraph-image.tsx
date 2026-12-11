@@ -1,29 +1,64 @@
 import { ImageResponse } from "next/og";
-import { PostOgCard, OG_POST_SIZE } from "@/lib/og-post-card";
+import { PostOgCard, OG_POST_SIZE, CARD_MAX_BYTES, cardHeaders, loadCover } from "@/lib/og-post-card";
 import { loadOgFonts } from "@/lib/og-fonts";
-import { getPost } from "@/lib/blog";
-import { topicCampHue, blogTopic } from "@/lib/blogTopics";
+import { getPost, mediaUrl } from "@/lib/blog";
+import { blogTopic, type BlogTopic } from "@/lib/blogTopics";
+import type { IconName } from "@/components/ui/icons";
 import { site } from "@/lib/site";
 
 export const runtime = "edge";
 export const size = OG_POST_SIZE;
 export const contentType = "image/png";
+// The page's own words for this picture are its og:image:alt, which
+// app/blog/[slug]/page.tsx writes from the post's title; this is the fallback.
 export const alt = `${site.name} blog`;
 
-// Per-post share card, generated from the post title. Never throws: a missing
-// post or backend error falls back to a branded card so crawlers always get an
-// image.
+/** A topic's mark, for a post without a cover: the icon of the area it is about. */
+const TOPIC_ICON: Record<BlogTopic["key"], IconName> = {
+  agents: "agent",
+  security: "shield",
+  projects: "task",
+  chat: "chat",
+  tables: "table",
+  running: "server",
+};
+
+// Per-post share card, the one image a post's page names for every network:
+// its title, its topic as a chip in the topic's hue, and on the right the
+// post's cover (the screenshot it opens with), or its topic's mark when it has
+// none or the cover is slow. Never throws: a missing post or backend error
+// falls back to a branded card so crawlers always get an image.
 export default async function Image({ params }: { params: { slug: string } }) {
-  const post = await getPost(params.slug).catch(() => null);
-  const fonts = await loadOgFonts();
+  const [post, fonts] = await Promise.all([getPost(params.slug).catch(() => null), loadOgFonts()]);
+  const cover = await loadCover(post?.cover_image ? mediaUrl(post.cover_image) : null);
 
   const title = post?.title || "Notes from building OneCamp";
-  // The post's topic, in its hue, as the post page's chip shows it (card 2:
-  // the site card's language; the URL changes with this file, so caches refetch).
+  // The post's topic, in its hue, as the post page's chip shows it.
   const topic = blogTopic(post?.tags, post?.title);
   const eyebrow = post ? topic.label : "Blog";
   const year = (post?.published_at || post?.created_at || "").slice(0, 4);
-  const meta = [post?.author?.trim(), year].filter(Boolean).join("  \u00b7  ") || "The OneCamp blog";
+  const meta = [post?.author?.trim(), year].filter(Boolean).join("  ·  ") || "The OneCamp blog";
 
-  return new ImageResponse(<PostOgCard eyebrow={eyebrow} title={title} meta={meta} hue={topicCampHue(topic.hue)} author={post?.author?.trim() || undefined} />, { ...OG_POST_SIZE, fonts });
+  // A post that couldn't be read, or whose cover was late, is cached for a minute, not a year.
+  const headers = cardHeaders(Boolean(post) && (!post?.cover_image || Boolean(cover)));
+  const draw = (picture: string | null) =>
+    new ImageResponse(
+      <PostOgCard
+        eyebrow={eyebrow}
+        title={title}
+        meta={meta}
+        hue={topic.hue}
+        author={post?.author?.trim() || undefined}
+        mark={{ icon: TOPIC_ICON[topic.key], label: "Blog" }}
+        cover={picture}
+      />,
+      { ...OG_POST_SIZE, fonts, headers },
+    );
+  if (!cover) return draw(null);
+  // A busy cover (a photo more than a screenshot) can push the PNG past
+  // WhatsApp's 300 KB, where it shows no picture at all: such a post gets its
+  // topic's mark instead.
+  const withCover = draw(cover);
+  const bytes = await withCover.arrayBuffer();
+  return bytes.byteLength <= CARD_MAX_BYTES ? new Response(bytes, { status: 200, headers: withCover.headers }) : draw(null);
 }

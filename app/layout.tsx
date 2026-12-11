@@ -7,12 +7,17 @@ import { LICENCE_CHECKOUT_DESCRIPTION } from "@/lib/paymentTerms";
 import { CLOUD_SIZE } from "@/lib/plans";
 import { getOpenSource } from "@/lib/github";
 import { jsonLdScript } from "@/lib/jsonLd";
-import { defaultOgImages, defaultTwitterImages, OG_DESCRIPTION, OG_TITLE } from "@/lib/og-card";
+import { OG_DESCRIPTION, OG_TITLE } from "@/lib/og-card";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { VisitorTracker } from "@/components/site/VisitorTracker";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { SHARED, tripleToHex } from "@/lib/appSystem";
+// The home page's card, and the site's name, locale and X account, through
+// the helper every page uses (lib/pageMetadata.ts), so they all agree.
+const HOME_SHARE = pageMetadata({ title: OG_TITLE, description: site.description, shareDescription: OG_DESCRIPTION, path: "/" });
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
@@ -40,22 +45,9 @@ export const metadata: Metadata = {
   ],
   applicationName: site.name,
   authors: [{ name: site.company }],
+  openGraph: HOME_SHARE.openGraph,
+  twitter: HOME_SHARE.twitter,
   alternates: { canonical: "/" },
-  openGraph: {
-    title: OG_TITLE,
-    description: OG_DESCRIPTION,
-    url: site.url,
-    siteName: site.name,
-    type: "website",
-    locale: "en_US",
-    images: defaultOgImages,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: OG_TITLE,
-    description: OG_DESCRIPTION,
-    images: defaultTwitterImages,
-  },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
 };
 

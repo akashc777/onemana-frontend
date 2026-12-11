@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { defaultOgImages, defaultTwitterImages } from "@/lib/og-card";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { listPublishedDocs, groupDocs } from "@/lib/docs";
 import { site } from "@/lib/site";
 import { PageHeader } from "@/components/site/PageHeader";
@@ -12,24 +12,13 @@ import { DocsSearch } from "@/components/docs/DocsSearch";
 import { DocsGroupTile } from "@/components/docs/DocsGroupMark";
 import { ix } from "@/lib/interactive";
 
-export const metadata: Metadata = {
-  title: "Docs - install & run OneCamp",
-  description: "Guides to deploy, configure, and operate your self-hosted OneCamp workspace.",
-  alternates: { canonical: "/docs" },
-  openGraph: {
-    title: `${site.name} Docs`,
-    description: "Install, configure, and run your self-hosted OneCamp workspace.",
-    url: `${site.url}/docs`,
-    type: "website",
-    images: defaultOgImages,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${site.name} Docs`,
-    description: "Install, configure, and run your self-hosted OneCamp workspace.",
-    images: defaultTwitterImages,
-  },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Docs: install, run and use OneCamp",
+  description: "Guides to install and run your OneCamp workspace, and to use its chat, calls, projects, tables and AI.",
+  path: "/docs",
+  shareTitle: `${site.name} Docs`,
+  shareDescription: "Install, run and use OneCamp: chat, calls, projects, tables, AI and the admin settings.",
+});
 
 export const dynamic = "force-dynamic";
 

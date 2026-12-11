@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
 import { fmtINR, getPricing } from "@/lib/pricing";
 import { PEOPLE } from "@/lib/freePlan";
@@ -12,24 +13,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const once = fmtINR(p.lifetime_inr);
   const monthly = `${fmtINR(p.cloud_inr)} a month`;
   const alt = `Get OneCamp: the ${PLAN.licence.name.toLowerCase()} for ${once} once, or ${PLAN.cloud.name} from ${monthly}`;
-  return {
+  return pageMetadata({
     title: "Get OneCamp",
     description: `A licence for ${once} once, or managed cloud from ${monthly}. ${PEOPLE.licence}, your server, local AI included.`,
-    alternates: { canonical: "/buy" },
-    openGraph: {
-      title: "Get OneCamp · Buy once, or let us host it",
-      description: `Pay ${once} once for ${PEOPLE.licence.toLowerCase()} on your server, or choose managed hosting from ${monthly}.`,
-      url: `${site.url}/buy`,
-      type: "website",
-      images: [{ url: "/buy/opengraph-image?v=7", width: 1200, height: 630, alt, type: "image/png" }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: "Get OneCamp · Buy once, or let us host it",
-      description: `A licence for ${once} once, or managed cloud from ${monthly}.`,
-      images: ["/buy/opengraph-image?v=7"],
-    },
-  };
+    path: "/buy",
+    shareTitle: "Get OneCamp · Buy once, or let us host it",
+    shareDescription: `Pay ${once} once for ${PEOPLE.licence.toLowerCase()} on your server, or choose managed hosting from ${monthly}.`,
+    twitterDescription: `A licence for ${once} once, or managed cloud from ${monthly}.`,
+    image: { url: "/buy/opengraph-image?v=7", alt },
+  });
 }
 
 export default function BuyLayout({ children }: { children: React.ReactNode }) {

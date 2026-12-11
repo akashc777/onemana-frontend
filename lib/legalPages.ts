@@ -5,6 +5,8 @@ import taxesOnServices from "@/content/legal/taxes-on-services.md?raw";
 import accountOwnershipPolicy from "@/content/legal/account-ownership-policy.md?raw";
 import type { Metadata } from "next";
 import { renderMarkdown } from "./markdown";
+import { pageMetadata } from "./pageMetadata";
+import { site } from "./site";
 
 // The site's legal pages.
 //
@@ -55,5 +57,11 @@ export const legalPages: Record<string, LegalPage> = {
 export function legalMetadata(slug: string): Metadata {
   const page = legalPages[slug];
   if (!page) throw new Error(`no legal page "${slug}"`);
-  return { title: page.title, alternates: { canonical: `/${slug}` } };
+  // Through the one helper, so a shared policy link shows its own name and
+  // address rather than the home page's (lib/pageMetadata.ts).
+  return pageMetadata({
+    title: page.title,
+    description: page.subtitle || `The ${page.title.toLowerCase()} for OneCamp and onemana.dev, from ${site.company}.`,
+    path: `/${slug}`,
+  });
 }

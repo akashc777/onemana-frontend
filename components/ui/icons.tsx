@@ -193,6 +193,14 @@ export type IconName = keyof typeof ICONS
 /** Every icon by name, for the guard and the showcase. */
 export const ICON_NAMES = Object.keys(ICONS) as IconName[]
 
+/** One icon's drawing, for a renderer that can't take <Icon> as it is: a
+ *  share card (lib/og-post-card.tsx) has no CSS, so no currentColor or
+ *  non-scaling stroke, and draws the shapes itself at its own weight. */
+export type IconShape = Shape
+export function iconShapes(name: IconName): readonly IconShape[] {
+  return ICONS[name]
+}
+
 const NS = { vectorEffect: "non-scaling-stroke" } as const
 
 function draw(shapes: readonly Shape[]) {

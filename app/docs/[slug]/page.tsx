@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getDoc, listPublishedDocs, groupDocs, docNeighbours } from "@/lib/docs";
+import { getDoc, listPublishedDocs, groupDocs, docNeighbours, type DocPage } from "@/lib/docs";
+import { absoluteUrl, pageMetadata, shareCardUrl } from "@/lib/pageMetadata";
+import { POST_CARD_VERSION } from "@/lib/og-post-card";
 import { renderMarkdown } from "@/lib/markdown";
 import { enhanceArticle, TOC_MIN_HEADINGS } from "@/lib/article";
 import { jsonLdScript } from "@/lib/jsonLd";
@@ -22,20 +24,24 @@ export async function generateStaticParams() {
   return [];
 }
 
+/** The guide's card (app/docs/[slug]/opengraph-image.tsx), at an address that changes with the guide. */
+function docCard(doc: DocPage) {
+  return { url: shareCardUrl(`/docs/${doc.slug}`, POST_CARD_VERSION, doc.updated_at), alt: `${doc.title} · ${site.name} docs` };
+}
+
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const doc = await getDoc(params.slug);
   if (!doc) return { title: "Doc not found" };
   const title = doc.seo_title || `${doc.title} - OneCamp docs`;
-  const description = doc.seo_desc || `OneCamp documentation: ${doc.title}.`;
-  const url = `${site.url}/docs/${doc.slug}`;
-  // Share image is the dynamic title card from app/docs/[slug]/opengraph-image.tsx.
-  return {
+  return pageMetadata({
     title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, type: "article" },
-    twitter: { card: "summary_large_image", title, description },
-  };
+    description: doc.seo_desc || `OneCamp documentation: ${doc.title}.`,
+    path: `/docs/${doc.slug}`,
+    type: "article",
+    publishedTime: doc.published_at ?? doc.created_at,
+    modifiedTime: doc.updated_at,
+    image: docCard(doc),
+  });
 }
 
 export default async function DocPage({ params }: { params: { slug: string } }) {
@@ -53,7 +59,9 @@ export default async function DocPage({ params }: { params: { slug: string } }) 
     "@type": "TechArticle",
     headline: doc.title,
     datePublished: doc.published_at ?? doc.created_at,
-    dateModified: doc.updated_at,
+    dateModified: doc.updated_at || doc.published_at || doc.created_at,
+    // The guide's card, which Google's article results want as its image.
+    image: absoluteUrl(docCard(doc).url),
     author: { "@type": "Organization", name: site.company },
     publisher: { "@type": "Organization", name: site.company },
     mainEntityOfPage: { "@type": "WebPage", "@id": `${site.url}/docs/${doc.slug}` },

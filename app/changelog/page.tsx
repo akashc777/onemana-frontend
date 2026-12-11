@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getChangelog } from "@/lib/releases";
 import { pillEntry } from "@/lib/changelog";
-import { defaultOgImages, defaultTwitterImages } from "@/lib/og-card";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
 import { PageHeader } from "@/components/site/PageHeader";
 import { SubscribeForm } from "@/components/site/SubscribeForm";
@@ -13,14 +13,13 @@ import { ChangelogMark } from "@/components/ui/graphics/ChangelogMark";
 const TITLE = "What's new in OneCamp";
 const DESCRIPTION = "Every OneCamp release, newest first: what shipped, what was fixed, and what to know before you update.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   // "What's new · OneCamp", by the layout's title template.
   title: "What's new",
   description: DESCRIPTION,
-  alternates: { canonical: "/changelog" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: `${site.url}/changelog`, type: "website", images: defaultOgImages },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: defaultTwitterImages },
-};
+  path: "/changelog",
+  shareTitle: TITLE,
+});
 
 // An hour, as long as a read of the releases is kept (RELEASES_REVALIDATE in
 // lib/releases.ts, written out because Next reads this setting without

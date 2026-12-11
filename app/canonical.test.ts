@@ -32,7 +32,7 @@ describe("the legal pages", () => {
  * writes it (landingMetadata; legalMetadata, whose pages the test above
  * imports and checks), or a layout on the way up.
  */
-const SETS_CANONICAL = /canonical|landingMetadata\(|legalMetadata\(|index:\s*false/
+const SETS_CANONICAL = /canonical|pageMetadata\(|landingMetadata\(|legalMetadata\(|index:\s*false/
 
 function pages(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
