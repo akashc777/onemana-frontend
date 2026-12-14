@@ -14,8 +14,10 @@
 }
 
 /* THE GLOW: one soft wash of the brand behind the hero's top, centred over
-   the pill and the claim, faint where it meets the nav and gone before the
-   window. Decorative; the section clips it. */
+   the pill and the claim, gone before the window. Decorative; the section
+   clips it. The radial is already a few per cent in at the section's top,
+   so the mask takes it in from nothing over its first 140px: no edge shows
+   under the nav. */
 .hero-glow {
   position: absolute;
   z-index: -1;
@@ -23,6 +25,8 @@
   height: 640px;
   pointer-events: none;
   background: radial-gradient(40% 52% at 50% 26%, rgb(var(--brand) / 0.1), transparent 72%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 140px);
+  mask-image: linear-gradient(to bottom, transparent, #000 140px);
 }
 .dark .hero-glow {
   background: radial-gradient(40% 52% at 50% 26%, rgb(var(--brand) / 0.12), transparent 72%);

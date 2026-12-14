@@ -112,6 +112,16 @@ describe("no blob behind the window", () => {
     expect(glow).toMatch(/radial-gradient\([^;]*at 50% \d+%,\s*rgb\(var\(--brand\) \/ 0\.1\d?\)/)
     expect(glow).toMatch(/pointer-events:\s*none/)
   })
+
+  it("fades in from nothing at the section's top, so no edge shows under the nav", () => {
+    // The wash starts at the section's top, where the radial is already a
+    // few per cent in: a mask takes it from nothing to full over its top.
+    const glow = rule(".hero-glow")
+    for (const prop of ["-webkit-mask-image", "mask-image"]) {
+      expect(glow).toMatch(new RegExp(`(?:^|;)\\s*${prop}:\\s*linear-gradient\\(to bottom, transparent, #000 \\d+px\\);`))
+    }
+    expect(rule(".dark .hero-glow")).not.toMatch(/mask/)
+  })
 })
 
 describe("the area tiles land, once", () => {
