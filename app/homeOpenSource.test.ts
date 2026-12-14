@@ -11,8 +11,17 @@ import { describe, expect, it } from "vitest"
 const page = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
 const waysIn = /function WaysIn[\s\S]*?\n}\n/.exec(page)?.[0] ?? ""
 
+const heroWaysIn = /function HeroWaysIn[\s\S]*?\n}\n/.exec(page)?.[0] ?? ""
+
 describe("the hero's line", () => {
-  it("is Install free's hint on a computer and the shared hint on a phone, with no new element", () => {
+  it("is one shared line under the hero's two ways in, at every width", () => {
+    expect(heroWaysIn).toMatch(/<p className="[^"]*text-\[12\.5px\][^"]*">\s*<OpenSourceHint \/> · No sign-up · Free for up to \{FREE_SEATS\} people/)
+    expect(heroWaysIn).not.toMatch(/sm:hidden|sm:block/)
+    expect(heroWaysIn.match(/text-\[12\.5px\]/g)).toHaveLength(1)
+    expect(heroWaysIn.match(/<ButtonLink/g)).toHaveLength(2)
+  })
+
+  it("in the close, is Install free's hint on a computer and the shared hint on a phone, with no new element", () => {
     expect(page).toMatch(/function OpenSourceHint[\s\S]*?<Link href="\/open-source" className="link-quiet tap-target">\s*Open source\s*<\/Link>/)
     expect(waysIn).toMatch(/sm:block">\s*<OpenSourceHint \/> · Free for up to \{FREE_SEATS\} people/)
     expect(waysIn).toMatch(/sm:hidden">\s*<OpenSourceHint \/> · No sign-up · Free for up to \{FREE_SEATS\} people/)

@@ -3,16 +3,17 @@ import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { SECTION_END, SECTION_SPACING } from "@/components/ui/Section"
+import { APP } from "@/lib/appSystem"
+import config from "../tailwind.config"
 
 /**
- * One vertical rhythm between sections, on every page: 144 px between two
- * sections' content on a phone and 208 on a wide screen (a section's 80/112
- * below, the next one's 64/96 above), and a band's edge 64/96 above its
- * content and 80/112 below. Measured before at 1440: the home hero 96 above
- * the product section, /pricing 177 and 161, /verify 128, /buy and the
- * audience pages 144 and 160, the rival bands 56 inside, /free's band 56
- * inside and 56 below the command, and pages ending 64, 81, 96 or 128 above
- * the footer.
+ * One vertical rhythm between sections, on every page (the December
+ * refresh): each section holds 72 px above and below its content on a phone
+ * and 128 on a wider screen, so two sections' content sit 144 px apart on a
+ * phone and 256 on a computer, and a band's edge sits the same 72/128 from
+ * its content. The two numbers are one token (APP.section in
+ * lib/appSystem.ts), drawn as the spacing steps `section` and `section-lg`.
+ * It was 64/96 above and 80/112 below, 208 px apart on a computer.
  *
  * Pages keep it by using Section, or SECTION_END for a first section that
  * follows a PageHeader; no page wrapper sets a bottom padding of its own.
@@ -35,10 +36,17 @@ const PAGES = [
 ]
 
 describe("the section rhythm", () => {
-  it("is one pair of paddings, shared", () => {
-    expect(SECTION_SPACING.default).toBe("pt-16 pb-20 sm:pt-24 sm:pb-28")
-    expect(SECTION_END).toBe("pb-20 sm:pb-28")
-    expect(SECTION_SPACING.default).toContain(SECTION_END.split(" ")[0]!)
+  it("is one token: 72 px on a phone and 128 from sm, as the spacing steps section and section-lg", () => {
+    expect(APP.section).toEqual({ phone: 72, desktop: 128 })
+    const spacing = (config.theme?.extend?.spacing ?? {}) as Record<string, string>
+    expect(spacing.section).toBe("72px")
+    expect(spacing["section-lg"]).toBe("128px")
+  })
+
+  it("is one pair of paddings, shared, the same above and below", () => {
+    expect(SECTION_SPACING.default).toBe("pt-section pb-section sm:pt-section-lg sm:pb-section-lg")
+    expect(SECTION_END).toBe("pb-section sm:pb-section-lg")
+    for (const c of SECTION_END.split(" ")) expect(SECTION_SPACING.default).toContain(c)
   })
 
   it("no page wrapper sets a bottom padding of its own", () => {
@@ -48,8 +56,8 @@ describe("the section rhythm", () => {
       for (const m of src.matchAll(/<(section|div)\b[^>]*?className=\{?[`"]([^`"]*)[`"]/g)) {
         const cls = m[2]!
         const wrapper = m[1] === "section" || /\bcontainer-x\b/.test(cls)
-        if (!wrapper || !/(^|\s)(sm:)?(pb|py)-\d/.test(cls)) continue
-        if (/(^|\s)pb-20 sm:pb-28(\s|$)/.test(cls)) continue
+        if (!wrapper || !/(^|\s)(sm:)?(pb|py)-(\d|\[|section)/.test(cls)) continue
+        if (/(^|\s)pb-section sm:pb-section-lg(\s|$)/.test(cls)) continue
         // /about's rows are one document's rows, 40 px either side of a
         // hairline, inside a section that keeps the rhythm.
         if (file === "components/site/AboutView.tsx" && /(^|\s)py-10(\s|$)/.test(cls)) continue

@@ -1,0 +1,177 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { renderToString } from "react-dom/server"
+import { describe, expect, it } from "vitest"
+
+import { AreaLegend } from "@/components/site/Areas"
+import { HeroScene } from "@/components/site/showcase/HeroScene"
+import { AREA, AREAS } from "@/lib/areas"
+import { APP, CAMP, PAPER, SHARED } from "@/lib/appSystem"
+
+/**
+ * The home page's first screen (the December refresh): one centred column,
+ * the claim in the display face, the two ways in, the key to the area
+ * colours, and the product itself directly below, drawn by its own
+ * components. No offset glow bleeding off the page's edge behind the window:
+ * the hero's one glow is a soft wash at its top, centred.
+ *
+ * Two small moments, each once and each short: the area tiles land (a drop
+ * with a slight tilt, 60 ms apart), and the main call to action beckons with
+ * two pulses of a brand ring, then holds still. Every distance and turn is
+ * multiplied by --motion, so under reduced motion the tiles only fade in and
+ * the ring never moves.
+ */
+const root = process.cwd()
+const page = readFileSync(join(root, "app/page.tsx"), "utf8")
+const css = readFileSync(join(root, "components/site/showcase/hero.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+const hero = page.slice(page.indexOf("export default async function HomePage"), page.indexOf('<Section id="product"'))
+const close = page.slice(page.indexOf('<Section id="start"'))
+const at = (s: string) => hero.indexOf(s)
+
+/** The body of the first rule whose selector list is exactly `selector`. */
+function rule(selector: string, src = css): string {
+  const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  return new RegExp(`(?:^|\\n|\\})\\s*${esc}\\s*\\{([^}]*)\\}`).exec(src)?.[1] ?? ""
+}
+function keyframes(name: string): string {
+  const start = css.indexOf(`@keyframes ${name} {`)
+  if (start < 0) return ""
+  let depth = 0
+  for (let i = css.indexOf("{", start); i < css.length; i++) {
+    if (css[i] === "{") depth++
+    if (css[i] === "}" && --depth === 0) return css.slice(start, i + 1)
+  }
+  return ""
+}
+
+type RGB = [number, number, number]
+const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB
+function luminance([r, g, b]: RGB): number {
+  const c = [r, g, b].map((v) => {
+    const s = v / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!
+}
+function contrast(a: RGB, b: RGB): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+
+describe("the hero's layout", () => {
+  it("is one centred column: no twelve-column split, no right-hand column", () => {
+    expect(hero.length, "no hero").toBeGreaterThan(200)
+    expect(hero).toMatch(/className="[^"]*\bflex-col items-center text-center\b[^"]*"/)
+    expect(hero).not.toMatch(/lg:grid-cols-12|lg:col-span-/)
+  })
+
+  it("reads pill, claim, lead, ways in, the area key, then the product and the facts", () => {
+    const order = ["<ReleasePill", "<h1", "text-lead", "<HeroWaysIn", "<AreaLegend", "<HeroScene", "<FactsStrip"].map(at)
+    expect(order.every((i) => i > -1), String(order)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+
+  it("puts the product directly under the key, with nothing between them", () => {
+    const between = hero.slice(at("<AreaLegend"), at("<HeroScene"))
+    expect(between.match(/<[A-Za-z]/g)).toEqual(["<A", "<d"])
+  })
+
+  it("sets the claim in one ink, its second half in the brand-to-berry-to-dusk word, with no faint half", () => {
+    const h1 = hero.slice(at("<h1"), hero.indexOf("</h1>"))
+    expect(h1).toMatch(/<h1 className="[^"]*\btext-hero\b[^"]*\btext-balance\b|<h1 className="[^"]*\btext-balance\b[^"]*\btext-hero\b/)
+    expect(h1).not.toMatch(/text-faint|text-muted-foreground|SunStroke/)
+    expect(h1).toMatch(/<span className="hero-word[^"]*">on a server you own\.<\/span>/)
+    expect(rule(".hero-word")).toMatch(/linear-gradient\([^;]*rgb\(var\(--brand\)\)[^;]*rgb\(var\(--camp-berry\)\)[^;]*rgb\(var\(--camp-dusk\)\)/)
+    expect(rule(".hero-word")).toMatch(/background-clip:\s*text/)
+  })
+
+  it("every stop of the word clears large-text AA (3:1) on the page in both themes", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const ground: RGB = SHARED[theme].background ?? PAPER[theme]
+      const stops: Array<[string, RGB]> = [
+        ["brand", SHARED[theme].brand as RGB],
+        ["berry", hex(CAMP[theme]["camp-berry"]!)],
+        ["dusk", hex(CAMP[theme]["camp-dusk"]!)],
+      ]
+      for (const [name, rgb] of stops) expect(contrast(rgb, ground), `${theme} ${name}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+})
+
+describe("no blob behind the window", () => {
+  it("the window has no glow of its own", () => {
+    expect(renderToString(<HeroScene />)).not.toContain("sc-hero-glow")
+    expect(css).not.toContain(".sc-hero-glow")
+  })
+
+  it("the hero's one glow is a soft brand wash at its top, centred, and decorative", () => {
+    expect(hero.match(/hero-glow/g)).toHaveLength(1)
+    expect(hero).toMatch(/<div aria-hidden="true" className="hero-glow" \/>/)
+    expect(at("hero-glow")).toBeLessThan(at('className="container-x"'))
+    const glow = rule(".hero-glow")
+    expect(glow).toMatch(/radial-gradient\([^;]*at 50% 0%,\s*rgb\(var\(--brand\) \/ 0\.1\d?\)/)
+    expect(glow).toMatch(/pointer-events:\s*none/)
+  })
+})
+
+describe("the area tiles land, once", () => {
+  const html = renderToString(<AreaLegend />)
+
+  it("are the seven areas, in order, each its name on a pill with its own hue's tile", () => {
+    expect(html).toMatch(/^<ul aria-label="What is in OneCamp" class="hero-land /)
+    const chips = [...html.matchAll(/<li class="[^"]*\brounded-pill\b[^"]*"><span aria-hidden="true" class="([^ "]+)[^>]*>[\s\S]*?<\/span>([^<]+)<\/li>/g)].map((m) => [m[1], m[2]])
+    const hue = (a: (typeof AREAS)[number]) => (AREA[a].hue === "agent" ? "[--hue:var(--agent)]" : `hue-${AREA[a].hue}`)
+    expect(chips).toEqual(AREAS.map((a) => [hue(a), AREA[a].label]))
+  })
+
+  it("answer no pointer: a key, not a menu", () => {
+    expect(html).not.toMatch(/<a |<button|data-interactive|cursor-pointer|hover:/)
+  })
+
+  it("drop in with a −6° tilt over the enter step, 60 ms apart, one time", () => {
+    const land = rule(".hero-land > *")
+    expect(land).toMatch(/animation:\s*hero-land var\(--d-page\) var\(--ease\) both;/)
+    expect(land).not.toMatch(/infinite|\b[2-9]\b\s*;/)
+    expect(APP.motion.durations.page).toBeLessThanOrEqual(700)
+    const frames = keyframes("hero-land")
+    expect(frames).toMatch(/from\s*\{[^}]*opacity:\s*0;/)
+    expect(frames).toMatch(/translate:\s*0 calc\(-\d+px \* var\(--motion\)\);/)
+    expect(frames).toMatch(/rotate:\s*calc\(-6deg \* var\(--motion\)\);/)
+    const delays = [...css.matchAll(/\.hero-land > \*:nth-child\((\d)\)\s*\{\s*animation-delay:\s*(\d+)ms;\s*\}/g)].map((m) => [Number(m[1]), Number(m[2])])
+    expect(delays.map(([n]) => n)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    for (let i = 1; i < delays.length; i++) expect(delays[i]![1] - delays[i - 1]![1]).toBe(60)
+  })
+})
+
+describe("the main call to action beckons twice, then holds still", () => {
+  it("is the hero's live demo button, and nothing else on the page beckons", () => {
+    expect(page.match(/\bbeckon\b/g)).toHaveLength(1)
+    const waysIn = /function HeroWaysIn[\s\S]*?\n}\n/.exec(page)?.[0] ?? ""
+    expect(waysIn).toMatch(/<ButtonLink href=\{site\.demoStartUrl\} external variant="brand" size="xl" arrow className="beckon">\s*Try the live demo/)
+    expect(close).not.toContain("beckon")
+  })
+
+  it("is a ring drawn beside the button, two pulses under 700 ms each, its spread times --motion", () => {
+    expect(rule(".beckon")).toMatch(/position:\s*relative/)
+    const ring = rule(".beckon::after")
+    expect(ring).toMatch(/pointer-events:\s*none/)
+    expect(ring).toMatch(/border-radius:\s*inherit/)
+    const m = /animation:\s*beckon (\d+)ms var\(--ease\) (\d+)ms 2 both;/.exec(ring)
+    expect(m, ring).not.toBeNull()
+    expect(Number(m![1])).toBeLessThanOrEqual(700)
+    const frames = keyframes("beckon")
+    expect(frames).toMatch(/box-shadow:\s*0 0 0 calc\(\d+px \* var\(--motion\)\) rgb\(var\(--brand\) \/ 0\)/)
+    expect(frames).not.toMatch(/box-shadow:\s*0 0 0 [1-9]\d*px/)
+  })
+
+  it("under reduced motion, the ring never shows and the tiles only fade", () => {
+    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"))
+    expect(reduced).toMatch(/\.beckon::after[^{]*\{\s*animation:\s*none;/)
+    // The tiles keep their fade: every distance and turn they make is times --motion (0 there).
+    const frames = keyframes("hero-land")
+    for (const m of frames.matchAll(/(translate|rotate):\s*([^;]+);/g)) {
+      if (/^(0|0deg|0 0)$/.test(m[2]!.trim())) continue
+      expect(m[2], m[0]).toMatch(/var\(--motion\)/)
+    }
+  })
+})

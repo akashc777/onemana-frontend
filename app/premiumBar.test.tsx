@@ -44,14 +44,13 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8")
 const css = read("app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "")
 
 describe("words a person reads clear AA", () => {
-  it("keeps the faint ink to a placeholder, an icon, a decoration and the hero's large soft half", () => {
+  it("keeps the faint ink to a placeholder, an icon and a decoration", () => {
     const uses: Record<string, number> = {}
     for (const f of [...site("app"), ...site("components")]) {
       const n = (read(f).match(/\btext-faint\b/g) ?? []).length
       if (n) uses[f] = n
     }
     expect(uses).toEqual({
-      "app/page.tsx": 1, // the H1's soft half, 68px
       "app/docs/[slug]/page.tsx": 1, // the breadcrumb's aria-hidden separator
       "app/docs/page.tsx": 1, // a row's arrow icon
       "components/ui/Select.tsx": 1, // the placeholder
