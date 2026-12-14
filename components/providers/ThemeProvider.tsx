@@ -2,13 +2,16 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { CHOICE_ATTR, KEY, MEDIA } from "./themeScript";
+
 /**
  * The site follows the reader's system theme (owner decision D9, 11 Oct
  * 2026): technical buyers often run dark, and the dark theme was finished but
  * only shown to readers who pressed the toggle. The toggle still overrides it.
  *
- * This is what next-themes did, without its cost on every load. The script
- * below puts the theme on <html> before the page paints, and the choice is
+ * This is what next-themes did, without its cost on every load. The theme
+ * script (./themeScript, in the root layout's <head>) puts the theme on
+ * <html> before the page paints, and the choice is
  * kept under the same localStorage key, so a reader's earlier choice holds.
  * next-themes then put it on again once React had loaded: it took the class
  * off and back on, and added and removed a stylesheet, and each of those
@@ -22,10 +25,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type ThemeChoice = "light" | "dark" | "system";
 type Resolved = "light" | "dark";
 
-const KEY = "theme";
-const MEDIA = "(prefers-color-scheme: dark)";
 const THEMES: ThemeChoice[] = ["light", "dark", "system"];
-const CHOICE_ATTR = "data-theme-choice";
 
 const isChoice = (value: unknown): value is ThemeChoice => value === "light" || value === "dark" || value === "system";
 
@@ -34,7 +34,7 @@ const isChoice = (value: unknown): value is ThemeChoice => value === "light" || 
  * colour per system scheme, by media query, so a reader who chose Light on a
  * dark system had a dark bar over a light page. A chosen theme's own meta
  * applies everywhere and the other nowhere; System puts the queries back.
- * Self-contained: the theme script inlines it.
+ * Self-contained: the theme script runs its twin (./themeScript).
  */
 export function pinThemeColor(choice: string | null) {
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
@@ -46,17 +46,6 @@ export function pinThemeColor(choice: string | null) {
     m.setAttribute("media", choice === "light" || choice === "dark" ? (own.includes(choice) ? "all" : "not all") : own);
   });
 }
-
-/** pinThemeColor as the theme script runs it, before React; themeChoice.test runs both. */
-const PIN_SCRIPT = `document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){var o=m.getAttribute("data-media");if(o===null){o=m.getAttribute("media")||"";m.setAttribute("data-media",o)}m.setAttribute("media",c?(o.indexOf(c)>-1?"all":"not all"):o)})`;
-
-/**
- * Runs before the page paints, as the first thing in <body>. It does what
- * applyTheme() does; a stored choice it cannot read means following the system.
- * It also names the choice on <html> (data-theme-choice), so the bar's switch
- * shows System, Light or Dark from the first paint (components/site/ThemeToggle).
- */
-export const THEME_SCRIPT = `(function(){var d=document.documentElement,c=null;try{c=localStorage.getItem(${JSON.stringify(KEY)})}catch(e){}if(c!=="light"&&c!=="dark")c=null;var t=c||(matchMedia(${JSON.stringify(MEDIA)}).matches?"dark":"light");d.classList.remove("light","dark");d.classList.add(t);d.style.colorScheme=t;d.setAttribute(${JSON.stringify(CHOICE_ATTR)},c||"system");${PIN_SCRIPT}})()`;
 
 /**
  * The bar's switch, one press at a time: from System to the look the system
@@ -187,7 +176,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={value}>
-      <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       {children}
     </ThemeContext.Provider>
   );

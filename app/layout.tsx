@@ -13,6 +13,7 @@ import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { VisitorTracker } from "@/components/site/VisitorTracker";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { THEME_SCRIPT } from "@/components/providers/themeScript";
 import { SHARED, tripleToHex } from "@/lib/appSystem";
 // The home page's card, and the site's name, locale and X account, through
 // the helper every page uses (lib/pageMetadata.ts), so they all agree.
@@ -101,6 +102,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${fontSans.variable} ${fontMono.variable} ${fontRupee.variable} ${fontFigtree.variable}`}
       suppressHydrationWarning
     >
+      {/* The theme, on the root element before anything paints: inline and
+          blocking, in the head, so it runs before the body exists
+          (components/providers/themeScript.ts). */}
+      <head>
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       {/* font-sans, not Inter's own class: the stack puts the one-glyph rupee
           face first (lib/fonts.ts), which Inter's class would leave out. */}
       <body className="flex min-h-screen flex-col bg-background font-sans antialiased">

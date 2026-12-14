@@ -2,7 +2,7 @@
 
 import "./globals.css";
 import { ErrorView } from "@/components/site/ErrorView";
-import { THEME_SCRIPT } from "@/components/providers/ThemeProvider";
+import { THEME_SCRIPT } from "@/components/providers/themeScript";
 import { fontMono, fontRupee, fontSans } from "@/lib/fonts";
 
 /**

@@ -12,10 +12,13 @@
 //           the element actually on top at its centre (an open menu or overlay
 //           covering the page fails this; HTTP 200 does not), its text is readable
 //           against its background, and nothing scrolls sideways on a phone.
+//           And the first frame a slow phone (390 px, CPU x4) draws of the home
+//           page wears the reader's theme, light and dark, on every load.
 //
 // Usage:
 //   node om-synthetic.mjs [--base URL] [--api URL] [--no-http] [--no-api] [--render]
 //                         [--pages /,/pricing] [--retry SECONDS] [--json FILE]
+//                         [--first-frame-loads N (default 3; 0 skips it)]
 // --render needs Playwright: PLAYWRIGHT_MODULE=<path to playwright/index.mjs>, or
 // `playwright` resolvable from here. Exit 0 = all passed, 1 = a check failed,
 // 2 = the checker itself could not run.
@@ -38,6 +41,7 @@ const DO_RENDER = flag('render');
 const RETRY_S = Number(opt('retry', '20'));
 const JSON_OUT = opt('json', '');
 const RENDER_PAGES = opt('pages', '/,/pricing,/buy,/docs').split(',').filter(Boolean);
+const FIRST_FRAME_LOADS = Number(opt('first-frame-loads', '3'));
 const UA = 'onemana-synthetic/1 (+https://onemana.dev; uptime check)';
 const isProd = /^https:\/\/onemana\.dev$/.test(BASE);
 
@@ -212,6 +216,49 @@ function headingVisible() {
   return { ok: true, why: `"${h.innerText.trim().slice(0, 40)}"${contrast ? ` contrast ${contrast.toFixed(1)}` : ''}` };
 }
 
+// Runs in the page before anything else: the classes on <html> in the page's
+// first frame. The first animation frame is the one painted first, so what
+// <html> wears then is what the reader sees first.
+function watchFirstFrame() {
+  requestAnimationFrame(() => { window.__firstFrame = document.documentElement.className; });
+}
+
+// The first frame wears the reader's theme, on a slow phone too. The theme
+// script once sat first in <body>, and with the CPU at x4 a phone painted the
+// light page before it ran on 7 of 30 dark loads (14 Dec 2026). The home page
+// stands for every page: they share the root layout's <head>.
+async function firstFrameChecks(browser) {
+  const out = [];
+  for (const scheme of ['light', 'dark']) {
+    const name = `render first frame / 390 ${scheme} cpu x4`;
+    const t0 = Date.now();
+    const wrong = [];
+    try {
+      for (let i = 0; i < FIRST_FRAME_LOADS; i++) {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme, userAgent: undefined });
+        try {
+          await ctx.addInitScript(watchFirstFrame);
+          const pg = await ctx.newPage();
+          const cdp = await ctx.newCDPSession(pg);
+          await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+          const resp = await pg.goto(BASE + '/', { waitUntil: 'load', timeout: 45000 });
+          must(resp && resp.status() === 200, `HTTP ${resp && resp.status()}`);
+          const cls = await pg.evaluate(() => window.__firstFrame ?? null);
+          must(cls !== null, 'no frame was drawn');
+          if (!cls.split(/\s+/).includes(scheme)) wrong.push(cls.trim().split(/\s+/).filter((c) => c === 'light' || c === 'dark').join(' ') || 'no theme');
+        } finally {
+          await ctx.close();
+        }
+      }
+      must(wrong.length === 0, `the first frame was not ${scheme} on ${wrong.length} of ${FIRST_FRAME_LOADS} loads (${wrong.join(', ')})`);
+      out.push({ kind: 'render', name, ok: true, ms: Date.now() - t0, detail: `${scheme} on all ${FIRST_FRAME_LOADS} loads` });
+    } catch (e) {
+      out.push({ kind: 'render', name, ok: false, ms: Date.now() - t0, detail: e.message.split('\n')[0].slice(0, 200) });
+    }
+  }
+  return out;
+}
+
 async function runRender() {
   const { chromium } = await loadPlaywright();
   const browser = await chromium.launch();
@@ -253,6 +300,7 @@ async function runRender() {
         await ctx.close();
       }
     }
+    if (FIRST_FRAME_LOADS > 0) out.push(...(await firstFrameChecks(browser)));
   } finally {
     await browser.close();
   }

@@ -1,9 +1,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import vm from "node:vm"
+import { createElement } from "react"
+import { renderToString } from "react-dom/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { THEME_SCRIPT, applyTheme } from "@/components/providers/ThemeProvider"
+import { ThemeProvider, applyTheme } from "@/components/providers/ThemeProvider"
+import { THEME_SCRIPT } from "@/components/providers/themeScript"
 
 /**
  * The theme is on <html> before the page paints, and nothing touches <html>
@@ -35,6 +38,27 @@ function fakeHtml(classes: string[], colorScheme = ""): Html & { el: unknown } {
   }
   return Object.assign(h, { el })
 }
+
+describe("the theme script runs before the first frame", () => {
+  // It sat first in <body>. An inline script there waits for the page's
+  // stylesheets, and once they arrived a slow phone could paint the body,
+  // light, before the parser came back to run it: 7 of 30 loads at 390 dark
+  // with the CPU at x4 (14 Dec 2026). In <head> it runs before the body
+  // exists, and a browser paints nothing before the body.
+  const layout = readFileSync(path.join(process.cwd(), "app/layout.tsx"), "utf8")
+  const head = layout.slice(layout.indexOf("<head>"), layout.indexOf("</head>"))
+
+  it("is an inline, blocking script in the root layout's <head>, before <body>", () => {
+    expect(head).toMatch(/<script suppressHydrationWarning dangerouslySetInnerHTML=\{\{ __html: THEME_SCRIPT \}\} \/>/)
+    expect(head).not.toMatch(/\b(async|defer|src|type)=/)
+    expect(layout.indexOf("</head>")).toBeLessThan(layout.indexOf("<body"))
+  })
+
+  it("is the page's only theme script: the provider in <body> writes none", () => {
+    expect(renderToString(createElement(ThemeProvider, null, "page"))).not.toMatch(/<script|localStorage/)
+    expect(layout.match(/__html: THEME_SCRIPT/g)).toHaveLength(1)
+  })
+})
 
 describe("the theme script, before the page paints", () => {
   const run = (stored: string | null | Error, systemDark: boolean) => {
