@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-#
 # The onemana.dev site as one container. Three stages: install the locked
 # dependencies, build (next build), and run the standalone server
 # (next.config: output "standalone") as the unprivileged `node` user on port
@@ -14,6 +12,8 @@
 #   docker run -p 3000:3000 onemana-web:<sha12>
 #
 # Node 22: Node 20 reached end of life on 30 Apr 2026.
+# No "# syntax=" line: BuildKit's built-in frontend (Docker 23+) has RUN --mount,
+# and a syntax line asks Docker Hub for docker/dockerfile on every build.
 ARG NODE_IMAGE=node:22-alpine
 
 FROM ${NODE_IMAGE} AS deps
