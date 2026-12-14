@@ -225,8 +225,11 @@ function watchFirstFrame() {
 
 // The first frame wears the reader's theme, on a slow phone too. The theme
 // script once sat first in <body>, and with the CPU at x4 a phone painted the
-// light page before it ran on 7 of 30 dark loads (14 Dec 2026). The home page
-// stands for every page: they share the root layout's <head>.
+// light page before it ran on 7 of 30 dark loads (14 Dec 2026). A page with
+// no theme on it yet draws light, so a light reader sees nothing wrong; light
+// is checked too all the same, since a late script shows there first, before a
+// dark reader meets it. The home page stands for every page: they share the
+// root layout's <head>.
 async function firstFrameChecks(browser) {
   const out = [];
   for (const scheme of ['light', 'dark']) {
@@ -250,7 +253,7 @@ async function firstFrameChecks(browser) {
           await ctx.close();
         }
       }
-      must(wrong.length === 0, `the first frame was not ${scheme} on ${wrong.length} of ${FIRST_FRAME_LOADS} loads (${wrong.join(', ')})`);
+      must(wrong.length === 0, `the ${scheme} theme was not on the first frame on ${wrong.length} of ${FIRST_FRAME_LOADS} loads (it wore: ${wrong.join(', ')})`);
       out.push({ kind: 'render', name, ok: true, ms: Date.now() - t0, detail: `${scheme} on all ${FIRST_FRAME_LOADS} loads` });
     } catch (e) {
       out.push({ kind: 'render', name, ok: false, ms: Date.now() - t0, detail: e.message.split('\n')[0].slice(0, 200) });
