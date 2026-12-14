@@ -13,6 +13,8 @@ import { describe, expect, it } from "vitest"
  */
 const page = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
 const close = page.slice(page.indexOf('<Section id="start"'))
+// Every section after the hero, the close included.
+const afterHero = page.slice(page.indexOf('<Section id="product"'))
 
 describe("the close of the home page", () => {
     // The one centred line in the close is the phone's shared hint under
@@ -27,6 +29,13 @@ describe("the close of the home page", () => {
         expect(waysIn.match(/text-center/g) ?? []).toHaveLength(1)
         expect(waysIn).toMatch(/text-center text-\[12\.5px\][^"]*sm:hidden/)
         expect(waysIn).not.toMatch(/justify-center/)
+    })
+
+    // The hero is centred; every section after it is left-aligned, from the
+    // product down to the close (app/page.tsx).
+    it("follows a page that is left-aligned from the product on: nothing centred after the hero", () => {
+        expect(afterHero.length, "no product section").toBeGreaterThan(close.length)
+        expect(afterHero).not.toMatch(/text-center|justify-center/)
     })
 
     it("sits on the neutral muted ground (v3.1: no area's hue) with the 280px welcome spot", () => {
