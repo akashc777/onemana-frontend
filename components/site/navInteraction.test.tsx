@@ -30,10 +30,13 @@ describe("the phone menu", () => {
     for (const r of rows) expect(r).not.toMatch(/\b(bg-|hover:)/)
   })
 
-  it("opens in the panel step, 240 ms at most (G9: it slid in over 280)", () => {
+  // G9: it once slid in over 280 ms on the old curve and felt slow. The
+  // December refresh makes the panel step 280 on a curve that covers most of
+  // the distance in its first third; a phone drawer stays within it.
+  it("opens in the panel step, 280 ms at most", () => {
     expect(tag(html, /<div id="mobile-menu"[^>]*>/)).toContain("fx-slide")
     expect(MOTION_TIMES.moment).toBe(APP.interaction.ms.panel)
-    expect(MOTION_TIMES.moment).toBeLessThanOrEqual(240)
+    expect(MOTION_TIMES.moment).toBeLessThanOrEqual(280)
   })
 
   it("its button is an icon button: the tint, and .92 under a finger", () => {
