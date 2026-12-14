@@ -388,6 +388,9 @@ export function appComponents(): Record<string, Record<string, unknown>> {
       backgroundPosition: "center",
       backgroundRepeat: "no-repeat",
       backgroundSize: px(12),
+      // Pressed like its label, so it shows the label's hand; never when disabled.
+      cursor: "pointer",
+      "&:disabled": { cursor: "not-allowed" },
       transitionProperty: "background-color, box-shadow",
       transitionDuration: `${APP.motion.duration}ms`,
       transitionTimingFunction: APP.motion.ease,
