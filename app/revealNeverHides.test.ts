@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
-import { motionCss } from "@/lib/tailwindAppSystem"
+import { MOTION_TIMES, motionCss } from "@/lib/tailwindAppSystem"
 
 /**
  * Nothing is hidden at load (site.md G5). The entrances that may carry an
@@ -37,6 +37,13 @@ describe("entrances never hide", () => {
     for (const cls of [".in-lift", ".in-rise", ".in-chip", ".reveal", ".spin-40", ".spin-60", ".spin-90r", ".bob", ".fx-shake", ".fx-stamp"]) {
       expect(stilled, cls).toContain(cls)
     }
+  })
+
+  it("keeps no stroke-drawing entrance: the hero's hand-drawn stroke is gone, and nothing else draws one", () => {
+    expect(css[".in-draw"]).toBeUndefined()
+    expect(css["@keyframes v3-draw"]).toBeUndefined()
+    expect(MOTION_TIMES).not.toHaveProperty("draw")
+    expect(JSON.stringify(css)).not.toMatch(/in-draw|v3-draw|strokeDash/)
   })
 
   it("the hero's H1 and lead never take a fading class", () => {

@@ -473,7 +473,7 @@ export function marketingUtilities(): Record<string, Record<string, unknown>> {
  *   the H1, the lead and the image are LCP candidates and an element at
  *   opacity 0 is not painted), in-rise (the window, 24px), in-chip (a
  *   floating chip springs in; decoration, so it may fade), in-pop (a tile),
- *   in-draw (the sun stroke), in-ping (a dot's one ring); at-N delays them;
+ *   in-ping (a dot's one ring); at-N delays them;
  * - scroll entrance: reveal, 8px on a view() timeline where the browser has
  *   one, never opacity, so nothing is ever hidden;
  * - ambient: spin-40, spin-60, spin-90r and bob, paused by [data-paused];
@@ -487,7 +487,7 @@ const MS = APP.motion
 const ms = (n: number) => `${n}ms`
 /** The stagger steps a class can wait for: 60ms apart, plus the hero's own beats. */
 export const MOTION_DELAYS = [60, 120, 180, 240, 300, 340, 380, 420, 480, 540, 600, 700, 900, 1100, 1400, 2200] as const
-export const MOTION_TIMES = { lift: 520, rise: 700, chip: 420, pop: 220, draw: 700, ping: 1400, stamp: 360, shake: 180, fade: 160, bob: 1200, ambientFast: 40000, ambient: 60000, ambientSlow: 90000, moment: APP.interaction.ms.panel } as const
+export const MOTION_TIMES = { lift: 520, rise: 700, chip: 420, pop: 220, ping: 1400, stamp: 360, shake: 180, fade: 160, bob: 1200, ambientFast: 40000, ambient: 60000, ambientSlow: 90000, moment: APP.interaction.ms.panel } as const
 
 export function motionCss(): Record<string, unknown> {
   const t = MOTION_TIMES
@@ -519,7 +519,6 @@ export function motionCss(): Record<string, unknown> {
     "@keyframes v3-rise": { from: { transform: `translateY(${move(24)})` }, to: { transform: "none" } },
     "@keyframes v3-chip": { from: { opacity: "0", transform: `translateY(${move(6)}) scale(0.96)` }, to: { opacity: "1", transform: "none" } },
     "@keyframes v3-pop": { from: { transform: "scale(0.9)" }, to: { transform: "none" } },
-    "@keyframes v3-draw": { from: { strokeDashoffset: "240" }, to: { strokeDashoffset: "0" } },
     "@keyframes v3-ping": { "0%": { opacity: "0.9", transform: "scale(0.6)" }, "100%": { opacity: "0", transform: "scale(1.6)" } },
     "@keyframes v3-reveal": { from: { transform: "translateY(var(--lift-y))" }, to: { transform: "none" } },
     "@keyframes v3-spin": { to: { transform: "rotate(360deg)" } },
@@ -542,7 +541,6 @@ export function motionCss(): Record<string, unknown> {
     ".in-rise": { animation: anim("v3-rise", t.rise, MS.ease) },
     ".in-chip": { animation: anim("v3-chip", t.chip, MS.spring) },
     ".in-pop": { animation: anim("v3-pop", t.pop, MS.spring) },
-    ".in-draw": { strokeDasharray: "240", animation: anim("v3-draw", t.draw, MS.ease) },
     ".in-ping": { animation: anim("v3-ping", t.ping, MS.ease) },
     ".spin-40": { animation: `v3-spin ${ms(t.ambientFast)} linear infinite` },
     ".spin-60": { animation: `v3-spin ${ms(t.ambient)} linear infinite` },
@@ -567,7 +565,7 @@ export function motionCss(): Record<string, unknown> {
     },
     "@media (prefers-reduced-motion: reduce)": {
       ":root": { "--motion": "0" },
-      ".in-lift, .in-rise, .in-chip, .in-pop, .in-draw, .in-ping, .reveal, .spin-40, .spin-60, .spin-90r, .bob, .fx-shake, .fx-stamp, .fx-fade, .fx-slide, .fx-spring": { animation: "none !important" },
+      ".in-lift, .in-rise, .in-chip, .in-pop, .in-ping, .reveal, .spin-40, .spin-60, .spin-90r, .bob, .fx-shake, .fx-stamp, .fx-fade, .fx-slide, .fx-spring": { animation: "none !important" },
       ".ui-field[aria-invalid='true'][data-shake]": { animation: `v3-flash ${ms(MS.durations.page)} ${MS.ease} 1 !important` },
       ".read-progress": { display: "none !important" },
       ".in-ping": { opacity: "0" },
