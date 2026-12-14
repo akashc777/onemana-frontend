@@ -3,6 +3,9 @@ const demoUrl = (process.env.NEXT_PUBLIC_DEMO_URL || "https://onecamp.onemana.de
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    // A self-contained server in .next/standalone (server.js and only the
+    // node_modules it traces), which the Dockerfile copies into its run image.
+    output: "standalone",
     reactStrictMode: true,
     poweredByHeader: false,
     // No image goes through the optimiser: each resize is a transformation
