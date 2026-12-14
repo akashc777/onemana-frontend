@@ -7,6 +7,7 @@ import { AreaLegend } from "@/components/site/Areas"
 import { HeroScene } from "@/components/site/showcase/HeroScene"
 import { AREA, AREAS } from "@/lib/areas"
 import { APP, CAMP, PAPER, SHARED } from "@/lib/appSystem"
+import config from "../tailwind.config"
 
 /**
  * The home page's first screen (the December refresh): one centred column,
@@ -108,8 +109,8 @@ describe("no blob behind the window", () => {
   })
 
   it("the hero's one glow is a soft brand wash behind its top, centred, and decorative", () => {
-    expect(hero.match(/hero-glow/g)).toHaveLength(1)
-    expect(hero).toMatch(/<div aria-hidden="true" className="hero-glow" \/>/)
+    expect(hero.match(/(?<![\w-])hero-glow(?![\w-])/g)).toHaveLength(1)
+    expect(hero).toMatch(/<div aria-hidden="true" className="hero-glow[ "]/)
     expect(at("hero-glow")).toBeLessThan(at('className="container-x"'))
     const glow = rule(".hero-glow")
     expect(glow).toMatch(/radial-gradient\([^;]*at 50% \d+%,\s*rgb\(var\(--brand\) \/ 0\.1\d?\)/)
@@ -124,6 +125,28 @@ describe("no blob behind the window", () => {
       expect(glow).toMatch(new RegExp(`(?:^|;)\\s*${prop}:\\s*linear-gradient\\(to bottom, transparent, #000 \\d+px\\);`))
     }
     expect(rule(".dark .hero-glow")).not.toMatch(/mask/)
+  })
+})
+
+describe("the hero's sizes come from the one table", () => {
+  const extend = (config.theme?.extend ?? {}) as Record<string, Record<string, string>>
+
+  it("the column is max-w-hero, APP.hero.column wide", () => {
+    expect(hero).toMatch(/<div className="mx-auto flex max-w-hero flex-col items-center text-center">/)
+    expect(extend.maxWidth?.hero).toBe(`${APP.hero.column}px`)
+  })
+
+  it("the glow is h-hero-glow, APP.hero.glow tall, and the stylesheet sets no height of its own", () => {
+    expect(hero).toMatch(/<div aria-hidden="true" className="hero-glow h-hero-glow" \/>/)
+    expect(extend.height?.["hero-glow"]).toBe(`${APP.hero.glow}px`)
+    expect(rule(".hero-glow")).not.toMatch(/(?:^|;)\s*height:/)
+  })
+
+  it("the key's tiles are round by the tile's own shape, not an override", () => {
+    const areas = readFileSync(join(root, "components/site/Areas.tsx"), "utf8")
+    expect(areas).not.toMatch(/className="[^"]*!/)
+    expect(areas).toMatch(/<AreaTile area=\{a\} shape="round" \/>/)
+    expect(renderToString(<AreaLegend />).match(/rounded-pill/g)).toHaveLength(14)
   })
 })
 

@@ -325,6 +325,13 @@ export const APP = {
   section: { phone: 72, desktop: 128 },
 
   /**
+   * The home hero's own sizes: its centred column (the claim, the lead, the
+   * ways in and the area key) and the height of the brand wash behind its
+   * top. Drawn as max-w-hero and h-hero-glow (tailwind.config.ts).
+   */
+  hero: { column: 1040, glow: 640 },
+
+  /**
    * onecamp-fe app/globals.css, @theme "THE APP SCALE": size and line height
    * in px; the tracking is Inter's for the size (tracking()). The site's
    * names for the app's steps: caption is xs, small is sm, h3 is title-1.

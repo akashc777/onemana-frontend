@@ -20,6 +20,10 @@ export const TILE_SIZES = {
 } as const
 
 export type TileSize = keyof typeof TILE_SIZES
+export type TileShape = "square" | "round"
+
+/** A size's classes; a round tile takes the pill's radius in place of the size's own. */
+const tileClasses = (size: TileSize, shape: TileShape) => (shape === "round" ? TILE_SIZES[size].replace(/\brounded-\S+/, "rounded-pill") : TILE_SIZES[size])
 
 export interface TileProps extends HTMLAttributes<HTMLSpanElement> {
   /**
@@ -35,6 +39,12 @@ export interface TileProps extends HTMLAttributes<HTMLSpanElement> {
    * stage), where a tint on the same tint would vanish.
    */
   surface?: "tint" | "raised"
+  /**
+   * The outline: the size's own rounded square (the default), or round, for
+   * a tile set at the start of a pill (the home hero's area key), where a
+   * square would sit oddly in the pill's round end.
+   */
+  shape?: TileShape
   children?: ReactNode
 }
 
@@ -46,7 +56,7 @@ export interface TileProps extends HTMLAttributes<HTMLSpanElement> {
  *
  *   <Tile hue="moss"><Icon name="check" /></Tile>
  */
-export function Tile({ hue, size = "md", surface = "tint", className, children, ...rest }: TileProps) {
+export function Tile({ hue, size = "md", surface = "tint", shape = "square", className, children, ...rest }: TileProps) {
   return (
     <span
       aria-hidden="true"
@@ -57,7 +67,7 @@ export function Tile({ hue, size = "md", surface = "tint", className, children, 
         surface === "raised" ? "bg-card shadow-e1" : "bg-hue-tint",
         "text-hue",
         hue === "ink" && surface === "tint" && "ring-1 ring-inset ring-line-2",
-        TILE_SIZES[size],
+        tileClasses(size, shape),
         className,
       )}
     >

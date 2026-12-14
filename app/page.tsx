@@ -151,9 +151,9 @@ export default async function HomePage() {
       {/* 1. What it is (H1), centred, with the area key, the product directly
           below it (H2) and the facts (H3). */}
       <section className={`relative isolate overflow-x-clip pt-10 sm:pt-section ${SECTION_END}`}>
-        <div aria-hidden="true" className="hero-glow" />
+        <div aria-hidden="true" className="hero-glow h-hero-glow" />
         <div className="container-x">
-          <div className="mx-auto flex max-w-[1040px] flex-col items-center text-center">
+          <div className="mx-auto flex max-w-hero flex-col items-center text-center">
             <ReleasePill release={release} />
             {/* One ink; the claim's second half in the brand-to-berry-to-dusk word (hero.css). */}
             <h1 className="in-lift at-60 text-balance text-hero text-foreground">

@@ -136,6 +136,12 @@ const config: Config = {
       maxWidth: {
         content: "1120px",
         prose: "720px",
+        // The home hero's centred column (APP.hero).
+        hero: `${APP.hero.column}px`,
+      },
+      // The home hero's brand wash (APP.hero).
+      height: {
+        "hero-glow": `${APP.hero.glow}px`,
       },
       // The app's radii, elevation and timing, from the one table
       // (lib/appSystem.ts, built by lib/tailwindAppSystem.ts), design v3:

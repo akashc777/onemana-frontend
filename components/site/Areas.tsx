@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 import { AREA, AREAS, type Area } from "@/lib/areas";
 import { BoardGlyph, CalendarGlyph, ChatGlyph, DocGlyph, SparkGlyph, TableGlyph, VideoGlyph } from "@/components/site/Glyphs";
-import { Tile, type TileSize } from "@/components/ui/graphics/Tile";
+import { Tile, type TileShape, type TileSize } from "@/components/ui/graphics/Tile";
 
 /**
  * The areas as the site draws them (design v3.1): each area's glyph, and its
@@ -19,10 +19,10 @@ export const AREA_GLYPH: Record<Area, ComponentType<SVGProps<SVGSVGElement>>> = 
 };
 
 /** An area's tile. Decorative: it sits beside the area's name. `raised` for one that stands on its area's tint. */
-export function AreaTile({ area, size = "sm", raised = false, className }: { area: Area; size?: TileSize; raised?: boolean; className?: string }) {
+export function AreaTile({ area, size = "sm", raised = false, shape, className }: { area: Area; size?: TileSize; raised?: boolean; shape?: TileShape; className?: string }) {
   const Glyph = AREA_GLYPH[area];
   return (
-    <Tile hue={AREA[area].hue} size={size} surface={raised ? "raised" : "tint"} className={className}>
+    <Tile hue={AREA[area].hue} size={size} surface={raised ? "raised" : "tint"} shape={shape} className={className}>
       <Glyph />
     </Tile>
   );
@@ -66,7 +66,7 @@ export function AreaLegend({ className = "" }: { className?: string }) {
     <ul aria-label="What is in OneCamp" className={`hero-land m-0 list-none flex-wrap justify-center gap-2 p-0 ${className}`}>
       {AREAS.map((a) => (
         <li key={a} className="inline-flex h-9 items-center gap-2 rounded-pill bg-card pl-1 pr-3.5 text-small font-[510] text-foreground shadow-e1">
-          <AreaTile area={a} className="!rounded-full" />
+          <AreaTile area={a} shape="round" />
           {AREA[a].label}
         </li>
       ))}

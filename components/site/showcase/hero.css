@@ -14,7 +14,8 @@
 }
 
 /* THE GLOW: one soft wash of the brand behind the hero's top, centred over
-   the pill and the claim, gone before the window. Decorative; the section
+   the pill and the claim, gone before the window (its height is the
+   token h-hero-glow, set on it in app/page.tsx). Decorative; the section
    clips it. The radial is already a few per cent in at the section's top,
    so the mask takes it in from nothing over its first 140px: no edge shows
    under the nav. */
@@ -22,7 +23,6 @@
   position: absolute;
   z-index: -1;
   inset: 0 0 auto;
-  height: 640px;
   pointer-events: none;
   background: radial-gradient(40% 52% at 50% 26%, rgb(var(--brand) / 0.1), transparent 72%);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 140px);
