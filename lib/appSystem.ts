@@ -316,6 +316,15 @@ export const APP = {
   radius: { xs: 6, sm: 8, md: 10, ctl: 10, lg: 14, xl: 16, "2xl": 20, "3xl": 24, "4xl": 28, pill: 9999 },
 
   /**
+   * The page's rhythm (the December refresh): every section holds this much
+   * above and below its content, 72 px on a phone and 128 from sm, so two
+   * sections' content sit 144 and 256 px apart. Calm outside, dense inside.
+   * Drawn as the spacing steps `section` and `section-lg` (tailwind.config.ts)
+   * and used by components/ui/Section.tsx.
+   */
+  section: { phone: 72, desktop: 128 },
+
+  /**
    * onecamp-fe app/globals.css, @theme "THE APP SCALE": size and line height
    * in px; the tracking is Inter's for the size (tracking()). The site's
    * names for the app's steps: caption is xs, small is sm, h3 is title-1.

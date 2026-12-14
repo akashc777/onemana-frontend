@@ -1,7 +1,11 @@
 /*
- * The home page's hero (HeroScene.tsx): one window, the app's #engineering
- * story in it, a single campfire glow behind it, and the record of the
- * refusal hanging off its bottom-left edge. Tokens only, as showcase.css.
+ * The home page's hero (app/page.tsx and HeroScene.tsx), the December
+ * refresh: one centred column, a soft brand wash at its top, the claim's
+ * second half in the brand-to-berry-to-dusk word, the area key that lands
+ * once, the live demo button that beckons twice, and the window below with
+ * the app's #engineering story in it and the record of the refusal hanging
+ * off its bottom-left edge. No glow behind the window. Tokens only, as
+ * showcase.css; every distance is times --motion (0 under reduced motion).
  */
 
 .sc-hero {
@@ -9,25 +13,96 @@
   isolation: isolate;
 }
 
-/* THE GLOW: the theme's campfire light (--glow, --glow2, the app frame's own),
-   one soft ellipse behind the window's upper half, reaching past its edges.
-   The section clips it at the page's edges (overflow-x: clip). */
-.sc-hero-glow {
+/* THE GLOW: one soft wash of the brand behind the hero's top, centred over
+   the pill and the claim, faint where it meets the nav and gone before the
+   window. Decorative; the section clips it. */
+.hero-glow {
   position: absolute;
   z-index: -1;
-  left: -14%;
-  right: -14%;
-  top: -18%;
-  height: 92%;
+  inset: 0 0 auto;
+  height: 640px;
   pointer-events: none;
-  background:
-    radial-gradient(44% 58% at 30% 42%, rgb(var(--glow) / 0.30), transparent 72%),
-    radial-gradient(40% 52% at 72% 50%, rgb(var(--glow2) / 0.14), transparent 74%);
+  background: radial-gradient(40% 52% at 50% 26%, rgb(var(--brand) / 0.1), transparent 72%);
 }
-.dark .sc-hero-glow {
-  background:
-    radial-gradient(44% 58% at 30% 42%, rgb(var(--glow) / 0.20), transparent 72%),
-    radial-gradient(40% 52% at 72% 50%, rgb(var(--glow2) / 0.12), transparent 74%);
+.dark .hero-glow {
+  background: radial-gradient(40% 52% at 50% 26%, rgb(var(--brand) / 0.12), transparent 72%);
+}
+
+/* THE WORD: the claim's second half, in the brand running into berry and
+   dusk. Each stop clears 3:1 on the page in both themes (large text,
+   app/homeHero.test.tsx). A forced-colours screen draws it in plain ink. */
+.hero-word {
+  background: linear-gradient(100deg, rgb(var(--brand)), rgb(var(--camp-berry)) 62%, rgb(var(--camp-dusk)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* LANDING TILES (playful moment 7): the area key's pills drop in with a
+   slight tilt over the enter step, 60 ms apart, once, after the claim has
+   lifted. Transform and opacity only, as everything here; every distance and
+   turn is times --motion, and under reduced motion they only fade. */
+@keyframes hero-land {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-14px * var(--motion))) rotate(calc(-6deg * var(--motion)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.hero-land > * {
+  animation: hero-land var(--d-page) var(--ease) both;
+}
+.hero-land > *:nth-child(1) { animation-delay: 240ms; }
+.hero-land > *:nth-child(2) { animation-delay: 300ms; }
+.hero-land > *:nth-child(3) { animation-delay: 360ms; }
+.hero-land > *:nth-child(4) { animation-delay: 420ms; }
+.hero-land > *:nth-child(5) { animation-delay: 480ms; }
+.hero-land > *:nth-child(6) { animation-delay: 540ms; }
+.hero-land > *:nth-child(7) { animation-delay: 600ms; }
+
+/* BECKON (playful moment 6): the main call to action rings twice in the
+   brand once the tiles have landed, then holds still. The ring is its own
+   layer beside the button, so the button's shadow and press never change:
+   it shows and widens a hair, then fades. Its spread and its widening are
+   times --motion, and it never shows under reduced motion. */
+@keyframes beckon {
+  from {
+    opacity: 0;
+    transform: scale(calc(1 - 0.02 * var(--motion)));
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(calc(1 + 0.03 * var(--motion)));
+  }
+}
+.beckon {
+  position: relative;
+}
+.beckon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 calc(6px * var(--motion)) rgb(var(--brand) / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  animation: beckon 640ms var(--ease-std) 1100ms 2 both;
 }
 
 /* A tablet's hero (768 to 1023px): the same window without the sidebar,
@@ -80,9 +155,9 @@
   }
 }
 
-/* One entrance on load: the window rises 12px and fades in over 520ms,
-   the glow fades in behind it. Transform and opacity; none for a reader who
-   asked for less motion. */
+/* One entrance on load: the window rises 12px and fades in over 520ms.
+   Transform and opacity; none for a reader who asked for less motion, and
+   the beckon's ring never shows for them. */
 @keyframes sc-hero-rise {
   from {
     opacity: 0;
@@ -93,23 +168,15 @@
     transform: none;
   }
 }
-@keyframes sc-hero-glow {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 .sc-hero-rise {
   animation: sc-hero-rise 520ms var(--ease-out) 120ms both;
 }
-.sc-hero-glow {
-  animation: sc-hero-glow 900ms var(--ease-out) both;
-}
 @media (prefers-reduced-motion: reduce) {
   .sc-hero-rise,
-  .sc-hero-glow {
+  .beckon::after {
     animation: none;
+  }
+  .hero-land > * {
+    animation-name: hero-fade;
   }
 }

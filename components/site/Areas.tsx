@@ -46,30 +46,28 @@ export function AreaRow({ className = "" }: { className?: string }) {
 }
 
 /**
- * The hero's key to the colours (v3.1): the seven areas, each a tile and a
- * name, two to a row and the agents across both, on the hairlines the facts
- * stood on. It is a key, not a menu, so it answers no pointer: nothing in it
- * opens anything, and nothing under the pointer pretends to. Seen here
- * first, each hue is then the same area all the way down the page: the
- * tour's tabs, the box's panels and the footer's flag.
+ * The hero's key to the colours (the December refresh): the seven areas, each
+ * a pill with its tile and its name, in one centred row under the ways in.
+ * Seen here first, each hue is then the same area all the way down the page:
+ * the tour's tabs, the box's panels and the footer's flag.
  *
- * From lg, beside the headline; a phone's first screen is the headline and
- * the product, and the tour's tabs carry the colours there. The caller sets
- * when it shows (its display), so no two display classes meet here.
+ * It is a key, not a menu, so it answers no pointer: nothing in it opens
+ * anything, and nothing under the pointer pretends to. The pills land once
+ * as the page opens (.hero-land, components/site/showcase/hero.css): each
+ * drops a few pixels with a slight tilt, 60 ms after the one before, and
+ * under reduced motion only fades in.
+ *
+ * From sm; a phone's first screen is the headline and the product, and the
+ * tour's tabs carry the colours there. The caller sets when it shows (its
+ * display: flex), so no two display classes meet here.
  */
 export function AreaLegend({ className = "" }: { className?: string }) {
   return (
-    <ul aria-label="What is in OneCamp" className={`m-0 list-none grid-cols-2 gap-x-6 border-t border-border p-0 ${className}`}>
+    <ul aria-label="What is in OneCamp" className={`hero-land m-0 list-none flex-wrap justify-center gap-2 p-0 ${className}`}>
       {AREAS.map((a) => (
-        <li key={a} className={`flex h-[52px] items-center gap-3 border-b border-border text-small text-muted-foreground ${a === "agents" ? "col-span-2" : ""}`}>
-          <AreaTile area={a} />
-          {a === "agents" ? (
-            <span>
-              <b className="font-[510] text-foreground">Agents on the record</b>, every attempt
-            </span>
-          ) : (
-            <b className="font-[510] text-foreground">{AREA[a].label}</b>
-          )}
+        <li key={a} className="inline-flex h-9 items-center gap-2 rounded-pill bg-card pl-1 pr-3.5 text-small font-[510] text-foreground shadow-e1">
+          <AreaTile area={a} className="!rounded-full" />
+          {AREA[a].label}
         </li>
       ))}
     </ul>

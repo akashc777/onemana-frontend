@@ -31,21 +31,20 @@ interface SectionProps {
   labelledBy?: string;
 }
 
-// 96 on a wide screen and 64 on a phone (DESIGN.md, Space), with a little more
-// below than above: equal padding reads as a gap that is too big at the top.
-// Nothing is hidden on scroll: every section is visible to a crawler, a link
-// preview, a full-page capture and a fast reader alike. A heading's entrance
-// (.reveal) only moves it 8px, and only where the browser has a scroll
-// timeline (site.md G5).
+// 128 from sm and 72 on a phone (APP.section, the December refresh), the
+// same above and below: calm outside, dense inside. Nothing is hidden on
+// scroll: every section is visible to a crawler, a link preview, a full-page
+// capture and a fast reader alike. A heading's entrance (.reveal) only moves
+// it 8px, and only where the browser has a scroll timeline (site.md G5).
 // Every page's sections keep this one rhythm (sectionRhythm.test.ts): 144 px
-// between two sections' content on a phone and 208 on a wide screen, and a
-// band's edge 64 and 96 above its content, 80 and 112 below.
+// between two sections' content on a phone and 256 on a wider screen, and a
+// band's edge 72 and 128 from its content.
 export const SECTION_SPACING = {
-  default: "pt-16 pb-20 sm:pt-24 sm:pb-28",
+  default: "pt-section pb-section sm:pt-section-lg sm:pb-section-lg",
   compact: "py-10 sm:py-14",
 } as const;
 /** The bottom of a section, for a first section that follows a PageHeader. */
-export const SECTION_END = "pb-20 sm:pb-28";
+export const SECTION_END = "pb-section sm:pb-section-lg";
 const SPACING = SECTION_SPACING;
 
 /**

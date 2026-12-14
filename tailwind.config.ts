@@ -127,6 +127,12 @@ const config: Config = {
         small: appTheme.fontSize.small,
         caption: appTheme.fontSize.caption,
       },
+      // The page's rhythm, from the one table (APP.section): a section's
+      // padding above and below its content, on a phone and from sm.
+      spacing: {
+        section: `${APP.section.phone}px`,
+        "section-lg": `${APP.section.desktop}px`,
+      },
       maxWidth: {
         content: "1120px",
         prose: "720px",

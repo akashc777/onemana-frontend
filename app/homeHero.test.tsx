@@ -104,12 +104,12 @@ describe("no blob behind the window", () => {
     expect(css).not.toContain(".sc-hero-glow")
   })
 
-  it("the hero's one glow is a soft brand wash at its top, centred, and decorative", () => {
+  it("the hero's one glow is a soft brand wash behind its top, centred, and decorative", () => {
     expect(hero.match(/hero-glow/g)).toHaveLength(1)
     expect(hero).toMatch(/<div aria-hidden="true" className="hero-glow" \/>/)
     expect(at("hero-glow")).toBeLessThan(at('className="container-x"'))
     const glow = rule(".hero-glow")
-    expect(glow).toMatch(/radial-gradient\([^;]*at 50% 0%,\s*rgb\(var\(--brand\) \/ 0\.1\d?\)/)
+    expect(glow).toMatch(/radial-gradient\([^;]*at 50% \d+%,\s*rgb\(var\(--brand\) \/ 0\.1\d?\)/)
     expect(glow).toMatch(/pointer-events:\s*none/)
   })
 })
@@ -124,6 +124,11 @@ describe("the area tiles land, once", () => {
     expect(chips).toEqual(AREAS.map((a) => [hue(a), AREA[a].label]))
   })
 
+  it("show from sm; a phone goes from the ways in straight to the product", () => {
+    expect(hero).toMatch(/<AreaLegend className="[^"]*\bhidden sm:flex\b[^"]*" \/>/)
+    expect(html).not.toMatch(/^<ul[^>]*class="[^"]*(?<![-:])\bflex\b(?!-)/)
+  })
+
   it("answer no pointer: a key, not a menu", () => {
     expect(html).not.toMatch(/<a |<button|data-interactive|cursor-pointer|hover:/)
   })
@@ -135,8 +140,7 @@ describe("the area tiles land, once", () => {
     expect(APP.motion.durations.page).toBeLessThanOrEqual(700)
     const frames = keyframes("hero-land")
     expect(frames).toMatch(/from\s*\{[^}]*opacity:\s*0;/)
-    expect(frames).toMatch(/translate:\s*0 calc\(-\d+px \* var\(--motion\)\);/)
-    expect(frames).toMatch(/rotate:\s*calc\(-6deg \* var\(--motion\)\);/)
+    expect(frames).toMatch(/transform:\s*translateY\(calc\(-\d+px \* var\(--motion\)\)\) rotate\(calc\(-6deg \* var\(--motion\)\)\);/)
     const delays = [...css.matchAll(/\.hero-land > \*:nth-child\((\d)\)\s*\{\s*animation-delay:\s*(\d+)ms;\s*\}/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(delays.map(([n]) => n)).toEqual([1, 2, 3, 4, 5, 6, 7])
     for (let i = 1; i < delays.length; i++) expect(delays[i]![1] - delays[i - 1]![1]).toBe(60)
@@ -151,27 +155,33 @@ describe("the main call to action beckons twice, then holds still", () => {
     expect(close).not.toContain("beckon")
   })
 
-  it("is a ring drawn beside the button, two pulses under 700 ms each, its spread times --motion", () => {
+  it("is a brand ring on its own layer beside the button, two pulses under 700 ms each, then none", () => {
     expect(rule(".beckon")).toMatch(/position:\s*relative/)
     const ring = rule(".beckon::after")
     expect(ring).toMatch(/pointer-events:\s*none/)
     expect(ring).toMatch(/border-radius:\s*inherit/)
-    const m = /animation:\s*beckon (\d+)ms var\(--ease\) (\d+)ms 2 both;/.exec(ring)
+    // At rest the ring is not there; its spread is times --motion.
+    expect(ring).toMatch(/opacity:\s*0;/)
+    expect(ring).toMatch(/box-shadow:\s*0 0 0 calc\(\d+px \* var\(--motion\)\) rgb\(var\(--brand\) \/ 0\.\d+\);/)
+    const m = /animation:\s*beckon (\d+)ms var\(--ease(-std)?\) (\d+)ms 2 both;/.exec(ring)
     expect(m, ring).not.toBeNull()
     expect(Number(m![1])).toBeLessThanOrEqual(700)
+    // It ends hidden, and it only fades and widens a hair (times --motion).
     const frames = keyframes("beckon")
-    expect(frames).toMatch(/box-shadow:\s*0 0 0 calc\(\d+px \* var\(--motion\)\) rgb\(var\(--brand\) \/ 0\)/)
-    expect(frames).not.toMatch(/box-shadow:\s*0 0 0 [1-9]\d*px/)
+    expect(frames).toMatch(/to\s*\{[^}]*opacity:\s*0;/)
+    for (const t of frames.matchAll(/transform:\s*([^;]+);/g)) expect(t[1], t[0]).toMatch(/^scale\(calc\(1 [+-] 0\.0\d \* var\(--motion\)\)\)$/)
   })
 
   it("under reduced motion, the ring never shows and the tiles only fade", () => {
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"))
     expect(reduced).toMatch(/\.beckon::after[^{]*\{\s*animation:\s*none;/)
-    // The tiles keep their fade: every distance and turn they make is times --motion (0 there).
-    const frames = keyframes("hero-land")
-    for (const m of frames.matchAll(/(translate|rotate):\s*([^;]+);/g)) {
-      if (/^(0|0deg|0 0)$/.test(m[2]!.trim())) continue
-      expect(m[2], m[0]).toMatch(/var\(--motion\)/)
+    // The tiles keep a plain fade there, and every distance and turn they
+    // make anywhere is times --motion (0 there).
+    expect(reduced).toMatch(/\.hero-land > \*\s*\{\s*animation-name:\s*hero-fade;/)
+    expect(keyframes("hero-fade")).not.toMatch(/transform/)
+    for (const m of keyframes("hero-land").matchAll(/transform:\s*([^;]+);/g)) {
+      if (m[1]!.trim() === "none") continue
+      for (const fn of m[1]!.matchAll(/(translate\w*|rotate)\(([^()]*(\([^()]*\))?[^()]*)\)/g)) expect(fn[2], fn[0]).toMatch(/var\(--motion\)/)
     }
   })
 })

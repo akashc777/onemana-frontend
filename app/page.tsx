@@ -23,7 +23,6 @@ import { AlsoInTheBox } from "@/components/site/AlsoInTheBox";
 import { CloseSpot } from "@/components/site/CloseSpot";
 import { Arrow } from "@/components/ui/v3";
 import { Icon } from "@/components/ui/icons";
-import { SunStroke } from "@/components/ui/graphics/v3marks";
 import { RepoCards } from "@/components/site/RepoCard";
 import { attemptAndRefusal, recordDay } from "@/lib/recordExcerpt";
 import { factsFor, getOpenSource } from "@/lib/github";
@@ -42,13 +41,17 @@ export const revalidate = 300;
  *
  * Calls to action, in rank: the live demo (the one primary per screen),
  * Install free (secondary), then buying, in the plan columns. "See pricing"
- * moved to the nav and the facts strip. Nothing is centred.
+ * moved to the nav and the facts strip. The hero is the page's one centred
+ * column (the December refresh); every section after it is left-aligned.
  *
- * Motion (G5, design/site-polish/MOTION.md): the hero's copy lifts 8px on
- * load (transform only, the H1 is the LCP) and the sun stroke draws; the
- * product window rises 12px and fades in with its glow, then plays one story
- * in the app's own components (components/site/showcase) while it is on
- * screen; each section's heading rises 8px as it enters, never from hidden.
+ * Motion (G5, design/site-polish/MOTION.md, the December refresh): the
+ * hero's copy lifts 8px on load (transform only, the H1 is the LCP); the
+ * area key's pills land once and the live demo button beckons twice, then
+ * holds still (components/site/showcase/hero.css); the product window rises
+ * 12px and fades in, then plays one story in the app's own components
+ * (components/site/showcase) while it is on screen; each section's heading
+ * rises 8px as it enters, never from hidden. Under reduced motion nothing
+ * moves: the pills only fade in and the button never rings.
  */
 
 /**
@@ -85,8 +88,33 @@ function OpenSourceHint() {
 }
 
 /**
- * The two ways in, each with its hint (site.md H1, H11); on a phone, stacked
- * full width with one shared hint. Install free's hint says what it is free
+ * The hero's two ways in, centred (the December refresh): the live demo,
+ * which beckons twice once the area key has landed and then holds still, and
+ * Install free; on a phone, stacked full width. One shared hint under both at
+ * every width says what it is free to take: open source ("Open source"
+ * opening /open-source), no sign-up, and free for up to 25 people.
+ */
+function HeroWaysIn() {
+  return (
+    <div className="grid w-full gap-4 sm:w-auto">
+      <div className="grid gap-2.5 sm:flex sm:justify-center sm:gap-3">
+        <ButtonLink href={site.demoStartUrl} external variant="brand" size="xl" arrow className="beckon">
+          Try the live demo
+        </ButtonLink>
+        <ButtonLink href="/free" variant="ghost" size="xl">
+          Install free
+        </ButtonLink>
+      </div>
+      <p className="m-0 text-[12.5px] leading-4 text-muted-foreground">
+        <OpenSourceHint /> · No sign-up · Free for up to {FREE_SEATS} people
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The close's two ways in, each with its hint (site.md H1, H11); on a phone,
+ * stacked full width with one shared hint. Install free's hint says what it is free
  * to take: open source, and free for up to 25 people (the owner's ask, 15 Oct
  * 2026), "Open source" opening /open-source. Nothing else joined the hero.
  */
@@ -120,39 +148,31 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* 1. What it is (H1), with the product on the camp canvas (H2) and the facts (H3). */}
-      <section className={`overflow-x-clip pt-10 sm:pt-[72px] ${SECTION_END}`}>
+      {/* 1. What it is (H1), centred, with the area key, the product directly
+          below it (H2) and the facts (H3). */}
+      <section className={`relative isolate overflow-x-clip pt-10 sm:pt-section ${SECTION_END}`}>
+        <div aria-hidden="true" className="hero-glow" />
         <div className="container-x">
-          <div className="grid gap-10 grid-cols-1 lg:grid-cols-12 lg:items-end lg:gap-x-8">
-            <div className="lg:col-span-8">
-              <ReleasePill release={release} />
-              {/* Two tones (G2, H1): the soft half in ink-3, the claim in ink,
-                  and one hand-drawn sun stroke under "own." */}
-              <h1 className="in-lift at-60 max-w-[900px] text-hero text-foreground">
-                <span className="text-faint dark:text-muted-foreground/80">Your team&apos;s chat, docs and calls,</span>{" "}
-                <span>
-                  on a server you{" "}
-                  <span className="relative inline-block whitespace-nowrap">
-                    own.
-                    <SunStroke />
-                  </span>
-                </span>
-              </h1>
-              <p className="in-lift at-120 mt-6 max-w-[600px] text-lead text-muted-foreground">
-                Like Slack, Notion and Zoom in one open-source app, with AI agents that can only do what you can.
-              </p>
-              <div className="in-lift at-180 mt-8">
-                <WaysIn />
-              </div>
+          <div className="mx-auto flex max-w-[1040px] flex-col items-center text-center">
+            <ReleasePill release={release} />
+            {/* One ink; the claim's second half in the brand-to-berry-to-dusk word (hero.css). */}
+            <h1 className="in-lift at-60 text-balance text-hero text-foreground">
+              Your team&apos;s chat, docs and calls,{" "}
+              <br className="hidden sm:inline" />
+              <span className="hero-word">on a server you own.</span>
+            </h1>
+            <p className="in-lift at-120 mt-6 max-w-[600px] text-lead text-muted-foreground">
+              Like Slack, Notion and Zoom in one open-source app, with AI agents that can only do what you can.
+            </p>
+            <div className="in-lift at-180 mt-8 flex w-full justify-center">
+              <HeroWaysIn />
             </div>
-
-            {/* The key to the colours (v3.1): the seven areas, each in the hue it
-                wears down the page. The facts it replaced are the strip's,
-                under the product, so the first screen no longer says them twice. */}
-            <AreaLegend className="hidden lg:col-span-4 lg:grid" />
+            {/* The key to the colours: the seven areas, each in the hue it
+                wears down the page, landing once (playful moment 7). From
+                sm: a phone goes from the ways in straight to the product. */}
+            <AreaLegend className="mt-10 hidden sm:flex" />
           </div>
-
-          <div className="mt-10 sm:mt-14 lg:pb-[104px]">
+          <div className="mt-12 sm:mt-14 lg:pb-[104px]">
             <HeroScene />
           </div>
 

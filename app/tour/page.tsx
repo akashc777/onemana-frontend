@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
+import { SECTION_END } from "@/components/ui/Section";
 
 const DESCRIPTION = "OneCamp's 92-second launch film: an AI agent stopped from overstepping, then chat, docs and tasks on your own server.";
 
@@ -22,7 +23,7 @@ export default function TourPage() {
       {/* The film is narrower than the page, but it starts on the page's
           left edge, under the title, like every other figure: centred, it
           began 112 px to the right of the words above it. */}
-      <section className="pb-20 sm:pb-28">
+      <section className={SECTION_END}>
         <div className="container-x">
           <div className="max-w-4xl">
             <HeroProductVideo />
