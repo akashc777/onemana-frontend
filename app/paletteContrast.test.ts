@@ -10,8 +10,8 @@ import { CAMP, SHARED, hexToTriple } from "@/lib/palette"
  * here rather than judged, from the same numbers globals.css carries (which
  * sharedTokens.test.ts pins). Body text and links need 4.5; large text and
  * the parts of a control need 3. Hairlines (border) are structure only and are
- * deliberately not here, and neither is `faint`, which is for placeholders and
- * disabled text.
+ * deliberately not here. Every ink on every ground, `faint` included, is in
+ * app/inkContrast.test.ts.
  */
 
 type RGB = [number, number, number]

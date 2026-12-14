@@ -19,8 +19,10 @@ const config: Config = {
           DEFAULT: "rgb(var(--muted) / <alpha-value>)",
           foreground: "rgb(var(--muted-foreground) / <alpha-value>)",
         },
-        /** Placeholders and disabled text only: it is not body-text contrast. */
+        /** The app's ink-3: hints, small print, dates. AA on every ground (app/inkContrast.test.ts). */
         faint: "rgb(var(--faint) / <alpha-value>)",
+        /** Segmented tracks, chips, keys and stages (the December refresh). */
+        tray: "rgb(var(--tray) / <alpha-value>)",
         // Hairlines are ink at a low alpha (design v3): border is --line,
         // strong is --line-3, so one token reads on the page, a card and a menu.
         border: {
@@ -109,9 +111,9 @@ const config: Config = {
         // The one-glyph rupee faces come first (lib/fonts.ts): their
         // unicode-range is U+20B9 alone, so they draw ₹ and nothing else.
         sans: ["var(--font-rupee)", "var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
-        // Inter Display: the same Inter at its opsz 32 cut (globals.css sets
-        // the axis on headings and .font-display). Inter Tight is retired.
-        display: ["var(--font-rupee)", "var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        // The display face (the December refresh): Figtree, with its sized
+        // stand-ins inside the variable (lib/fonts.ts). Inter Tight is retired.
+        display: ["var(--font-rupee)", "var(--font-figtree)", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       // The marketing scale (DESIGN_V3.md §3.6, site.md G2). The responsive
@@ -131,8 +133,9 @@ const config: Config = {
       },
       // The app's radii, elevation and timing, from the one table
       // (lib/appSystem.ts, built by lib/tailwindAppSystem.ts), design v3:
-      // 4 kbd, 6 chips, 8 controls, 12 cards, 16 dialogs, 20 the canvas; the
-      // e1 to e4 ladder; 140 ms on the out-curve, the spring for a knob.
+      // 6 kbd, 8 chips, 10 controls, 14 cards, 20 dialogs, 28 the canvas and a
+      // pill; the e1 to e4 ladder; 150 ms on the one curve, the spring for a
+      // knob (the December refresh).
       borderRadius: appTheme.borderRadius,
       boxShadow: appTheme.boxShadow,
       transitionDuration: appTheme.transitionDuration,
@@ -140,7 +143,7 @@ const config: Config = {
       keyframes: {
         // DESIGN.md, Motion: a popover arrives in 160 ms, opacity plus 4 px.
         "popover-in": {
-          "0%": { opacity: "0", transform: "translateY(-4px)" },
+          "0%": { opacity: "0", transform: "translateY(calc(-4px * var(--motion)))" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         // A celebration's sparks leave the element they celebrate (the
@@ -160,17 +163,17 @@ const config: Config = {
           "70%": { opacity: "1", transform: "translate(0, 0) scale(1)" },
           "100%": { opacity: "0", transform: "translate(0, 0) scale(0.6)" },
         },
-        // A phone's sheet rises from the bottom edge (240 ms, the panel's time).
+        // A phone's sheet rises from the bottom edge (the panel's time).
         "sheet-in": {
-          "0%": { opacity: "0", transform: "translateY(24px)" },
+          "0%": { opacity: "0", transform: "translateY(calc(24px * var(--motion)))" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(10px)" },
+          "0%": { opacity: "0", transform: "translateY(calc(10px * var(--motion)))" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         "scene-in": {
-          "0%": { opacity: "0", transform: "translateY(8px) scale(0.995)" },
+          "0%": { opacity: "0", transform: "translateY(calc(8px * var(--motion))) scale(0.995)" },
           "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
         },
         marquee: {
@@ -189,15 +192,15 @@ const config: Config = {
         },
       },
       animation: {
-        "popover-in": "popover-in 180ms cubic-bezier(.22,1,.36,1) both",
-        "sheet-in": "sheet-in 240ms cubic-bezier(.22,1,.36,1) both",
+        "popover-in": `popover-in ${APP.motion.durations.pop}ms ${APP.motion.ease} both`,
+        "sheet-in": `sheet-in ${APP.motion.durations.panel}ms ${APP.motion.ease} both`,
         "spark-out": "spark-out 460ms cubic-bezier(0.3,1.35,0.5,1) both",
-        "spark-burst": "spark-burst 760ms cubic-bezier(0.22,1,0.36,1) both",
+        "spark-burst": `spark-burst 760ms ${APP.motion.ease} both`,
         "fade-up": "fade-up 0.45s cubic-bezier(0.16,1,0.3,1) both",
         "scene-in": "scene-in 0.5s cubic-bezier(0.16,1,0.3,1) both",
         marquee: "marquee 45s linear infinite",
         "icon-pop": "icon-pop 0.35s ease-out",
-        spring: "spring-pop 220ms cubic-bezier(0.22,1,0.36,1)",
+        spring: `spring-pop ${APP.motion.durations.spring}ms ${APP.motion.ease}`,
       },
     },
   },

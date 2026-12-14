@@ -78,7 +78,7 @@ export function Footer() {
       <div className="container-x relative">
         <div className="grid grid-cols-1 gap-x-6 gap-y-8 pb-10 pt-12 sm:grid-cols-4 sm:gap-y-10 sm:pb-14 sm:pt-16 lg:grid-cols-12 lg:gap-x-8">
           <div className="sm:col-span-4 lg:col-span-4 lg:pr-8">
-            <Link href="/" className="flex min-h-11 w-fit items-center gap-2 text-[16px] font-[620] tracking-[-0.015em] text-foreground sm:min-h-0">
+            <Link href="/" className="flex min-h-11 w-fit items-center gap-2 font-display text-[16px] font-[620] tracking-[-0.015em] text-foreground sm:min-h-0">
               <LogoRing size={22} />
               {site.name}
             </Link>

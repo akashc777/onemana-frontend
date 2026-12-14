@@ -22,7 +22,8 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8")
 
 describe("the one-glyph rupee faces", () => {
   const fonts = read("lib/fonts.ts")
-  const faces = [...fonts.matchAll(/localFont\(\{([\s\S]*?)\}\);/g)].map((m) => m[1])
+  // The rupee faces among the local fonts (Figtree, the display face, is one too).
+  const faces = [...fonts.matchAll(/localFont\(\{([\s\S]*?)\}\);/g)].map((m) => m[1]).filter((f) => /-rupee\.woff2/.test(f))
 
   it("is one face, limited to the rupee sign and without a fallback face", () => {
     expect(faces).toHaveLength(1)
@@ -45,8 +46,8 @@ describe("the one-glyph rupee faces", () => {
   it("come first in every stack that sets text", () => {
     const tailwind = read("tailwind.config.ts")
     expect(tailwind).toMatch(/sans: \["var\(--font-rupee\)", "var\(--font-sans\)"/)
-    expect(tailwind).toMatch(/display: \["var\(--font-rupee\)", "var\(--font-sans\)"/)
-    expect(read("app/globals.css")).toMatch(/h1, h2, h3, \.font-display \{\s*font-family: var\(--font-rupee\), var\(--font-sans\)/)
+    expect(tailwind).toMatch(/display: \["var\(--font-rupee\)", "var\(--font-figtree\)"/)
+    expect(read("app/globals.css")).toMatch(/h1, h2, h3, \.font-display \{\s*font-family: var\(--font-rupee\), var\(--font-figtree\)/)
   })
 
   it("are defined on the page, and the body takes the stack rather than Inter's own class", () => {
