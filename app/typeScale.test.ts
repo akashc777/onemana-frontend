@@ -58,6 +58,8 @@ describe("the type scale", () => {
       h2: [44, 46, -0.035, "650"],
       close: [52, 54, -0.035, "650"],
       h3: [22, 28, -0.02, "650"],
+      // A doc's, a post's and a policy's H1: §4 gives -0.035em at 40-48 px.
+      "title-read": [40, 46, -0.035, "650"],
       price: [44, 48, -0.035, "650"],
     }
     const px = (v: unknown) => Number(String(v).replace("rem", "")) * 16
