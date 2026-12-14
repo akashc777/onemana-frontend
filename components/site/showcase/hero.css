@@ -34,14 +34,14 @@
 
 /* THE WORD: the claim's second half, in the brand running into berry and
    dusk. Each stop clears 3:1 on the page in both themes (large text,
-   app/homeHero.test.tsx). A forced-colours screen draws it in plain ink. */
+   app/homeHero.test.tsx). A forced-colours screen draws it in plain ink.
+   One ramp runs across the phrase where it wraps (a phone breaks it after
+   "on"), so no line starts the ramp again. */
 .hero-word {
   background: linear-gradient(100deg, rgb(var(--brand)), rgb(var(--camp-berry)) 62%, rgb(var(--camp-dusk)));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
 }
 
 /* LANDING TILES (playful moment 7): the area key's pills drop in with a

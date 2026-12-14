@@ -83,6 +83,9 @@ describe("the hero's layout", () => {
     expect(h1).toMatch(/<span className="hero-word[^"]*">on a server you own\.<\/span>/)
     expect(rule(".hero-word")).toMatch(/linear-gradient\([^;]*rgb\(var\(--brand\)\)[^;]*rgb\(var\(--camp-berry\)\)[^;]*rgb\(var\(--camp-dusk\)\)/)
     expect(rule(".hero-word")).toMatch(/background-clip:\s*text/)
+    // One ramp across the whole phrase, wrapped or not: cloned, each line
+    // would restart it, and "on" alone at a line's end would take it all.
+    expect(rule(".hero-word")).not.toMatch(/box-decoration-break/)
   })
 
   it("every stop of the word clears large-text AA (3:1) on the page in both themes", () => {
