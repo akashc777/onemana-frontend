@@ -365,7 +365,7 @@ export const APP = {
     close: { desktop: [52, 54], tablet: [48, 52], phone: [36, 40], weight: 650, tracking: -0.035 },
     h3: { desktop: [22, 28], tablet: [22, 28], phone: [20, 26], weight: 650, tracking: -0.02 },
     /** A doc's, a post's and a policy's H1. */
-    "title-read": { desktop: [40, 46], tablet: [36, 42], phone: [30, 36], weight: 650, tracking: -0.022 },
+    "title-read": { desktop: [40, 46], tablet: [36, 42], phone: [30, 36], weight: 650, tracking: -0.035 },
     lead: { desktop: [19, 30], tablet: [19, 29], phone: [18, 28], weight: 400, tracking: -0.012 },
     body: { desktop: [16, 26], tablet: [16, 26], phone: [16, 26], weight: 400, tracking: -0.011 },
     small: { desktop: [14, 20], tablet: [14, 20], phone: [14, 20], weight: 400, tracking: -0.006 },
