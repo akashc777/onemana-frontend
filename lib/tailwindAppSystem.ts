@@ -17,6 +17,13 @@ import { CAMP_HUES } from "./campHue"
 
 const px = (n: number) => `${n / 16}rem`
 const em = (n: number) => `${n}em`
+/**
+ * A distance something moves, times --motion (1, and 0 under reduced
+ * motion): movement goes away and fades stay (the December refresh).
+ */
+export const move = (n: number) => `calc(${n}px * var(--motion))`
+/** The display face's stack (lib/fonts.ts): the rupee glyph, then Figtree and its sized stand-ins. */
+export const DISPLAY_FONT = "var(--font-rupee), var(--font-figtree), ui-sans-serif, system-ui, sans-serif"
 const MD = "@media (min-width: 768px)"
 /** Hover only where a pointer hovers: on a touch screen a :hover stays on after the tap (storefront audit G19). */
 export const HOVER = "@media (hover: hover)"
@@ -92,7 +99,7 @@ export function interactionAlphas(theme: "light" | "dark"): Record<string, strin
 export function interactionTokens(theme: "light" | "dark"): Record<string, string> {
   if (theme === "dark") return interactionAlphas("dark")
   const ix = APP.interaction
-  const out: Record<string, string> = { "--ix-ease": ix.ease, "--ix-spring": ix.spring }
+  const out: Record<string, string> = { "--ix-ease": ix.ease, "--ix-ease-in": ix.easeIn, "--ix-ease-std": ix.easeStd, "--ix-spring": ix.spring }
   for (const [name, ms] of Object.entries(ix.ms)) out[`--ix-${kebab(name)}`] = `${ms}ms`
   Object.assign(out, interactionAlphas("light"))
   out["--ix-press-scale"] = String(ix.scale.press)
@@ -146,6 +153,7 @@ export const appTheme = {
     xl: px(APP.radius.xl),
     "2xl": px(APP.radius["2xl"]),
     "3xl": px(APP.radius["3xl"]),
+    pill: px(APP.radius.pill),
   },
   // THE ELEVATION LADDER (§3.8), per mode through custom properties. The old
   // names fold onto it: a card rests (e1), a popover floats (e3), a dialog
@@ -170,7 +178,7 @@ export const appTheme = {
     DEFAULT: `${APP.motion.duration}ms`,
     ...Object.fromEntries(Object.entries(APP.motion.durations).map(([k, v]) => [k, `${v}ms`])),
   },
-  transitionTimingFunction: { DEFAULT: APP.motion.ease, out: APP.motion.ease, "in-out": APP.motion.easeInOut, spring: APP.motion.spring },
+  transitionTimingFunction: { DEFAULT: APP.motion.ease, out: APP.motion.ease, in: APP.motion.easeIn, std: APP.motion.easeStd, "in-out": APP.motion.easeInOut, spring: APP.motion.spring },
   // The app's steps under the site's names, each with Inter's tracking.
   fontSize: {
     caption: typeStep("xs"),
@@ -388,6 +396,9 @@ export function appComponents(): Record<string, Record<string, unknown>> {
       backgroundPosition: "center",
       backgroundRepeat: "no-repeat",
       backgroundSize: px(12),
+      // Pressed like its label, so it shows the label's hand; never when disabled.
+      cursor: "pointer",
+      "&:disabled": { cursor: "not-allowed" },
       transitionProperty: "background-color, box-shadow",
       transitionDuration: `${APP.motion.duration}ms`,
       transitionTimingFunction: APP.motion.ease,
@@ -442,6 +453,9 @@ export function marketingUtilities(): Record<string, Record<string, unknown>> {
       ...step("phone"),
       letterSpacing: em(s.tracking),
       ...(s.weight !== 400 ? { fontWeight: String(s.weight) } : {}),
+      // Display steps are set in the display face, whatever element wears them.
+      ...(name === "lead" ? {} : { fontFamily: DISPLAY_FONT }),
+      ...(name.startsWith("price") ? { fontVariantNumeric: "tabular-nums" } : {}),
       [SM]: step("tablet"),
       [LG]: step("desktop"),
     }
@@ -459,7 +473,7 @@ export function marketingUtilities(): Record<string, Record<string, unknown>> {
  *   the H1, the lead and the image are LCP candidates and an element at
  *   opacity 0 is not painted), in-rise (the window, 24px), in-chip (a
  *   floating chip springs in; decoration, so it may fade), in-pop (a tile),
- *   in-draw (the sun stroke), in-ping (a dot's one ring); at-N delays them;
+ *   in-ping (a dot's one ring); at-N delays them;
  * - scroll entrance: reveal, 8px on a view() timeline where the browser has
  *   one, never opacity, so nothing is ever hidden;
  * - ambient: spin-40, spin-60, spin-90r and bob, paused by [data-paused];
@@ -473,15 +487,17 @@ const MS = APP.motion
 const ms = (n: number) => `${n}ms`
 /** The stagger steps a class can wait for: 60ms apart, plus the hero's own beats. */
 export const MOTION_DELAYS = [60, 120, 180, 240, 300, 340, 380, 420, 480, 540, 600, 700, 900, 1100, 1400, 2200] as const
-export const MOTION_TIMES = { lift: 520, rise: 700, chip: 420, pop: 220, draw: 700, ping: 1400, stamp: 360, shake: 180, fade: 160, bob: 1200, ambientFast: 40000, ambient: 60000, ambientSlow: 90000, moment: APP.interaction.ms.panel } as const
+export const MOTION_TIMES = { lift: 520, rise: 700, chip: 420, pop: 220, ping: 1400, stamp: 360, shake: 180, fade: 160, bob: 1200, ambientFast: 40000, ambient: 60000, ambientSlow: 90000, moment: APP.interaction.ms.panel } as const
 
 export function motionCss(): Record<string, unknown> {
   const t = MOTION_TIMES
   const anim = (name: string, dur: number, ease: string, extra = "both") => `${name} ${ms(dur)} ${ease} ${extra}`
   const classes: Record<string, unknown> = {
     ":root": {
+      // Every distance below is multiplied by it: 0 under reduced motion.
+      "--motion": "1",
       "--d-press": ms(MS.durations.press),
-      // The colour step is the interaction layer's (--ix-colour, 120 ms);
+      // The colour step is the interaction layer's (--ix-colour, 150 ms);
       // --d-hover stays one release as its alias for anything still using it.
       "--d-hover": "var(--ix-colour)",
       "--d-pop": ms(MS.durations.pop),
@@ -489,23 +505,26 @@ export function motionCss(): Record<string, unknown> {
       "--d-spring": ms(MS.durations.spring),
       "--d-page": ms(MS.durations.page),
       "--d-fade": ms(t.fade),
+      // The app's names for the curves; --ease-out stays as the one curve's old name.
+      "--ease": MS.ease,
+      "--ease-in": MS.easeIn,
+      "--ease-std": MS.easeStd,
       "--ease-out": MS.ease,
       "--ease-io": MS.easeInOut,
       "--ease-spring": MS.spring,
-      "--lift-y": "6px",
-      [SM]: { "--lift-y": "8px" },
+      "--lift-y": move(6),
+      [SM]: { "--lift-y": move(8) },
     },
     "@keyframes v3-lift": { from: { transform: "translateY(var(--lift-y))" }, to: { transform: "none" } },
-    "@keyframes v3-rise": { from: { transform: "translateY(24px)" }, to: { transform: "none" } },
-    "@keyframes v3-chip": { from: { opacity: "0", transform: "translateY(6px) scale(0.96)" }, to: { opacity: "1", transform: "none" } },
+    "@keyframes v3-rise": { from: { transform: `translateY(${move(24)})` }, to: { transform: "none" } },
+    "@keyframes v3-chip": { from: { opacity: "0", transform: `translateY(${move(6)}) scale(0.96)` }, to: { opacity: "1", transform: "none" } },
     "@keyframes v3-pop": { from: { transform: "scale(0.9)" }, to: { transform: "none" } },
-    "@keyframes v3-draw": { from: { strokeDashoffset: "240" }, to: { strokeDashoffset: "0" } },
     "@keyframes v3-ping": { "0%": { opacity: "0.9", transform: "scale(0.6)" }, "100%": { opacity: "0", transform: "scale(1.6)" } },
     "@keyframes v3-reveal": { from: { transform: "translateY(var(--lift-y))" }, to: { transform: "none" } },
     "@keyframes v3-spin": { to: { transform: "rotate(360deg)" } },
     "@keyframes v3-spin-r": { to: { transform: "rotate(-360deg)" } },
-    "@keyframes v3-bob": { "0%, 60%, 100%": { transform: "none" }, "30%": { transform: "translateY(-3px)" } },
-    "@keyframes v3-shake": { "0%, 100%": { transform: "none" }, "25%": { transform: "translateX(-4px)" }, "50%": { transform: "translateX(4px)" }, "75%": { transform: "translateX(-2px)" } },
+    "@keyframes v3-bob": { "0%, 60%, 100%": { transform: "none" }, "30%": { transform: `translateY(${move(-3)})` } },
+    "@keyframes v3-shake": { "0%, 100%": { transform: "none" }, "25%": { transform: `translateX(${move(-4)})` }, "50%": { transform: `translateX(${move(4)})` }, "75%": { transform: `translateX(${move(-2)})` } },
     "@keyframes v3-stamp": { from: { opacity: "0", transform: "scale(1.25) rotate(-6deg)" }, to: { opacity: "1", transform: "rotate(-6deg)" } },
     // A field a refused submit points at shakes once (S10), marked with
     // data-shake by the form; for reduced motion its ring flashes instead. A
@@ -514,7 +533,7 @@ export function motionCss(): Record<string, unknown> {
     "@keyframes v3-flash": { "0%, 100%": { backgroundColor: "rgb(var(--card))" }, "40%": { backgroundColor: "rgb(var(--danger) / 0.12)" } },
     ".ui-field[aria-invalid='true'][data-shake]": { animation: anim("v3-shake", t.shake, MS.easeInOut, "2") },
     "@keyframes v3-fade": { from: { opacity: "0" }, to: { opacity: "1" } },
-    "@keyframes v3-slide": { from: { opacity: "0", transform: "translateY(10px)" }, to: { opacity: "1", transform: "none" } },
+    "@keyframes v3-slide": { from: { opacity: "0", transform: `translateY(${move(10)})` }, to: { opacity: "1", transform: "none" } },
     "@keyframes v3-spring": { "0%": { transform: "scale(0.6)" }, "60%": { transform: "scale(1.1)" }, "100%": { transform: "none" } },
     // A box being ticked (§3.10): 1, 1.12, 1 on the spring.
     "@keyframes v3-check": { "0%, 100%": { scale: "1" }, "45%": { scale: "1.12" } },
@@ -522,7 +541,6 @@ export function motionCss(): Record<string, unknown> {
     ".in-rise": { animation: anim("v3-rise", t.rise, MS.ease) },
     ".in-chip": { animation: anim("v3-chip", t.chip, MS.spring) },
     ".in-pop": { animation: anim("v3-pop", t.pop, MS.spring) },
-    ".in-draw": { strokeDasharray: "240", animation: anim("v3-draw", t.draw, MS.ease) },
     ".in-ping": { animation: anim("v3-ping", t.ping, MS.ease) },
     ".spin-40": { animation: `v3-spin ${ms(t.ambientFast)} linear infinite` },
     ".spin-60": { animation: `v3-spin ${ms(t.ambient)} linear infinite` },
@@ -534,7 +552,7 @@ export function motionCss(): Record<string, unknown> {
     ".fx-fade": { animation: anim("v3-fade", t.fade, MS.ease) },
     ".fx-slide": { animation: anim("v3-slide", t.moment, MS.ease) },
     ".fx-spring": { animation: anim("v3-spring", t.chip, MS.spring) },
-    ".drift": { translate: "calc(var(--px, 0) * 2px) calc(var(--py, 0) * 2px)", transition: `translate ${ms(MS.durations.page)} ${MS.ease}` },
+    ".drift": { translate: "calc(var(--px, 0) * 2px * var(--motion)) calc(var(--py, 0) * 2px * var(--motion))", transition: `translate ${ms(MS.durations.page)} ${MS.ease}` },
     // A post's reading progress (site.md BL2): a 2px brand bar scaling with
     // the page's scroll, decoration only, and absent without scroll timelines.
     "@keyframes v3-progress": { from: { transform: "scaleX(0)" }, to: { transform: "scaleX(1)" } },
@@ -546,7 +564,8 @@ export function motionCss(): Record<string, unknown> {
       ".reveal": { animation: "v3-reveal linear both", animationTimeline: "view()", animationRange: "entry 0% entry 40%" },
     },
     "@media (prefers-reduced-motion: reduce)": {
-      ".in-lift, .in-rise, .in-chip, .in-pop, .in-draw, .in-ping, .reveal, .spin-40, .spin-60, .spin-90r, .bob, .fx-shake, .fx-stamp, .fx-fade, .fx-slide, .fx-spring": { animation: "none !important" },
+      ":root": { "--motion": "0" },
+      ".in-lift, .in-rise, .in-chip, .in-pop, .in-ping, .reveal, .spin-40, .spin-60, .spin-90r, .bob, .fx-shake, .fx-stamp, .fx-fade, .fx-slide, .fx-spring": { animation: "none !important" },
       ".ui-field[aria-invalid='true'][data-shake]": { animation: `v3-flash ${ms(MS.durations.page)} ${MS.ease} 1 !important` },
       ".read-progress": { display: "none !important" },
       ".in-ping": { opacity: "0" },
@@ -656,7 +675,7 @@ export function interactionCss(): Record<string, unknown>[] {
         // Labels go to ink; dense lists answer at once and let go over 120ms.
         [`${kind("icon", "nav", "tab", "chip")}:hover${ENABLED}`]: { color: "rgb(var(--foreground))" },
         [`${kind("row", "nav", "item")}:hover`]: { transitionDuration: "0ms" },
-        [`${kind("card")}:hover${ENABLED}`]: { translate: "0 -1px" },
+        [`${kind("card")}:hover${ENABLED}`]: { translate: `0 ${move(-1)}` },
         [`${kind("card")}:hover${ENABLED}::before`]: { opacity: "1" },
         "[data-disabled-reason]:hover::after": { opacity: "1", translate: "-50% 0", transitionDelay: "var(--ix-tip-delay)" },
       },
@@ -747,7 +766,7 @@ export function interactionCss(): Record<string, unknown>[] {
         whiteSpace: "nowrap",
         pointerEvents: "none",
         opacity: "0",
-        translate: "-50% 4px",
+        translate: `-50% ${move(4)}`,
         transition: "opacity var(--ix-pop) var(--ix-ease), translate var(--ix-pop) var(--ix-ease)",
       },
       "[data-disabled-reason]:focus-visible::after": { opacity: "1", translate: "-50% 0" },

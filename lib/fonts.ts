@@ -2,9 +2,9 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
 
 /**
- * Inter for everything (design v3): a variable font with its optical-size
- * axis, so text takes the text cut and every heading Inter Display (opsz 32,
- * globals.css). One family, so every weight and both cuts load once.
+ * Inter for text (design v3): a variable font with its optical-size axis, so
+ * every size takes its own cut. Headings, prices and the wordmark are Figtree
+ * (fontFigtree, below).
  */
 export const fontSans = Inter({
   subsets: ["latin"],
@@ -60,4 +60,27 @@ export const fontRupee = localFont({
   display: "swap",
   adjustFontFallback: false,
   declarations: [{ prop: "unicode-range", value: "U+20B9" }],
+});
+
+/**
+ * THE DISPLAY FACE: Figtree, for every H1 to H3, the prices and the wordmark
+ * (globals.css, tailwind.config.ts font-display). Body text stays Inter. A
+ * variable font, weights 400 to 800, latin only (about 20 kB), in the repo
+ * with its licence (font-files/OFL-Figtree.txt): next/font/local serves it
+ * from the site, so no font host is asked at runtime, and the build fetches
+ * nothing for it. Headings set it at 650.
+ *
+ * Its stand-ins while it loads are sized to it (@font-face in globals.css),
+ * so a heading breaks its lines where Figtree will and nothing below it moves
+ * when it lands: Inter where it is installed, then Arial (Windows, Apple),
+ * Roboto (Android) and Liberation Sans (Linux). next/font's own fallback
+ * would be Arial alone, ahead of them all.
+ */
+export const fontFigtree = localFont({
+  src: "./font-files/figtree-latin.woff2",
+  variable: "--font-figtree",
+  weight: "400 800",
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Figtree Fallback Inter", "Figtree Fallback Arial", "Figtree Fallback Roboto", "Figtree Fallback Liberation", "ui-sans-serif", "system-ui", "sans-serif"],
 });

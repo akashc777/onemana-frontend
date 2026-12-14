@@ -6,9 +6,11 @@ import { heroDesktop, heroPhone, heroRecord } from "./scenes/hero"
 /**
  * THE HERO (design v3, owner direction of 11 Oct 2026: the product drawn by
  * its own components, not a screenshot). One window, the app's #engineering
- * at its real size from 1184px (never under 91% from 1024px), a single
- * campfire glow behind it, and one annotation: the record of the refusal
- * the story ends on, hanging off the window's bottom-left edge. A tablet gets
+ * at its real size from 1184px (never under 91% from 1024px), directly
+ * under the hero's centred column with no glow of its own (the December
+ * refresh: the page's only wash is at the hero's top), and one annotation:
+ * the record of the refusal the story ends on, hanging off the window's
+ * bottom-left edge. A tablet gets
  * the window without its sidebar (hero.css), a phone the phone's own
  * channel: never a squeezed desktop.
  *
@@ -20,7 +22,6 @@ import { heroDesktop, heroPhone, heroRecord } from "./scenes/hero"
 export function HeroScene() {
   return (
     <div className="sc-hero">
-      <div aria-hidden="true" className="sc-hero-glow" />
       <div className="sc-hero-desk hidden md:block">
         <div className="sc-hero-rise">
           <Scene w={heroDesktop.w} h={heroDesktop.h} label={heroDesktop.label} script={heroDesktop.script} className="sc-hero-fit">

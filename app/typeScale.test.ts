@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
+import { APP } from "@/lib/appSystem"
 import { marketingUtilities } from "@/lib/tailwindAppSystem"
 
 /**
@@ -30,7 +31,7 @@ describe("the type scale", () => {
   // desktop sizes, from the one table, with the spec's tracking.
   it("names a step for every size a heading needs, the smaller screens' included", () => {
     const u = marketingUtilities()
-    const want: Record<string, [number, number, number]> = { hero: [42, 56, 68], page: [34, 44, 52], h2: [32, 38, 44], close: [36, 48, 56], "title-read": [30, 36, 40], lead: [18, 19, 20], price: [36, 44, 44], "price-sm": [28, 28, 28] }
+    const want: Record<string, [number, number, number]> = { hero: [42, 56, 68], page: [34, 44, 52], h2: [32, 38, 44], close: [36, 48, 52], "title-read": [30, 36, 40], lead: [18, 19, 19], price: [36, 44, 44], "price-sm": [28, 28, 28] }
     for (const [step, [phone, tablet, desktop]] of Object.entries(want)) {
       const r = u[`.text-${step}`] as Record<string, Record<string, string> | string>
       expect(r, step).toBeTruthy()
@@ -39,11 +40,40 @@ describe("the type scale", () => {
       expect(px((r["@media (min-width: 640px)"] as Record<string, string>).fontSize), `${step} tablet`).toBe(tablet)
       expect(px((r["@media (min-width: 1024px)"] as Record<string, string>).fontSize), `${step} desktop`).toBe(desktop)
     }
-    expect((u[".text-hero"] as Record<string, string>).letterSpacing).toBe("-0.024em")
-    expect((u[".text-hero"] as Record<string, string>).fontWeight).toBe("600")
+    expect((u[".text-hero"] as Record<string, string>).letterSpacing).toBe("-0.04em")
+    expect((u[".text-hero"] as Record<string, string>).fontWeight).toBe("650")
     // h3 is the app's text-xl, from the one table (lib/appSystem.ts).
     const config = readFileSync(join(ROOT, "tailwind.config.ts"), "utf8")
     expect(config).toContain("h3: appTheme.fontSize.h3")
+  })
+
+  // The December refresh: one confident display step, set in
+  // Figtree at 650 and tight, then almost nothing until the body. Desktop
+  // size and line height in px, tracking in em. Prices are tabular.
+  it("is the wave's display scale, in the display face", () => {
+    const u = marketingUtilities()
+    const want: Record<string, [number, number, number, string]> = {
+      hero: [68, 68, -0.04, "650"],
+      page: [52, 54, -0.035, "650"],
+      h2: [44, 46, -0.035, "650"],
+      close: [52, 54, -0.035, "650"],
+      h3: [22, 28, -0.02, "650"],
+      price: [44, 48, -0.035, "650"],
+    }
+    const px = (v: unknown) => Number(String(v).replace("rem", "")) * 16
+    for (const [step, [size, line, track, weight]] of Object.entries(want)) {
+      const s = APP.marketing[step as keyof typeof APP.marketing]
+      expect([...s.desktop, s.tracking, String(s.weight)], step).toEqual([size, line, track, weight])
+      if (step === "h3") continue
+      const r = u[`.text-${step}`] as Record<string, Record<string, string> | string>
+      const desk = r["@media (min-width: 1024px)"] as Record<string, string>
+      expect([px(desk.fontSize), px(desk.lineHeight)], step).toEqual([size, line])
+      expect(r.letterSpacing, step).toBe(`${track}em`)
+      expect(r.fontFamily, `${step} is set in the display face`).toBe("var(--font-rupee), var(--font-figtree), ui-sans-serif, system-ui, sans-serif")
+    }
+    expect(APP.marketing.lead.desktop).toEqual([19, 30])
+    expect((u[".text-lead"] as Record<string, string>).fontFamily, "the lead is body text, in Inter").toBeUndefined()
+    for (const step of ["price", "price-sm"]) expect((u[`.text-${step}`] as Record<string, string>).fontVariantNumeric, step).toBe("tabular-nums")
   })
 
   // Body text too: nothing below the caption step (13 px), and no line height

@@ -7,6 +7,7 @@ import { HUE_CLASS } from "@/components/ui/graphics/hues";
 import { hueFor } from "@/lib/campHue";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { ix } from "@/lib/interactive";
+import { SECTION_END } from "@/components/ui/Section";
 import {
   byWeek,
   groupLists,
@@ -57,7 +58,7 @@ export function TemplateView({ t }: { t: ProjectTemplate }) {
         </div>
       </PageHeader>
 
-      <section className="pb-20 sm:pb-28">
+      <section className={SECTION_END}>
         <div className="container-x">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
             {/* A week timeline (site.md T2): a spine down the left, a node in

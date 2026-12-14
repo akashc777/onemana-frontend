@@ -12,6 +12,7 @@ import { taskCount, templates, weeksLong } from "@/lib/templates";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { site } from "@/lib/site";
 import { ix } from "@/lib/interactive";
+import { SECTION_END } from "@/components/ui/Section";
 
 const meta = {
   seoTitle: "Free project templates: client project, launch, onboarding and more",
@@ -49,7 +50,7 @@ export default function TemplatesPage() {
           <ButtonLink href="/free" variant="ghost" size="lg">Start free, up to {FREE_SEATS} people</ButtonLink>
         </div>
       </PageHeader>
-      <section className="pb-20 sm:pb-28">
+      <section className={SECTION_END}>
         <div className="container-x">
           {/* Each template has its identity colour, as a project has in the
               app (hueFor on its id), and the card lifts a pixel under the

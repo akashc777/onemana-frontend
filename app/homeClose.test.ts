@@ -13,15 +13,29 @@ import { describe, expect, it } from "vitest"
  */
 const page = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
 const close = page.slice(page.indexOf('<Section id="start"'))
+// Every section after the hero, the close included.
+const afterHero = page.slice(page.indexOf('<Section id="product"'))
 
 describe("the close of the home page", () => {
-    // The one centred line is the phone's shared hint under the stacked
-    // buttons (site.md H1); every heading and block is left-aligned.
+    // The one centred line in the close is the phone's shared hint under
+    // the stacked buttons (site.md H1), drawn by WaysIn; every heading and
+    // block is left-aligned. The hero is the page's one centred column
+    // (homeHero.test.tsx).
     it("is one section, left-aligned, with nothing centred but the phone's hint", () => {
         expect(close.length, "no close section").toBeGreaterThan(100)
-        expect(page.match(/text-center/g) ?? []).toHaveLength(1)
-        expect(page).toMatch(/text-center text-\[12\.5px\][^"]*sm:hidden/)
-        expect(page).not.toMatch(/justify-center/)
+        const waysIn = /function WaysIn[\s\S]*?\n}\n/.exec(page)?.[0] ?? ""
+        expect(close).toContain("<WaysIn />")
+        expect(close).not.toMatch(/text-center|justify-center|items-center text-center/)
+        expect(waysIn.match(/text-center/g) ?? []).toHaveLength(1)
+        expect(waysIn).toMatch(/text-center text-\[12\.5px\][^"]*sm:hidden/)
+        expect(waysIn).not.toMatch(/justify-center/)
+    })
+
+    // The hero is centred; every section after it is left-aligned, from the
+    // product down to the close (app/page.tsx).
+    it("follows a page that is left-aligned from the product on: nothing centred after the hero", () => {
+        expect(afterHero.length, "no product section").toBeGreaterThan(close.length)
+        expect(afterHero).not.toMatch(/text-center|justify-center/)
     })
 
     it("sits on the neutral muted ground (v3.1: no area's hue) with the 280px welcome spot", () => {

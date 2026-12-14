@@ -78,4 +78,14 @@ describe("the cost calculator", () => {
     expect(String((range["&:focus-visible::-webkit-slider-thumb"] as { boxShadow: string }).boxShadow)).toContain("rgb(var(--ring))")
     expect((range["@media (pointer: coarse)"] as { height: string }).height).toBe("2.75rem")
   })
+
+  // "We want AI too.": its label showed the hand, but the box inside it showed
+  // the arrow. A checkbox is pressed like its label, so it shows the hand too,
+  // except when it is disabled.
+  it("its AI checkbox shows the hand, as its label does", () => {
+    expect(calc).toMatch(/<label class="[^"]*cursor-pointer[^"]*"><input type="checkbox"[^>]*class="ui-check"/)
+    const check = appComponents()[".ui-check"] as Record<string, unknown>
+    expect(check.cursor).toBe("pointer")
+    expect(check["&:disabled"]).toMatchObject({ cursor: "not-allowed" })
+  })
 })

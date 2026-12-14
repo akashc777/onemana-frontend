@@ -233,9 +233,9 @@ describe("the hero", () => {
     expect(html).not.toMatch(/in-chip|orbit|camp-canvas|CanvasRings|drift/)
   })
 
-  it("draws a desktop window and the phone's own, one glow behind them", () => {
+  it("draws a desktop window and the phone's own, with no glow behind them", () => {
     expect(html.match(/data-scene=""/g)).toHaveLength(2)
-    expect(html.match(/class="sc-hero-glow"/g)).toHaveLength(1)
+    expect(html).not.toContain("sc-hero-glow")
   })
 })
 

@@ -4,7 +4,8 @@ import { renderToString } from "react-dom/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import vm from "node:vm"
-import { THEME_SCRIPT, ThemeProvider, nextChoice, pinThemeColor, themeSwitchLabel } from "@/components/providers/ThemeProvider"
+import { ThemeProvider, nextChoice, pinThemeColor, themeSwitchLabel } from "@/components/providers/ThemeProvider"
+import { THEME_SCRIPT } from "@/components/providers/themeScript"
 import { ThemeSegments, ThemeToggle } from "@/components/site/ThemeToggle"
 
 /**

@@ -51,7 +51,7 @@ export function Nav({ stars = null }: { stars?: number | null }) {
   return (
     <NavBar>
       <nav className="container-x flex h-14 items-center justify-between gap-6 lg:h-16" aria-label="Primary">
-        <Link href="/" className="flex min-h-11 items-center gap-2 text-[16px] font-[620] tracking-[-0.015em] text-foreground">
+        <Link href="/" className="flex min-h-11 items-center gap-2 font-display text-[16px] font-[620] tracking-[-0.015em] text-foreground">
           <LogoRing size={24} />
           {site.name}
         </Link>

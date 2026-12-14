@@ -45,7 +45,7 @@ describe("the theme is the table's", () => {
       const tokens = colourTokens(mode)
       for (const [step, value] of Object.entries(ELEVATION[mode])) expect(tokens[`--e-${step}`], `${mode} --e-${step}`).toBe(value)
     }
-    expect(ELEVATION.light.e1).toBe("0 0 0 1px rgb(16 18 26 / 0.09), 0 1px 2px rgb(16 18 26 / 0.05)")
+    expect(ELEVATION.light.e1).toBe("0 0 0 1px rgb(16 18 26 / 0.06), 0 1px 2px rgb(16 18 26 / 0.04)")
     expect(ELEVATION.dark.e1).toMatch(/^inset 0 1px 0 rgb\(255 255 255 \/ 0\.04\)/)
     const s = appTheme.boxShadow
     expect([s.e1, s.sel, s.e2, s.e3, s.e4, s.sheet]).toEqual(["var(--e-e1)", "var(--e-sel)", "var(--e-e2)", "var(--e-e3)", "var(--e-e4)", "var(--e-sheet)"])
@@ -61,8 +61,8 @@ describe("the theme is the table's", () => {
         expect(tokens[`--${name}-c`]).toBe(`rgb(${rgb.join(" ")} / ${a})`)
       }
     }
-    expect(ALPHA.light.line[1]).toBe(0.075)
-    expect(ALPHA.dark.line[1]).toBe(0.065)
+    expect(ALPHA.light.line[1]).toBe(0.06)
+    expect(ALPHA.dark.line[1]).toBe(0.06)
   })
 
   it("motion", () => {
@@ -80,8 +80,8 @@ describe("the theme is the table's", () => {
     }
     const [h3, { lineHeight, letterSpacing, fontWeight }] = appTheme.fontSize.h3
     expect([rem(h3), rem(lineHeight)]).toEqual(APP.marketing.h3.desktop)
-    expect(letterSpacing).toBe("-0.019em")
-    expect(fontWeight).toBe("590")
+    expect(letterSpacing).toBe("-0.02em")
+    expect(fontWeight).toBe("650")
   })
 
   it("Inter's tracking formula, at the spec's table", () => {
@@ -126,9 +126,9 @@ describe("the components are the app's shapes", () => {
   // The press was a half-pixel drop, the site's only answer to a press and
   // hardly one (storefront audit G20); it is the spec's scale now, stronger
   // under a finger, with the press tint, and it comes back over the settle step.
-  it("ui-btn: radius 8, weight 510, a .98 press (.96 under a finger), disabled fade that stays hoverable, the 2px ring 2px off", () => {
+  it("ui-btn: radius 10, weight 510, a .96 press (.96 under a finger), disabled fade that stays hoverable, the 2px ring 2px off", () => {
     const c = comps[".ui-btn"] as Record<string, unknown>
-    expect(rem(c.borderRadius)).toBe(8)
+    expect(rem(c.borderRadius)).toBe(10)
     expect(c.fontWeight).toBe("510")
     expect(c["&:active:not(:disabled, [aria-disabled='true'])"]).toEqual({ "--ix-a": "var(--ix-press-a)", scale: "var(--ix-press-scale)", transitionDuration: "var(--ix-press)" })
     expect((c[COARSE] as Record<string, unknown>)["&:active:not(:disabled, [aria-disabled='true'])"]).toEqual({ scale: "var(--ix-press-scale-touch)" })
@@ -169,7 +169,7 @@ describe("the components are the app's shapes", () => {
     expect(rem(f.fontSize)).toBe(APP.type[APP.field.phoneText][0])
     expect(rem((f[MD] as Record<string, unknown>).fontSize)).toBe(APP.type[APP.field.text][0])
     expect(rem(f.paddingLeft)).toBe(10)
-    expect(rem(f.borderRadius)).toBe(8)
+    expect(rem(f.borderRadius)).toBe(10)
     expect(f.backgroundColor).toBe("rgb(var(--card))")
     expect(f.boxShadow).toBe("var(--e-e1)")
     // Spec D5: a full-strength ring and a 4px halo at the layer's alpha;
@@ -205,19 +205,19 @@ describe("the components are the app's shapes", () => {
     }
   })
 
-  it("ui-chip: the app's chip, 22px r6 12/510 on the hover overlay in a hairline", () => {
+  it("ui-chip: the app's chip, 22px r8 12/510 on the hover overlay in a hairline", () => {
     const c = comps[".ui-chip"] as Record<string, unknown>
     expect(rem(c.height)).toBe(22)
-    expect(rem(c.borderRadius)).toBe(6)
+    expect(rem(c.borderRadius)).toBe(8)
     expect(rem(c.fontSize)).toBe(12)
     expect(c.fontWeight).toBe("510")
     expect(c.backgroundColor).toBe("var(--hover-c)")
     expect(c.boxShadow).toBe("inset 0 0 0 1px var(--line-c)")
   })
 
-  it("ui-card: r12 at e1, no border", () => {
+  it("ui-card: r14 at e1, no border", () => {
     const c = comps[".ui-card"] as Record<string, unknown>
-    expect(rem(c.borderRadius)).toBe(12)
+    expect(rem(c.borderRadius)).toBe(14)
     expect(c.boxShadow).toBe("var(--e-e1)")
     expect(c.border).toBeUndefined()
   })
@@ -288,12 +288,13 @@ describe("nothing is written around the table", () => {
     expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/optimizeLegibility|"calt" 0/)
   })
 
-  it("headings are Inter Display at 600", () => {
+  it("headings are Figtree at 650", () => {
     const css = read("app/globals.css")
     const at = css.indexOf("\nh1, h2, h3 {")
     const rule = css.slice(at, css.indexOf("}", at))
+    expect(APP.heading.weight).toBe(650)
     expect(rule).toContain(`font-weight: ${APP.heading.weight};`)
-    expect(css).toMatch(new RegExp(`h1, h2, h3, \\.font-display \\{[^}]*"opsz" ${APP.heading.opsz}`))
+    expect(css).toMatch(/h1, h2, h3, \.font-display \{[^}]*var\(--font-figtree\)/)
     expect(css.replace(/\/\*[\s\S]*?\*\//g, ""), "a heading weight under 600 overrides it").not.toMatch(/\nh1 \{\s*font-weight: [1-5]00/)
   })
 })
@@ -336,7 +337,7 @@ describe("the frame is the storefront's", () => {
     expect(css).not.toMatch(/\.nav-bar \{[^}]*backdrop-filter/)
   })
 
-  it("the page is the sheet: white or #0B0C0E, edge to edge, no cream frame", () => {
+  it("the page is the paper in light and the frame in dark, edge to edge, no cream frame", () => {
     expect(read("app/layout.tsx")).toMatch(/<body className="[^"]*\bbg-background\b/)
     const css = read("app/globals.css")
     expect(css).not.toMatch(/\.site-sheet \{[^}]*shadow-sheet/)

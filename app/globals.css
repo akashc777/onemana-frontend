@@ -33,6 +33,44 @@
   line-gap-override: 0%;
 }
 
+/* Figtree's stand-ins while it loads, sized to Figtree the same way, so a
+   heading or a price keeps its line breaks when Figtree lands. Inter comes
+   first where it is installed (sized by Inter 4's metrics, the cut Google
+   Fonts serves), then Arial, Roboto and Liberation Sans from Next's table.
+   lib/fonts.test.ts recomputes them. Named in lib/fonts.ts. */
+@font-face {
+  font-family: "Figtree Fallback Inter";
+  src: local("Inter"), local("Inter Variable"), local("Inter Regular"), local("Inter-Regular");
+  size-adjust: 94.02%;
+  ascent-override: 101.04%;
+  descent-override: 26.59%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Figtree Fallback Arial";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 100.72%;
+  ascent-override: 94.32%;
+  descent-override: 24.82%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Figtree Fallback Roboto";
+  src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular");
+  size-adjust: 100.94%;
+  ascent-override: 94.12%;
+  descent-override: 24.77%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Figtree Fallback Liberation";
+  src: local("Liberation Sans"), local("LiberationSans"), local("LiberationSans-Regular");
+  size-adjust: 100.72%;
+  ascent-override: 94.32%;
+  descent-override: 24.82%;
+  line-gap-override: 0%;
+}
+
 /* JetBrains Mono's stand-ins, the same way. next/font's own is Arial scaled
    to 134.59%: a proportional face that breaks the columns of hashes and times,
    and is missing on Android and Linux anyway. Every monospace face is 0.6em
@@ -71,16 +109,14 @@
   color-scheme: dark;
 }
 
-/* Headings are Inter Display (the owner's choice of 11 Oct 2026): the same
-   Inter at its opsz 32 cut, at 600, with the tracking each size carries
-   (tailwind.config.ts, Inter's own metrics). It retired Inter Tight, whose
-   built-in tightening plus our tracking crushed the hero. */
+/* Headings are Figtree at 650 (the December refresh), and so are the prices and
+   the wordmark (.font-display), with the tracking each size carries
+   (lib/appSystem.ts, APP.marketing). Body text stays Inter. */
 h1, h2, h3, .font-display {
-  font-family: var(--font-rupee), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  font-variation-settings: "opsz" 32;
+  font-family: var(--font-rupee), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 }
 h1, h2, h3 {
-  font-weight: 600;
+  font-weight: 650;
   text-wrap: balance;
 }
 
@@ -122,8 +158,8 @@ html {
   /* The sticky nav is 48 px: anything scrolled to, by a link or by focus,
      stops below it rather than under it. */
   scroll-padding-top: 5rem;
-  /* The page is the sheet (site.md G4): white, or #0B0C0E in dark, edge to
-     edge. Warmth comes from the hero canvas, the band and the camp hues. */
+  /* The page is the paper (the December refresh): #FAFAF8, a hair warm, with white
+     cards a step above it; in dark, the frame (#0F0F11). Edge to edge. */
   background-color: rgb(var(--background));
 }
 
@@ -334,7 +370,7 @@ body {
   }
   @media (hover: hover) {
     :is(.go, .ui-btn, [data-interactive="card"]):hover .go-arrow {
-      translate: 2px 0;
+      translate: calc(2px * var(--motion)) 0;
     }
   }
 
@@ -357,7 +393,7 @@ body {
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.14' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.14' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
     opacity: 0;
-    transform: translateX(-4px);
+    transform: translateX(calc(-4px * var(--motion)));
     transition: opacity var(--d-hover) var(--ease-out), transform var(--d-hover) var(--ease-out);
   }
   .box-row:focus-visible .box-name {
@@ -547,7 +583,7 @@ body {
   }
 
   .prose :where(h1, h2, h3, h4):not(:where([class~="not-prose"] *)) {
-    font-weight: 600;
+    font-weight: 650;
     letter-spacing: normal;
   }
 
@@ -632,10 +668,9 @@ body {
   }
 
   .reading :where(h2, h3, h4) {
-    font-family: var(--font-rupee), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-    font-variation-settings: "opsz" 32;
+    font-family: var(--font-rupee), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
     color: rgb(var(--foreground));
-    font-weight: 600;
+    font-weight: 650;
     max-width: var(--reading-measure);
     text-wrap: balance;
     /* Below the 56 px nav (html has scroll-padding-top), with air. */

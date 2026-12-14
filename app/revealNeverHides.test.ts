@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
-import { motionCss } from "@/lib/tailwindAppSystem"
+import { MOTION_TIMES, motionCss } from "@/lib/tailwindAppSystem"
 
 /**
  * Nothing is hidden at load (site.md G5). The entrances that may carry an
@@ -39,6 +39,13 @@ describe("entrances never hide", () => {
     }
   })
 
+  it("keeps no stroke-drawing entrance: the hero's hand-drawn stroke is gone, and nothing else draws one", () => {
+    expect(css[".in-draw"]).toBeUndefined()
+    expect(css["@keyframes v3-draw"]).toBeUndefined()
+    expect(MOTION_TIMES).not.toHaveProperty("draw")
+    expect(JSON.stringify(css)).not.toMatch(/in-draw|v3-draw|strokeDash/)
+  })
+
   it("the hero's H1 and lead never take a fading class", () => {
     const page = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
     const h1 = page.match(/<h1 className="([^"]*)"/)?.[1] ?? ""
@@ -48,12 +55,14 @@ describe("entrances never hide", () => {
 
   it("the hero's product window has one entrance, a rise and a fade, stilled for reduced motion", () => {
     // The window is drawn in markup now (components/site/showcase), and the H1
-    // is the page's LCP, so the window may fade in: 12px over 520ms, its glow
-    // with it, once. Text a reader is reading never fades.
+    // is the page's LCP, so the window may fade in: 12px over 520ms, once. It
+    // has no glow of its own (the December refresh). Text a reader is reading
+    // never fades.
     const css = readFileSync(join(process.cwd(), "components/site/showcase/hero.css"), "utf8")
     expect(css).toMatch(/@keyframes sc-hero-rise \{\s*from \{\s*opacity: 0;\s*transform: translateY\(12px\);/)
     expect(css).toMatch(/\.sc-hero-rise \{\s*animation: sc-hero-rise 520ms/)
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"))
-    expect(reduced).toMatch(/\.sc-hero-rise,\s*\.sc-hero-glow \{\s*animation: none;/)
+    expect(reduced).toMatch(/\.sc-hero-rise(,\s*[^{]+)? \{\s*animation: none;/)
+    expect(css).not.toContain("sc-hero-glow")
   })
 })

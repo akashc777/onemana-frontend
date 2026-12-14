@@ -23,11 +23,11 @@ describe("the link preview card", () => {
         expect(html).not.toMatch(/linear-gradient\(#e8eaed/)
         expect(html).not.toMatch(/font-weight:(700|800)/)
         expect(html.match(/radial-gradient\(circle at 78% -10%/g)).toHaveLength(1)
-        expect(html).toContain("background-color:#F7F4F1")
+        expect(html).toContain("background-color:#FAFAF8")
     })
 
     it("sets the hero's two tones", () => {
-        expect(html).toContain("color:#8A8C92")
+        expect(html).toContain("color:#67696F")
         expect(html).toContain("on a server you own.")
     })
 
@@ -45,12 +45,13 @@ describe("the link preview card", () => {
         for (const hue of ["sky", "moss", "sun", "lake", "berry"] as const) expect(html.toLowerCase()).toContain(OG.camp[hue].strong.toLowerCase())
     })
 
-    it("takes its palette from the one table: the white sheet and the v3 ink", () => {
-        expect(OG.page).toBe("#FFFFFF")
+    // The December refresh: the page is the paper, and the third ink reads at AA.
+    it("takes its palette from the one table: the paper page and the refreshed ink", () => {
+        expect(OG.page).toBe("#FAFAF8")
         expect(OG.text).toBe("#16171B")
         expect(OG.text2).toBe("#5B5D65")
-        expect(OG.text3).toBe("#8A8C92")
-        expect(OG.paper).toBe("#F7F4F1")
+        expect(OG.text3).toBe("#67696F")
+        expect(OG.paper).toBe("#FAFAF8")
     })
 
     it("is a new version, so social caches fetch it again", () => {
