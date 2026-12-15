@@ -1,6 +1,6 @@
 import { Icon, NewTabMark } from "@/components/ui/icons"
 import { AREAS } from "@/lib/areas"
-import { factsFor, formatStars, type OpenSourceFacts } from "@/lib/github"
+import { factsFor, formatStars, starsInWords, type OpenSourceFacts } from "@/lib/github"
 import { REPO_COPY, repoUrl } from "@/lib/openSource"
 import { repoFactsLine } from "@/components/site/RepoCard"
 
@@ -25,7 +25,7 @@ export function Parts({ facts }: { facts: OpenSourceFacts | null }) {
               <span className="hm-stamp"><span className="sr-only">Licence: </span>{f?.licence ?? c.licence}</span>
               <h3>{c.role}<NewTabMark /><span className="sr-only">, read the code</span></h3>
               <p>{c.line}</p>
-              {(stars !== null || when) && <p className="hm-when">{stars !== null && <><Icon name="star" size={14} />{formatStars(stars)} </>}{when}</p>}
+              {(stars !== null || when) && <p className="hm-when">{stars !== null && <><Icon name="star" size={14} /><span aria-hidden="true">{formatStars(stars)}</span><span className="sr-only">{starsInWords(stars)}</span> </>}{when}</p>}
             </a>
           </li>
         )
