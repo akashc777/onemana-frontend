@@ -12,7 +12,6 @@ vi.mock("next/navigation", () => ({
 
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { DocsPager } from "@/components/docs/DocsShell"
-import { CompareView } from "@/components/site/CompareView"
 import { QuestionList } from "@/components/site/marketing"
 import { defaultPricing } from "@/lib/pricing"
 
@@ -79,12 +78,5 @@ describe("things side by side line up", () => {
       expect(c).toContain("flex-col justify-start")
       expect(c).not.toContain("justify-center")
     }
-  })
-
-  it("/compare's tools: each tool over its line, the hairline under the cell", () => {
-    const html = renderToString(<CompareView pricing={defaultPricing} />)
-    const cells = [...html.matchAll(/<div class="border-b border-border\/60 pb-3">/g)]
-    expect(cells.length).toBeGreaterThan(4)
-    for (const m of cells) expect(childTags(html, m.index!)).toEqual(["p", "p"])
   })
 })

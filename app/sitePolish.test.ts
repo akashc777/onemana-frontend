@@ -70,7 +70,8 @@ function openingTags(src: string): string[] {
 
 describe("colours come from the table", () => {
   /** The token files, and the one literal a payment provider's API takes. */
-  const LITERALS = ["lib/appSystem.ts", "lib/tailwindAppSystem.ts", "lib/razorpayCheckout.ts"]
+  // The box's own paint (components/site/objects/parts.tsx PAINT) is a table of its own, as the app's is.
+  const LITERALS = ["lib/appSystem.ts", "lib/tailwindAppSystem.ts", "lib/razorpayCheckout.ts", "components/site/objects/parts.tsx"]
   // A colour where a colour is written: after a quote, a bracket, a paren, a
   // comma, a colon or a space. "#404" in a page's words, or "#1412" in a
   // record, is not one.
@@ -122,7 +123,7 @@ describe("decorations", () => {
   })
 
   it("no ring is drawn behind a price or in the footer's corner", () => {
-    for (const rel of ["components/site/PlanColumns.tsx", "app/buy/BuyCheckout.tsx"]) expect(source(rel), rel).not.toMatch(/<Rings\b/)
+    for (const rel of ["components/site/PlanBoxes.tsx", "app/buy/BuyCheckout.tsx"]) expect(source(rel), rel).not.toMatch(/<Rings\b/)
     expect(source("components/site/Footer.tsx")).not.toMatch(/FooterRing/)
   })
 })

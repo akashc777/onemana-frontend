@@ -9,7 +9,6 @@ import { TABS } from "@/components/site/ProductTabs"
 import { BOX_AREAS } from "@/components/site/home/features"
 import { Wall } from "@/components/site/home/Wall"
 import { BoxHero } from "@/components/site/box/BoxHero"
-import { FLAG } from "@/components/site/Footer"
 
 /**
  * COLOUR NAMES AN AREA (design v3.1, 18 Oct 2026). Each part of OneCamp keeps
@@ -85,10 +84,6 @@ describe("every mark of an area takes the area's hue", () => {
     expect([...html.matchAll(/<div class="hb-bay" data-area="([a-z]+)"/g)].map((m) => m[1])).toEqual([...AREAS])
     const css = read("components/site/box/box.css")
     for (const a of AREAS) expect(css, a).toMatch(new RegExp(`\\.hb \\[data-area="${a}"\\][^{]*\\{ --c: #`))
-  })
-
-  it("the footer's flag", () => {
-    expect([...FLAG]).toEqual(AREAS.filter((a) => a !== "agents").map(areaHue))
   })
 })
 

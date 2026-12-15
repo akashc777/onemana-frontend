@@ -34,6 +34,7 @@ import {
  * somebody adds a fifth competitor in a hurry.
  */
 const VIEW = readFileSync(resolve(__dirname, "..", "components", "site", "CompareView.tsx"), "utf8")
+const DRAWERS = readFileSync(resolve(__dirname, "..", "components", "site", "RivalDrawers.tsx"), "utf8")
 
 describe("what the comparison page is allowed to claim", () => {
     it("sources every claim it makes about somebody else", () => {
@@ -52,11 +53,13 @@ describe("what the comparison page is allowed to claim", () => {
         // Order on the page, not merely presence. A concession printed below the
         // table is a footnote; printed above it, it is the reason the table gets
         // read at all.
-        const concession = VIEW.indexOf("What the others do better")
-        const table = VIEW.indexOf("How you pay, and what governs the agents")
+        // Each rival's drawer opens on what it does better, then how it bills.
+        const concession = DRAWERS.indexOf("What {r.name} does better")
+        const table = DRAWERS.indexOf("<dt>How you pay</dt>")
         expect(concession).toBeGreaterThan(-1)
         expect(table).toBeGreaterThan(-1)
         expect(concession).toBeLessThan(table)
+        expect(VIEW.indexOf("<RivalDrawers")).toBeLessThan(VIEW.indexOf('data-paint="agents"'))
     })
 
     it("tells the reader when the claims were checked", () => {
@@ -68,7 +71,7 @@ describe("what the comparison page is allowed to claim", () => {
     })
 
     it("links each rival to the page its row came from", () => {
-        expect(VIEW).toContain("href={r.source}")
+        expect(DRAWERS).toContain("href={r.source}")
     })
 
     it("does not describe itself in terms it withholds from everyone else", () => {

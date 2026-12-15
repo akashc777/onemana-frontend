@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/site/PageHeader";
-import { PlanColumns } from "@/components/site/PlanColumns";
+import { PlanBoxes } from "@/components/site/PlanBoxes";
+import { Questions } from "@/components/site/objects/parts";
 import { PlanComparison } from "@/components/site/PlanComparison";
-import { QuestionAccordion } from "@/components/site/marketing";
-import { PlanOrbit } from "@/components/ui/graphics/v3marks";
 import { TaxQuestion } from "@/components/site/RegionalMoney";
-import { Margin, MarginHeading, SECTION_END, Section } from "@/components/ui/Section";
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { currencyNote, fmtINR, getPricing } from "@/lib/pricing";
@@ -52,28 +49,14 @@ export default async function PricingPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Pricing"
-        title="Free for small teams. Pay once when you grow."
-        subtitle={`Free for up to ${FREE_SEATS} people. Pay once for a licence when you grow, or let us run it for you.`}
-        art={<PlanOrbit />}
-        artOnPhone={false}
-      />
-
-      <section className={SECTION_END}>
-        <div className="container-x">
-          <PlanColumns pricing={pricing} headingLevel="h2" detailed />
-        </div>
-      </section>
+      <PlanBoxes pricing={pricing} />
 
       <PlanComparison pricing={pricing} />
 
-      <Section divider>
-        <Margin aside={<MarginHeading title="About paying" />}>
-          {/* The trial and refund answer opens first; the rupee answer is a link target (#currency), so it opens too. */}
-          <QuestionAccordion items={questions} open={[0, 2]} />
-        </Margin>
-      </Section>
+      <section className="pb-section sm:pb-section-lg">
+        {/* The trial and refund answer opens first; the rupee answer is a link target (#currency), so it opens too. */}
+        <div className="container-x"><Questions title="Before you pay" items={questions} open={[2]} /></div>
+      </section>
     </>
   );
 }

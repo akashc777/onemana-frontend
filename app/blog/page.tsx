@@ -2,18 +2,16 @@ import type { Metadata } from "next";
 import { listPublishedPosts } from "@/lib/blog";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
-import { PageHeader } from "@/components/site/PageHeader";
+import { DrawerTab, NotesDrawer, PageTop, huePaint } from "@/components/site/objects/parts";
 import { PostCard } from "@/components/blog/PostCard";
 import { PostCover } from "@/components/blog/PostCover";
-import { TopicChip } from "@/components/blog/Topic";
 import { TopicFilter } from "@/components/blog/TopicFilter";
-import { Rings } from "@/components/ui/graphics/motifs";
-import { SparkMark } from "@/components/ui/v3";
 import { BLOG_TOPICS, blogTopic } from "@/lib/blogTopics";
 import { mediaUrl } from "@/lib/blog";
 import { formatDayMonth } from "@/lib/format";
+import { readingTime } from "@/lib/markdown";
+import Image from "next/image";
 import Link from "next/link";
-import { ix } from "@/lib/interactive";
 
 /**
  * Two CSS rules a topic: while a topic is chosen, the other topics' posts are
@@ -39,8 +37,8 @@ export const metadata: Metadata = pageMetadata({
 
 export const dynamic = "force-dynamic";
 
-/** How many of the newest posts show their excerpt; the rest are one line each. */
-const FEATURED = 5;
+/** How many posts after the newest stand as cards with their pictures; the rest are one line each, by month. */
+const CARDS = 6;
 
 export default async function BlogIndexPage() {
   let posts = [] as Awaited<ReturnType<typeof listPublishedPosts>>;
@@ -52,47 +50,48 @@ export default async function BlogIndexPage() {
 
   return (
     <>
-      <PageHeader
-        title="Notes from building OneCamp"
-        subtitle="What shipped, what broke, and what changed because of it, written by the person who builds it."
-        art={
-          <span className="relative flex size-40 items-center justify-center">
-            <Rings size={160} count={3} core={false} className="absolute inset-0 text-muted-foreground" />
-            <SparkMark size={44} />
-          </span>
-        }
-        artOnPhone={false}
-      />
+      <PageTop title="Notes from building OneCamp" lead="What shipped, what broke, and what changed because of it, written by the person who builds it." object={<NotesDrawer />} />
+      <div className="h-16 sm:h-24" />
 
       <div className="container-x pb-24">
         {posts.length === 0 ? (
           <p className="border-t border-border py-10 text-body text-muted-foreground">No posts yet. Check back soon.</p>
         ) : (
           <>
-          {/* The newest post, featured (site.md BL1). */}
+          {/* The newest post, big, with its picture. */}
           <Featured post={posts[0]!} />
-          <div className="mt-12">
+          <div className="mt-16 sm:mt-24">
             <TopicFilter target="posts" />
           </div>
           <style dangerouslySetInnerHTML={{ __html: FILTER_CSS }} />
-          <div id="posts" className="mt-6 border-t border-border">
-            {byMonth(posts.slice(1)).map(([month, items]) => (
-              <section
-                key={month}
-                // The topics this month has a post in, for the filter's rules.
-                data-month-topics={[...new Set(items.map(({ post }) => blogTopic(post.tags, post.title).key))].join(" ")}
-                className="grid gap-0 border-b border-border py-2 grid-cols-1 lg:grid-cols-12 lg:gap-x-8"
-              >
-                <h2 className="pt-6 font-sans text-small font-medium tracking-normal text-muted-foreground lg:sticky lg:top-24 lg:col-span-3 lg:h-fit">
-                  {month}
-                </h2>
-                <ul className="lg:col-span-9">
-                  {items.map(({ post, index }) => (
-                    <PostCard key={post.id} post={post} compact={index >= FEATURED - 1} />
+          <div id="posts" className="mt-6">
+            <ul className="bl-cards">
+              {posts.slice(1, 1 + CARDS).map((post) => (
+                <Tile key={post.id} post={post} />
+              ))}
+            </ul>
+            {posts.length > 1 + CARDS && (
+              <>
+                <h2 className="ob-big ob-h2 mt-20 sm:mt-28">Older notes</h2>
+                <div className="mt-8 border-t border-border">
+                  {byMonth(posts.slice(1 + CARDS)).map(([month, items]) => (
+                    <section
+                      key={month}
+                      // The topics this month has a post in, for the filter's rules.
+                      data-month-topics={[...new Set(items.map((post) => blogTopic(post.tags, post.title).key))].join(" ")}
+                      className="grid grid-cols-1 gap-0 border-b border-border py-2 lg:grid-cols-12 lg:gap-x-8"
+                    >
+                      <h3 className="pt-6 font-sans text-small font-medium tracking-normal text-muted-foreground lg:sticky lg:top-24 lg:col-span-3 lg:h-fit">{month}</h3>
+                      <ul className="lg:col-span-9">
+                        {items.map((post) => (
+                          <PostCard key={post.id} post={post} compact />
+                        ))}
+                      </ul>
+                    </section>
                   ))}
-                </ul>
-              </section>
-            ))}
+                </div>
+              </>
+            )}
           </div>
           </>
         )}
@@ -103,50 +102,60 @@ export default async function BlogIndexPage() {
 
 type Post = Awaited<ReturnType<typeof listPublishedPosts>>[number];
 
-/**
- * Posts grouped by the month they were published, newest first, keeping the
- * API's order inside a month, each with its place in the whole list (the
- * newest few show their excerpt). One pass: it was indexOf per post.
- */
-function byMonth(posts: Post[]): [string, { post: Post; index: number }[]][] {
+/** Posts grouped by the month they were published, newest first, keeping the API's order inside a month. */
+function byMonth(posts: Post[]): [string, Post[]][] {
   const fmt = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-  const groups = new Map<string, { post: Post; index: number }[]>();
-  posts.forEach((post, index) => {
+  const groups = new Map<string, Post[]>();
+  for (const post of posts) {
     const d = post.published_at ? new Date(post.published_at) : null;
     const key = d && !Number.isNaN(d.getTime()) ? fmt.format(d) : "Undated";
-    const list = groups.get(key);
-    if (list) list.push({ post, index });
-    else groups.set(key, [{ post, index }]);
-  });
+    groups.set(key, [...(groups.get(key) ?? []), post]);
+  }
   return [...groups.entries()];
 }
 
-/**
- * The featured post (site.md BL1): a 2-column card, the cover at 16:10 on
- * the left and its topic, title, excerpt and date on the right. Its cover
- * scales a little inside its mask under the pointer.
- */
+const When = ({ post }: { post: Post }) => (post.published_at ? <time dateTime={post.published_at} className="tabular-nums">{formatDayMonth(post.published_at)}</time> : null);
+
+/** The newest post: its picture large, its title in the headings' type, then its topic's tab, who wrote it and when. */
 function Featured({ post }: { post: Post }) {
   const topic = blogTopic(post.tags, post.title);
   const cover = mediaUrl(post.cover_image);
   return (
-    <Link href={`/blog/${post.slug}`} data-topic={topic.key} {...ix("card")} className="group grid grid-cols-1 gap-6 rounded-[20px] bg-card p-4 shadow-e1 sm:p-5 lg:grid-cols-2 lg:items-center lg:gap-10">
-      {cover ? (
-        <div className="overflow-hidden rounded-xl">
-          <PostCover src={cover} hue={topic.hue} />
-        </div>
-      ) : (
-        <div className="hidden lg:block" />
-      )}
-      <div className="lg:pr-6">
-        <TopicChip topic={topic} />
-        <span className="mt-4 block text-balance text-[28px] font-semibold leading-[34px] tracking-[-0.021em] text-foreground [font-variation-settings:'opsz'_32]">{post.title}</span>
-        {post.excerpt && <span className="mt-3 line-clamp-3 block text-body text-muted-foreground">{post.excerpt}</span>}
-        <span className="mt-5 flex items-center gap-3 text-caption text-muted-foreground">
-          <span className="font-[510] text-foreground">{post.author || "Akash Hadagali"}</span>
-          {post.published_at && <time dateTime={post.published_at} className="tabular-nums">{formatDayMonth(post.published_at)}</time>}
+    <Link href={`/blog/${post.slug}`} data-topic={topic.key} className="bl-lead group">
+      {cover && <PostCover src={cover} hue={topic.hue} />}
+      <span className="block">
+        <span className="ob-big block text-[34px] leading-[37px] sm:text-[46px] sm:leading-[48px]">{post.title}</span>
+        {post.excerpt && <span className="mt-4 line-clamp-4 block text-[19px] leading-[29px] text-foreground">{post.excerpt}</span>}
+        <span className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-small text-foreground">
+          <DrawerTab paint={huePaint(topic.hue)}>{topic.label}</DrawerTab>
+          <span className="font-[560]">{post.author || "Akash Hadagali"}</span>
+          <When post={post} />
         </span>
-      </div>
+      </span>
     </Link>
+  );
+}
+
+/** One of the next posts: a tile in its topic's paint, its picture on top, its title in white (ink on the yellow). */
+function Tile({ post }: { post: Post }) {
+  const topic = blogTopic(post.tags, post.title);
+  const cover = mediaUrl(post.cover_image);
+  const mins = post.content ? readingTime(post.content) : 0;
+  return (
+    <li data-topic={topic.key}>
+      <Link href={`/blog/${post.slug}`} data-paint={huePaint(topic.hue)} className="bl-tile">
+        {cover ? (
+          <span className="bl-pic">
+            <Image src={cover} alt="" fill unoptimized sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+          </span>
+        ) : null}
+        <span className="ob-mid block px-2 pt-4 text-[22px] leading-[27px] text-balance">{post.title}</span>
+        <span className="mt-auto flex flex-wrap gap-x-3 px-2 pb-1 pt-4 text-small">
+          <b className="font-[650]">{topic.label}</b>
+          <When post={post} />
+          {mins ? <span>{mins} min read</span> : null}
+        </span>
+      </Link>
+    </li>
   );
 }

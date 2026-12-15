@@ -1,15 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PLAN_HUE, RAISED_COLUMN } from "@/components/site/planHues";
 import { MoneyText } from "@/components/site/MoneyText";
-import { Section, SectionHeading } from "@/components/ui/Section";
-import { buttonClasses } from "@/components/ui/Button";
-import { Arrow, Dot } from "@/components/ui/v3";
+import { Section } from "@/components/ui/Section";
+import { Arrow } from "@/components/ui/v3";
 import type { Pricing } from "@/lib/pricing";
 import { PLAN_ROWS, planOptions, type PlanOption, type PlanRowKey } from "@/lib/plans";
-
-/** The lifted column's cells: the licence's raised column (planHues.ts). */
-const LIFT = RAISED_COLUMN;
 
 /**
  * "Compare the three plans" (site.md P3), on /pricing at #plans, where /buy
@@ -24,24 +19,16 @@ const LIFT = RAISED_COLUMN;
 export function PlanComparison({ pricing }: { pricing: Pricing }) {
   const plans = planOptions(pricing);
   return (
-    <Section id="plans" divider labelledBy="plans-heading">
-      <SectionHeading
-        id="plans-heading"
-        title="Compare the three plans"
-        subtitle="Every plan has chat, docs, projects, calls and agents. They differ in who runs the server, how many people it covers, and whether company controls come with it."
-      />
+    <Section id="plans" labelledBy="plans-heading">
+      <h2 id="plans-heading" className="ob-big ob-h2">Same app in all three. Here is what differs.</h2>
 
-      <table className="reveal mt-10 hidden w-full border-collapse text-small md:table">
+      <table className="pb-table mt-12 hidden md:table">
         <thead>
           <tr>
-            <th className="w-36" />
+            <td />
             {plans.map((p) => (
-              <th key={p.key} scope="col" className={`px-4 pb-4 pt-5 text-left align-top ${p.key === "lifetime" ? `${LIFT} rounded-t-xl border-t-2 border-foreground/70` : ""}`}>
-                <span data-hue={PLAN_HUE[p.key]} className="flex items-center gap-2 text-body font-[590] text-foreground">
-                  <Dot hue="ink" />
-                  {p.name}
-                </span>
-                <span className="mt-1 block text-caption font-normal text-muted-foreground">{p.summary}</span>
+              <th key={p.key} scope="col" data-paint={p.key === "lifetime" ? "calendar" : undefined}>
+                <span className="ob-mid ob-h4">{p.name}</span>
               </th>
             ))}
           </tr>
@@ -49,37 +36,23 @@ export function PlanComparison({ pricing }: { pricing: Pricing }) {
         <tbody>
           {PLAN_ROWS.map((row) => (
             <tr key={row.key}>
-              <th scope="row" className="border-t border-border py-4 pr-3 text-left align-top font-normal text-muted-foreground">
+              <th scope="row">
                 {row.label}
-                {row.note && <span className="mt-0.5 block text-caption">{row.note}</span>}
+                {row.note && <span className="mt-0.5 block text-small font-normal text-muted-foreground">{row.note}</span>}
               </th>
               {plans.map((p) => (
-                <td key={p.key} className={`border-t border-border px-4 py-4 align-top text-foreground ${p.key === "lifetime" ? `${LIFT} font-[510]` : ""}`}>
-                  {cell(p, row.key, pricing)}
-                </td>
+                <td key={p.key} data-paint={p.key === "lifetime" ? "calendar" : undefined}>{cell(p, row.key, pricing)}</td>
               ))}
             </tr>
           ))}
-          <tr>
-            <td />
-            {plans.map((p) => (
-              <td key={p.key} className={`px-4 pb-6 pt-4 ${p.key === "lifetime" ? `${LIFT} rounded-b-xl` : ""}`}>
-                <PlanButton cta={p.cta} primary={p.key === "lifetime"} />
-              </td>
-            ))}
-          </tr>
         </tbody>
       </table>
 
       <div className="mt-8 grid gap-4 md:hidden">
         {plans.map((p) => (
-          <div key={p.key} className={`rounded-2xl bg-card p-5 ${p.key === "lifetime" ? "shadow-e3 ring-1 ring-line-3" : "shadow-e1"}`}>
-            <p data-hue={PLAN_HUE[p.key]} className="m-0 flex items-center gap-2 text-body font-[590] text-foreground">
-              <Dot hue="ink" />
-              {p.name}
-            </p>
-            <p className="mt-1 text-small text-muted-foreground">{p.summary}</p>
-            <dl className="mt-4 grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-2 border-t border-border pt-4 text-small">
+          <div key={p.key} data-paint={p.key === "lifetime" ? "calendar" : undefined} className={`rounded-2xl p-6 ${p.key === "lifetime" ? "ob-paint" : "bg-card shadow-e1"}`}>
+            <h3 className="ob-mid ob-h4">{p.name}</h3>
+            <dl className="mt-4 grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-2 pt-1 text-small">
               {PLAN_ROWS.map((row) => (
                 <div key={row.key} className="contents">
                   <dt className="text-muted-foreground">{row.label}</dt>
@@ -87,9 +60,6 @@ export function PlanComparison({ pricing }: { pricing: Pricing }) {
                 </div>
               ))}
             </dl>
-            <div className="mt-5">
-              <PlanButton cta={p.cta} primary={p.key === "lifetime"} />
-            </div>
           </div>
         ))}
       </div>
@@ -118,18 +88,5 @@ function cell(p: PlanOption, key: PlanRowKey, pricing: Pricing): ReactNode {
       {lead}
       <MoneyText pricing={pricing} inr={inr} per={per} licence={p.key === "lifetime"} />
     </>
-  );
-}
-
-function PlanButton({ cta, primary }: { cta: { label: string; href: string; external?: boolean }; primary: boolean }) {
-  const cls = buttonClasses(primary ? "brand" : "ghost", "lg", "w-full");
-  return cta.external ? (
-    <a href={cta.href} target="_blank" rel="noopener noreferrer" className={cls}>
-      {cta.label}
-    </a>
-  ) : (
-    <Link href={cta.href} className={cls}>
-      {cta.label}
-    </Link>
   );
 }

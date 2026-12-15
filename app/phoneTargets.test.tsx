@@ -15,13 +15,12 @@ import { OnThisPageDisclosure } from "@/components/reading/OnThisPageDisclosure"
 import { AboutView } from "@/components/site/AboutView"
 import { AudienceView } from "@/components/site/AudienceView"
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
 import { BoxHero } from "@/components/site/box/BoxHero"
 import { FactsStrip } from "@/components/site/FactsStrip"
 import { Footer } from "@/components/site/Footer"
 import { GovernedDemo } from "@/components/site/GovernedDemo"
 import { Nav } from "@/components/site/Nav"
-import { PlanComparison } from "@/components/site/PlanComparison"
 import { ProductTabs } from "@/components/site/ProductTabs"
 import { firstTourScene } from "@/components/site/showcase/tour"
 import { SubscribeForm } from "@/components/site/SubscribeForm"
@@ -44,9 +43,10 @@ import { templates } from "@/lib/templates"
  * "Tall" is a class that makes the box 44 px at the base breakpoint:
  * min-h-11, h-11, or the shared .tap-target.
  */
+// ob-plate-btn is 48 px by construction (components/site/objects/objects.css);
 // ui-field, ui-btn-md and ui-btn-lg are 44 px below md by construction
 // (lib/tailwindAppSystem.ts, held by app/appSystem.test.tsx).
-const TALL = /(^|\s)(min-h-11|min-h-12|max-md:min-h-11|h-11|w-11 h-11|tap-target|ui-field|ui-btn-md|ui-btn-lg|ui-btn-xl)(\s|$)/
+const TALL = /(^|\s)(ob-plate-btn|min-h-11|min-h-12|max-md:min-h-11|h-11|w-11 h-11|tap-target|ui-field|ui-btn-md|ui-btn-lg|ui-btn-xl)(\s|$)/
 
 /** The class attribute of each opening tag that matches. */
 function classesOf(html: string, tag: RegExp): string[] {
@@ -98,10 +98,17 @@ describe("a phone's targets", () => {
     }
   })
 
-  it("switches: the plan tabs, the Cloud sizes, the checkout's choices and the walkthrough's controls", () => {
+  it("the home page's switches and links: the product tabs, the walkthrough's controls and the tabs' demo link", () => {
     expectTall(classesOf(renderToString(<ProductTabs first={firstTourScene()} />), /<button[^>]*role="tab"[^>]*>/g), "product tabs")
+    const demo = renderToString(<GovernedDemo />)
+    expectTall(classesOf(demo, /<button type="button" class="[^"]*"[^>]*>/g), "walkthrough replay")
+    const tabs = renderToString(<ProductTabs first={firstTourScene()} />)
+    expectTall(classesOf(tabs, /<a[^>]*>(?=Open it in the live demo)/g), "Open it in the live demo")
+  })
+
+  it("switches: the Cloud sizes and the checkout's choices", () => {
     const onSale = { ...defaultPricing, cloud_yearly_configured: true, business_configured: true }
-    const sizes = renderToString(<PlanColumns pricing={onSale} detailed />)
+    const sizes = renderToString(<PlanBoxes pricing={onSale} />)
     expectTall(classesOf(sizes, /<button[^>]*role="radio"[^>]*>/g), "Cloud sizes")
     // The checkout on Cloud: the plan switch and the billing segments. The AI
     // choice cards are taller than 44 by their two lines.
@@ -109,8 +116,6 @@ describe("a phone's targets", () => {
     const radios = classesOf(buy, /<button[^>]*role="radio"[^>]*>/g).filter((c) => !c.includes("[--ix-ground"))
     expect(radios.length, "the plan switch and the billing segments").toBe(2 + cloudChoices(onSale).length)
     expectTall(radios, "the checkout's choices")
-    const demo = renderToString(<GovernedDemo />)
-    expectTall(classesOf(demo, /<button type="button" class="[^"]*"[^>]*>/g), "walkthrough replay")
   })
 
   it("the two Copy buttons, drawn 28 px tall, answer 44", () => {
@@ -123,10 +128,7 @@ describe("a phone's targets", () => {
   })
 
   it("links that stand alone", () => {
-    const tabs = renderToString(<ProductTabs first={firstTourScene()} />)
-    expectTall(classesOf(tabs, /<a[^>]*>(?=Open it in the live demo)/g), "Open it in the live demo")
-    expectTall(classesOf(renderToString(<PlanComparison pricing={defaultPricing} />), /<a[^>]*class="ui-btn[^"]*"[^>]*>/g), "plan table buttons")
-    expectTall(classesOf(renderToString(<AudienceView a={alternatives[0]!} pricing={defaultPricing} />), /<a[^>]*href="\/pricing"[^>]*>(?=See every plan)/g), "See every plan")
+    expectTall(classesOf(renderToString(<AudienceView a={alternatives[0]!} pricing={defaultPricing} />), /<a[^>]*href="\/buy"[^>]*>/g), "the audience pages' plan buttons")
     const t = renderToString(<TemplateView t={templates[0]!} />)
     const list = t.slice(t.indexOf('id="more"'))
     expectTall(classesOf(list, /<a[^>]*href="\/templates(\/[a-z-]+)?"[^>]*>/g), "the templates list")

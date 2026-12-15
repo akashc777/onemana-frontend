@@ -33,9 +33,9 @@ describe("questions and answers", () => {
         // /pricing folds its questions into accordions (site.md S13, P4),
         // each a <details> with its <summary>; the trial question opens first.
         const pricing = readFileSync(join(process.cwd(), "app/pricing/page.tsx"), "utf8")
-        expect(pricing).toContain("<QuestionAccordion items={questions} open={[0, 2]} />")
+        expect(pricing).toMatch(/<Questions title="[^"]+" items=\{questions\}/)
         const audience = readFileSync(join(process.cwd(), "components/site/AudienceView.tsx"), "utf8")
-        expect(audience).toMatch(/<Question(List|Accordion)/)
+        expect(audience).toContain("<Questions ")
         expect(audience).not.toMatch(/FaqItem/)
     })
 })

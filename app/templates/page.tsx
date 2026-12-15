@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/site/PageHeader";
-import { StackedCards } from "@/components/ui/graphics/v3marks";
+import { PageTop, PlansInDrawer } from "@/components/site/objects/parts";
 import { TemplateTile } from "@/components/site/TemplateTile";
-import { HUE_CLASS } from "@/components/ui/graphics/hues";
+import { AREAS, areaHue } from "@/lib/areas";
 import { hueFor } from "@/lib/campHue";
 import { ButtonLink } from "@/components/ui/Button";
 import { gallerySpans } from "@/components/site/gallery";
@@ -11,7 +10,6 @@ import { landingMetadata } from "@/lib/landingMetadata";
 import { taskCount, templates, weeksLong } from "@/lib/templates";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { site } from "@/lib/site";
-import { ix } from "@/lib/interactive";
 import { SECTION_END } from "@/components/ui/Section";
 
 const meta = {
@@ -36,48 +34,36 @@ export default function TemplatesPage() {
     <>
       {/* The two ways in sit under the words they answer, 32 px down as on
           every other page; outside the header they were 72 px down. */}
-      <PageHeader
-        eyebrow="Project templates"
+      <PageTop
+        small
+        object={<PlansInDrawer />}
         title="Start a project with its plan already in it"
-        subtitle={`Each template is a whole plan: the tasks in order, what done looks like for each, and dates that count from the day you start. They're built into OneCamp, free for up to ${FREE_SEATS} people on your own server.`}
-        align="left"
-        art={<StackedCards />}
+        lead={`Each template is a whole plan: the tasks in order, what done looks like for each, and dates that count from the day you start. They're built into OneCamp, free for up to ${FREE_SEATS} people on your own server.`}
       >
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href={site.demoUrlTo("templates")} external variant="brand" size="lg">
+          <ButtonLink href={site.demoUrlTo("templates")} external variant="brand" size="xl">
             Try them in the live demo
           </ButtonLink>
-          <ButtonLink href="/free" variant="ghost" size="lg">Start free, up to {FREE_SEATS} people</ButtonLink>
+          <ButtonLink href="/free" variant="ghost" size="xl">Start free, up to {FREE_SEATS} people</ButtonLink>
         </div>
-      </PageHeader>
-      <section className={SECTION_END}>
+      </PageTop>
+      <section className={`pt-14 ${SECTION_END}`}>
         <div className="container-x">
-          {/* Each template has its identity colour, as a project has in the
-              app (hueFor on its id), and the card lifts a pixel under the
-              pointer because the whole card is the link. The focus ring is
-              the site's own. */}
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-12">
+          {/* Each template in its own paint, as its project has a colour in the app. */}
+          <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-12">
             {templates.map((t, i) => (
               <li key={t.id} className={gallerySpans(templates.length)[i]}>
-                <Link
-                  href={`/templates/${t.id}`}
-                  {...ix("card", { hue: hueFor(t.id) })}
-                  className={`${HUE_CLASS[hueFor(t.id)]} reveal group flex h-full flex-col rounded-2xl bg-card p-6 shadow-e1`}
-                >
-                  {/* The project tile (DESIGN_V3): the hue's gradient under the template's own white glyph. */}
+                <Link href={`/templates/${t.id}`} data-paint={AREAS.find((x) => areaHue(x) === hueFor(t.id))} className="ob-paint tp-tile">
                   <TemplateTile id={t.id} />
-                  <h2 className="mt-4 font-sans text-body font-[590] text-foreground">
-                    {t.name}
-                  </h2>
-                  <p className="mt-1.5 flex-1 text-balance text-small text-muted-foreground">{t.description}</p>
-                  {/* A mini timeline: one bar a week, its length the share of the
-                      plan's tasks due that week; the bars fill out on hover. */}
-                  <div aria-hidden="true" className="mt-5 flex h-1.5 gap-1">
+                  <h2 className="ob-mid ob-h4 mt-5">{t.name}</h2>
+                  <p className="m-0 mt-2 flex-1 text-balance text-body">{t.description}</p>
+                  {/* A bar a week, as tall as that week's share of the plan's tasks; they stand up under the pointer. */}
+                  <span aria-hidden="true" className="tp-weeks">
                     {weekShares(t).map((w, i) => (
-                      <span key={i} className="h-full flex-1 origin-left scale-x-[0.85] rounded-[3px] bg-hue transition-transform duration-pop ease-out motion-safe:group-hover:scale-x-100" style={{ opacity: 0.3 + 0.7 * w, transitionDelay: `${i * 20}ms` }} />
+                      <i key={i} style={{ "--w": 0.22 + 0.78 * w } as React.CSSProperties} />
                     ))}
-                  </div>
-                  <p className="mt-3 text-caption tabular-nums text-muted-foreground">
+                  </span>
+                  <p className="m-0 mt-3 text-small font-[600] tabular-nums">
                     {taskCount(t)} tasks · {weeksLong(t)} {weeksLong(t) === 1 ? "week" : "weeks"}
                   </p>
                 </Link>

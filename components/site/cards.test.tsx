@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { AudienceView } from "@/components/site/AudienceView"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
 import { alternatives } from "@/lib/alternatives"
 import { defaultPricing } from "@/lib/pricing"
 
@@ -19,48 +19,43 @@ const read = (rel: string) => readFileSync(resolve(__dirname, "../..", rel), "ut
 const opening = (html: string, re: RegExp) => html.match(re) ?? []
 
 describe("cards that are not links", () => {
-  it("the plan cards hold still; the button in each is what answers", () => {
-    const html = renderToString(<PlanColumns pricing={defaultPricing} />)
-    const cards = opening(html, /<div[^>]*data-plan="[a-z]+"[^>]*>/g)
-    expect(cards).toHaveLength(3)
-    for (const c of cards) {
-      expect(c.split(/[\s"]+/).filter((t) => /^(lift|lift-2|lift-move|hover:ring.*)$/.test(t))).toEqual([])
-      expect(c).not.toContain("data-interactive")
-    }
-    // The licence is still raised as the plan to buy, at e3 with its ring.
-    expect(cards.find((c) => c.includes('data-plan="lifetime"'))).toMatch(/shadow-e3 ring-1 ring-line-3/)
+  it("the plan boxes hold still; the button in each is what answers", () => {
+    const html = renderToString(<PlanBoxes pricing={defaultPricing} />)
+    const classes = [...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1]!.split(/\s+/))
+    expect(classes.filter((c) => /^(lift|lift-2|lift-move|hover-lift|hover:ring.*)$/.test(c))).toEqual([])
+    expect(html).not.toContain('data-interactive="card"')
+    expect(opening(html, /<a[^>]*class="ob-plate-btn[^"]*"[^>]*>/g)).toHaveLength(3)
   })
 
-  it("the audience pages' price cards hold still, with md buttons, and a point's tile no longer turns", () => {
+  it("the audience pages' price boxes hold still, with the plate's 48 px buttons, and a point's tile does not turn", () => {
     const html = renderToString(<AudienceView a={alternatives[0]!} pricing={{ ...defaultPricing, cloud_configured: true }} />)
     const classes = [...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1]!.split(/\s+/))
     expect(classes.filter((c) => /^(lift|lift-2|lift-move|hover-lift)$/.test(c))).toEqual([])
     expect(html).not.toMatch(/group-hover:-rotate-6/)
     const buy = opening(html, /<a[^>]*href="\/buy(\?plan=cloud)?"[^>]*>/g)
     expect(buy).toHaveLength(2)
-    for (const b of buy) {
-      expect(b).toContain("ui-btn-md")
-      expect(b).not.toContain("ui-btn-sm")
-    }
+    for (const b of buy) expect(b).toContain("ob-plate-btn")
   })
 })
 
 describe("cards that open something", () => {
+  const css = read("components/site/objects/objects.css")
+  const still = (selector: string) => new RegExp(`prefers-reduced-motion: reduce\\) \\{[^\\n]*${selector.replace(/[.*]/g, "\\$&")}`)
+
   // B1: the featured post lifted and zoomed its cover at once.
-  it("the featured post lifts, and its cover holds still", () => {
+  it("the newest post and the tiles are links, and hold still where motion is not welcome", () => {
     const src = read("app/blog/page.tsx")
-    expect(src).toMatch(/data-topic=\{topic\.key\} \{\.\.\.ix\("card"\)\}/)
+    expect(src).toMatch(/<Link href=\{`\/blog\/\$\{post\.slug\}`\}[^>]*className="bl-lead group"/)
     expect(src).not.toMatch(/scale-\[1\.02\]/)
-    // A card's lift is drawn outside it; overflow-hidden on the card cut it off.
-    expect(src).not.toMatch(/\{\.\.\.ix\("card"\)\} className="[^"]*overflow-hidden/)
+    expect(css).toMatch(still(".bl-tile"))
   })
 
   // T1: the template bars filled over about 530 ms, and under reduced motion too.
-  it("the template cards' week bars fill in a pop with a 20 ms step, only where motion is welcome", () => {
+  it("the template tiles are links whose week bars fill under the pointer, only where motion is welcome", () => {
     const src = read("app/templates/page.tsx")
-    expect(src).toContain("motion-safe:group-hover:scale-x-100")
-    expect(src).toContain("duration-pop")
-    expect(src).toContain("transitionDelay: `${i * 20}ms`")
-    expect(src).toContain('{...ix("card", { hue: hueFor(t.id) })}')
+    expect(src).toContain("<Link href={`/templates/${t.id}`}")
+    expect(src).toContain('className="ob-paint tp-tile"')
+    expect(css).toContain(".tp-tile:hover .tp-weeks i")
+    expect(css).toMatch(still(".tp-weeks i"))
   })
 })

@@ -19,9 +19,8 @@
  * rather than trusted. Understating them would be the easy way to make this look
  * better and the fastest way to lose someone who knows what they pay.
  *
- * It sits on the page, not in a card: the two totals are the cards, side by
- * side as a pair, and a frame round them made a card holding cards, two
- * borders deep, where the rest of the site separates with space.
+ * The two totals are two bars on one scale, the dearer one full length, so the
+ * number moves what the reader is looking at.
  */
 
 import React, { useMemo, useState } from "react"
@@ -34,7 +33,7 @@ import { FREE_SEATS, PEOPLE } from "@/lib/freePlan"
 import { useVisitorRegion } from "@/hooks/useVisitorRegion"
 import { useDayPricing } from "@/hooks/useDayPricing"
 import { MoneyText } from "@/components/site/MoneyText"
-import { SavingChip } from "@/components/site/SavingChip"
+import type { Paint } from "@/components/site/objects/parts"
 import { Icon } from "@/components/ui/icons"
 import { ix } from "@/lib/interactive"
 
@@ -68,6 +67,21 @@ const inrAt = (usd: number, rate: number) => fmtINR(Math.round((usd * rate) / 10
 const fmtSeat = (n: number) =>
     n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })
 
+/** One side of the sum: its total, a painted bar as long as its share of the dearer one, and what is in it. */
+function Bar({ paint, name, money, says, part, children }: { paint: Paint; name: string; money: string; says: string; part: number; children: React.ReactNode }) {
+    return (
+        <div data-paint={paint} className="calc-row">
+            <p className="calc-say">
+                <span className="ob-mid">{name}</span>
+                <span key={money} className="calc-sum fx-fade">{money}</span>
+                <span>{says}</span>
+            </p>
+            <div aria-hidden="true" className="calc-track"><i style={{ "--part": Math.max(0.012, Math.min(1, part)) } as React.CSSProperties} /></div>
+            <ul>{children}</ul>
+        </div>
+    )
+}
+
 export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }> = ({ lifetimeUsd, pricing }) => {
     // 40, not 20: above the free plan's 25, so the comparison beside the $259
     // licence is about the licence. At 20 it priced the free plan and claimed
@@ -98,10 +112,12 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
         [people, lifetimeUsd, withAi],
     )
 
+    const most = Math.max(saasYear, oneCampYear, 1)
+
     return (
         <div>
             <div className="flex flex-wrap items-center gap-3">
-                <label htmlFor="team-size" className="text-small text-foreground">
+                <label htmlFor="team-size" className="ob-mid text-[26px]">
                     Our team is
                 </label>
                 {/* A stepper: the number between a step down and a step up,
@@ -131,7 +147,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                             setTyped(n !== null && (numberIn(text) ?? 0) > n ? String(n) : text)
                         }}
                         onBlur={() => setTyped(null)}
-                        className="ui-field w-20 text-center tabular-nums"
+                        className="ui-field !h-14 w-24 text-center !text-[26px] font-[700] tabular-nums"
                     />
                     <button
                         type="button"
@@ -145,7 +161,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                         <Icon name="plus" />
                     </button>
                 </span>
-                <span className="text-small text-foreground">people.</span>
+                <span className="ob-mid text-[26px]">people.</span>
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-small text-foreground sm:min-h-0">
                     <input
                         type="checkbox"
@@ -166,52 +182,35 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                 value={Math.min(200, people)}
                 onChange={(e) => setPeople(Number(e.target.value))}
                 aria-label="Team size"
-                className="ui-range mt-4 w-full max-w-xl"
+                className="ui-range mt-6 w-full"
                 style={{ "--fill": `${((Math.min(200, people) - 1) / 199) * 100}%` } as React.CSSProperties}
             />
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl bg-card p-6 shadow-e1">
-                    <div className="text-small font-[510] text-muted-foreground">Slack + Notion</div>
-                    <div key={`s${saasYear}`} className="fx-fade mt-1 font-display text-price tabular-nums">{fmt(saasYear)}</div>
-                    <div className="text-caption text-muted-foreground">per year, and it grows with the team</div>
-                    <ul className="mt-3 space-y-0.5 text-caption text-muted-foreground">
-                        {lines.map((t) => (
-                            <li key={t.name}>
-                                {t.name}, {fmtSeat(t.usd)}/user/mo
-                            </li>
-                        ))}
-                        <li>
-                            List prices, billed annually, checked {PRICES_CHECKED}
-                            {region?.inIndia || (region && region.currency !== "USD") ? ", at today's rate" : ""}
+            <div className="calc">
+                <Bar paint="calls" name="Slack + Notion" money={fmt(saasYear)} says="a year, and it grows with the team" part={saasYear / most}>
+                    {lines.map((t) => (
+                        <li key={t.name}>
+                            {t.name}, {fmtSeat(t.usd)}/user/mo
                         </li>
-                    </ul>
-                </div>
-
-                <div className="rounded-2xl bg-card p-6 shadow-e3 ring-1 ring-line-3">
-                    <div className="text-small font-[510] text-foreground">OneCamp, self-hosted</div>
-                    <div key={`o${oneCampYear}`} className="fx-fade mt-1 font-display text-price tabular-nums">{fmt(oneCampYear)}</div>
-                    <div className="text-caption text-muted-foreground">first year, and it does not grow with the team</div>
-                    <ul className="mt-3 space-y-0.5 text-caption text-muted-foreground">
-                        <li>{free ? `Free plan, up to ${FREE_SEATS} people` : <>{licence} licence, paid once, for {PEOPLE.licence.toLowerCase()}</>}</li>
-                        <li>About {fmt(SERVER_USD_PER_MONTH)} a month for the server that runs it</li>
-                        {withAi && <li>AI included: local models, or your own API key billed at cost</li>}
-                        <li>Every year after this one is just the server</li>
-                    </ul>
-                </div>
+                    ))}
+                    <li>
+                        List prices, billed annually, checked {PRICES_CHECKED}
+                        {region?.inIndia || (region && region.currency !== "USD") ? ", at today's rate" : ""}
+                    </li>
+                </Bar>
+                <Bar paint="orange" name="OneCamp, self-hosted" money={fmt(oneCampYear)} says="the first year, and it does not grow with the team" part={oneCampYear / most}>
+                    <li>{free ? `Free plan, up to ${FREE_SEATS} people` : <>{licence} licence, paid once, for {PEOPLE.licence.toLowerCase()}</>}</li>
+                    <li>About {fmt(SERVER_USD_PER_MONTH)} a month for the server that runs it</li>
+                    {withAi && <li>AI included: local models, or your own API key billed at cost</li>}
+                    <li>Every year after this one is just the server</li>
+                </Bar>
             </div>
 
-            {/* The chip says the multiple once, and the sentence is one text
-                run beside it: it was flex items with a 12px gap, so "49× less"
-                floated with a space before its comma, and said twice in one
-                line (design/site-polish/AUDIT.md, L6). */}
-            <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-small text-foreground">
-                <SavingChip multiple={multiple} />
-                <span>
-                    {multiple >= 2
-                        ? `for ${Math.max(1, Math.min(1000, people))} people; the gap widens with every person you add.`
-                        : "At this size the difference is small, and honestly the subscriptions may be less hassle. The maths turns around quickly as you add people."}
-                </span>
+            {/* The difference, once and large. */}
+            <p className={multiple >= 2 ? "ob-big ob-h2 mt-12" : "mt-10 max-w-[640px] text-[19px] leading-7 text-foreground"} aria-live="polite">
+                {multiple >= 2
+                    ? `${Math.round(multiple)}× less in the first year, for ${Math.max(1, Math.min(1000, people))} ${people === 1 ? "person" : "people"}.`
+                    : "At this size the difference is small, and honestly the subscriptions may be less hassle. The maths turns around quickly as you add people."}
             </p>
 
             {/* The objection the buyer already has, and it must be named: published
@@ -219,7 +218,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                 cost helps close, because the buyer knows and is checking whether you
                 do. Named in ONE line here and answered in full in Switching above,
                 rather than the same paragraph in both places. */}
-            <p className="mt-3 text-caption text-muted-foreground">
+            <p className="mt-4 max-w-[720px] text-body text-foreground">
                 Not counted: someone has to run the server.
                 {(() => {
                     const cloud = pricing && cloudYearFor(Math.max(1, Math.min(1000, people)), pricing)

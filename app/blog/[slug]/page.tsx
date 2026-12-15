@@ -14,7 +14,8 @@ import { absoluteUrl, pageMetadata, shareCardUrl } from "@/lib/pageMetadata";
 import { POST_CARD_VERSION } from "@/lib/og-post-card";
 import { Prose } from "@/components/reading/Prose";
 import { PostCover } from "@/components/blog/PostCover";
-import { TopicChip, TopicLabel } from "@/components/blog/Topic";
+import { TopicLabel } from "@/components/blog/Topic";
+import { DrawerTab, huePaint } from "@/components/site/objects/parts";
 import { IdentityMark } from "@/components/ui/graphics/IdentityMark";
 import { Icon } from "@/components/ui/icons";
 import { ix } from "@/lib/interactive";
@@ -88,12 +89,19 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
           All posts
         </Link>
 
-        <header className="mt-8">
-          <TopicChip topic={topic} />
-          <h1 className="mt-4 text-balance text-title-read text-foreground">
+        {/* The picture first, then the title in the headings' type, on plain paper. */}
+        {cover && (
+          <div className="mt-6">
+            <PostCover src={cover} hue={topic.hue} />
+          </div>
+        )}
+
+        <header className={cover ? "mt-10" : "mt-8"}>
+          <h1 className="ob-big ob-h1-calm">
             {post.title}
           </h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-small text-muted-foreground">
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-small text-muted-foreground">
+            <DrawerTab paint={huePaint(topic.hue)}>{topic.label}</DrawerTab>
             {author && (
               <span className="inline-flex items-center gap-2 font-medium text-foreground">
                 <IdentityMark id={author} label={author} variant="avatar" size={24} />
@@ -104,12 +112,6 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
             <span>{mins} min read</span>
           </div>
         </header>
-
-        {cover && (
-          <div className="mt-8">
-            <PostCover src={cover} hue={topic.hue} />
-          </div>
-        )}
 
         <Prose html={html} kind="post" className="mt-10" />
 

@@ -194,8 +194,12 @@ describe("the per-seat stack the site prices OneCamp against", () => {
         for (const source of SEAT_COST_SOURCES) expect(cancelled, source.name).toContain(source.name)
     })
 
-    it("names no tool OneCamp doesn't match yet, in the calculator or the home page's stack", () => {
+    it("names no tool OneCamp doesn't match yet in the calculator", () => {
         const calc = text(renderToString(<CostCalculator lifetimeUsd={defaultPricing.lifetime_usd} pricing={defaultPricing} />))
+        for (const tool of NOT_YET) expect(calc, `the calculator names ${tool}`).not.toContain(tool)
+    })
+
+    it("names no tool OneCamp doesn't match yet in the home page's stack", () => {
         const home = renderToString(<HomeComparison pricing={defaultPricing} />)
         const head = text(home.slice(home.indexOf("<thead"), home.indexOf("</thead>")))
         const caption = text(home.slice(home.indexOf("<caption"), home.indexOf("</caption>")))
@@ -203,7 +207,7 @@ describe("the per-seat stack the site prices OneCamp against", () => {
         expect(basis).toMatch(/^The stack is Slack Pro/)
         const heading = readFileSync(resolve(__dirname, "..", "app", "page.tsx"), "utf8").match(/>(Against [^<]*)</)?.[1] ?? ""
         expect(heading).toMatch(/Slack/)
-        for (const [where, words] of [["the calculator", calc], ["the table's columns", head], ["the table's caption", caption], ["the stack's basis", basis], ["the home page's heading", heading]] as const) {
+        for (const [where, words] of [["the table's columns", head], ["the table's caption", caption], ["the stack's basis", basis], ["the home page's heading", heading]] as const) {
             for (const tool of NOT_YET) expect(words, `${where} names ${tool}`).not.toContain(tool)
         }
     })

@@ -148,7 +148,7 @@ describe("the interaction layer's guard", () => {
     const lifts = ELEMENTS.filter((e) => tokens(e.className).some((c) => /^(lift|lift-2|lift-move|hover-lift)$/.test(c))).map(where)
     expect(lifts).toEqual([])
     const cards = ELEMENTS.filter((e) => e.attrs.get("data-interactive") === "card" || e.spreads.some((x) => /^ix\("card"/.test(x)))
-    expect(cards.length).toBeGreaterThan(5)
+    expect(cards.length).toBeGreaterThan(2)
     expect(cards.filter((e) => !/^(a|Link|button)$/.test(e.tag) && !e.attrs.has("role")).map(where)).toEqual([])
   })
 

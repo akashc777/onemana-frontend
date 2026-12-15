@@ -82,28 +82,17 @@ describe("product hues", () => {
         ])
     })
 
-    it("colours /compare's rivals, in the table's order, as a series", () => {
-        const list = compare.slice(compare.indexOf("What the others do better"))
-        const hues = [...list.slice(0, list.indexOf("</dl>")).matchAll(/data-hue="([a-z]+)"/g)].map((m) => m[1]!)
-        expect(hues).toEqual(rivals.map((r) => productHue(r.name)))
-        readsAsSeries(hues)
+    it("paints /compare's rival drawers, in the table's order, as a series", () => {
+        const list = compare.slice(compare.indexOf('role="tablist"'))
+        const paints = [...list.slice(0, list.indexOf("</div>")).matchAll(/data-paint="([a-z]+)"/g)].map((m) => m[1]!)
+        expect(paints).toHaveLength(rivals.length)
+        readsAsSeries(paints)
     })
 
     it("colours the /alternatives rivals, in the site's order, as a series", () => {
         const hues = alternatives.flatMap((a) => (a.rival ? [productHue(a.rival.name)] : []))
         expect(hues.length).toBeGreaterThanOrEqual(6)
         readsAsSeries(hues)
-    })
-
-    it("gives a product the same hue on every page", () => {
-        const home = marks(renderToString(<HomeComparison pricing={defaultPricing} />))
-        const there = marks(compare)
-        const shared = [...home.keys()].filter((name) => there.has(name))
-        expect(shared).toEqual(expect.arrayContaining(["Mattermost", "Huly"]))
-        for (const name of shared) {
-            expect(home.get(name)).toBe(productHue(name))
-            expect(there.get(name)).toBe(productHue(name))
-        }
     })
 
     // The charts' order changed in integration (sky, berry, sun, lake, dusk,

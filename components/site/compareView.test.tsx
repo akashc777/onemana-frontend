@@ -17,30 +17,22 @@ import { defaultPricing } from "@/lib/pricing"
 const html = renderToString(<CompareView pricing={defaultPricing} />)
 
 describe("the comparison tables", () => {
-  it("never scroll sideways: no table sits in a scrolling box, and each has a card per row below its width", () => {
-    expect(html).not.toMatch(/overflow-x-auto/)
-    expect(html).not.toMatch(/\bfade-x\b/)
-    const tables = html.match(/<table class="hidden (md|lg):table/g) ?? []
-    expect(tables).toHaveLength(3)
-    const lists = html.match(/<ul aria-label="[^"]+" class="(md|lg):hidden/g) ?? []
-    expect(lists).toHaveLength(3)
+  it("never scroll sideways: no table and no scrolling box, each rival a drawer that opens on its own panel", () => {
+    expect(html).not.toMatch(/overflow-x-auto|\bfade-x\b|<table/)
+    expect(html.match(/role="tab"/g)).toHaveLength(rivals.length)
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(rivals.length)
   })
 
-  it("on a phone, the billing table is a card per product, OneCamp's first and raised", () => {
-    const at = html.indexOf('class="lg:hidden')
-    const cards = (html.slice(at).match(/<li class="rounded-xl bg-card p-4 [^"]*"/g) ?? []).slice(0, rivals.length + 1)
-    expect(cards).toHaveLength(rivals.length + 1)
-    expect(cards[0]).toContain("ring-line-3")
-    for (const c of cards.slice(1)) expect(c).toContain("shadow-e1")
+  it("asks OneCamp the same three questions as every rival, after them", () => {
+    const ours = html.slice(html.indexOf('class="rv-open rv-ours"'))
+    expect(html.lastIndexOf('role="tabpanel"')).toBeLessThan(html.indexOf('class="rv-open rv-ours"'))
+    expect(ours.slice(0, ours.indexOf("</dl>")).match(/<dt>/g)).toHaveLength(3)
   })
 
-  it("the agents and the record-keeping tables have a card per row too", () => {
-    for (const [caption, n] of [["How the agents you already pay for connect to OneCamp", agentsYouBring.length], ["Record-keeping obligations and what OneCamp produces against each", recordKeeping.length]] as const) {
-      const at = html.indexOf(`<ul aria-label="${caption}"`)
-      expect(at, caption).toBeGreaterThan(-1)
-      const list = html.slice(at, html.indexOf("</ul>", at))
-      expect(list.match(/<li /g)).toHaveLength(n)
-    }
+  it("lists every agent you bring and every record-keeping line", () => {
+    expect(html.match(/<li class="port"/g)).toHaveLength(agentsYouBring.length)
+    const strip = html.slice(html.indexOf('class="strip'))
+    expect(strip.slice(0, strip.indexOf("</dl>")).match(/<dt /g)).toHaveLength(recordKeeping.length)
   })
 
   // G23: the citations were drawn four ways on this page alone.

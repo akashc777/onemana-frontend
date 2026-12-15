@@ -56,7 +56,7 @@ describe.each(["error", "global-error"] as const)("app/%s.tsx", (file) => {
     expect(html).not.toContain("secret.js")
     expect(html).not.toContain("Application error")
     // The site's own surfaces and type, not a browser default page.
-    expect(html).toContain("text-page")
+    expect(html).toContain("ob-big")
     expect(html).toContain("ui-btn-primary")
   })
 

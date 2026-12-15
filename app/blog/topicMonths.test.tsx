@@ -17,9 +17,11 @@ const post = (id: string, published: string, tags: string[]): BlogPost => ({
   tags, status: "published", seo_title: "", seo_desc: "", published_at: published, created_at: published, updated_at: published,
 })
 
-// Newest first, as the API returns them. The first is the featured post.
+// Newest first, as the API returns them. The first is the lead post and the
+// next six are tiles; the months are the older notes under them.
 const POSTS = [
-  post("featured", "2026-11-20T10:00:00Z", ["chat"]),
+  post("featured", "2026-12-20T10:00:00Z", ["chat"]),
+  ...[1, 2, 3, 4, 5, 6].map((d) => post(`tile-${d}`, `2026-12-1${d}T10:00:00Z`, ["chat"])),
   post("nov-chat", "2026-11-10T10:00:00Z", ["chat"]),
   post("nov-security", "2026-11-05T10:00:00Z", ["security"]),
   post("oct-chat", "2026-10-20T10:00:00Z", ["chat"]),
@@ -48,7 +50,7 @@ async function months(topic: string): Promise<string[]> {
   if (topic) list.setAttribute("data-topic-filter", topic)
   return Array.from(list.querySelectorAll("section"))
     .filter(shown)
-    .map((s) => s.querySelector("h2")?.textContent ?? "")
+    .map((s) => s.querySelector("h3")?.textContent ?? "")
 }
 
 describe("the blog's topic filter", () => {
