@@ -280,7 +280,8 @@ export function appComponents(): Record<string, Record<string, unknown>> {
       borderRadius: px(APP.radius[b.radius]),
       fontWeight: String(b.weight),
       transitionProperty: "color, background-color, box-shadow, opacity, scale",
-      transitionDuration: "var(--ix-colour), var(--ix-colour), var(--ix-colour), var(--ix-colour), var(--ix-settle)",
+      // The shadow's lift is slower than a colour, so a hover rises softly.
+      transitionDuration: "var(--ix-colour), var(--ix-colour), var(--ix-lift), var(--ix-colour), var(--ix-settle)",
       transitionTimingFunction: "var(--ix-ease)",
       WebkitTapHighlightColor: "transparent",
       [HOVER]: { [`&:hover${ENABLED}`]: { "--ix-a": "var(--ix-hover-a)" } },
@@ -428,7 +429,6 @@ export function appComponents(): Record<string, Record<string, unknown>> {
       minHeight: px(s.phoneHeight),
       padding: `${px(padY)} ${px(s.paddingX)}`,
       ...sizeOf(s.text),
-      ...(name === "xl" ? { borderRadius: px(b.xlRadius) } : {}),
       [MD]: { minHeight: px(s.height) },
     }
   }

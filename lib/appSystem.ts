@@ -417,8 +417,8 @@ export const APP = {
       xl: { height: 46, paddingX: 20, text: "body", phoneHeight: 46 },
     },
     weight: 510,
-    radius: "md",
-    xlRadius: 10,
+    /** Every button is a pill (the omamo.app-style pass). */
+    radius: "pill",
     disabledOpacity: INTERACTION.disabledOpacity,
     /** Primary hover: the accent mixed 92% with black. */
     hoverMix: 92,

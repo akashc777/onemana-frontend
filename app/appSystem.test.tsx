@@ -116,17 +116,18 @@ describe("the components are the app's shapes", () => {
     })
   }
 
-  it("the spec's sizes: sm 28, md 32, lg 40, xl 46 at r10", () => {
+  it("the spec's sizes: sm 28, md 32, lg 40, xl 46, every one a pill", () => {
     expect(Object.values(APP.button.sizes).map((s) => s.height)).toEqual([28, 32, 40, 46])
-    expect(rem((comps[".ui-btn-xl"] as Record<string, unknown>).borderRadius)).toBe(10)
+    for (const size of Object.keys(APP.button.sizes)) expect(comps[`.ui-btn-${size}`], size).not.toHaveProperty("borderRadius")
   })
 
   // The press was a half-pixel drop, the site's only answer to a press and
   // hardly one (storefront audit G20); it is the spec's scale now, stronger
   // under a finger, with the press tint, and it comes back over the settle step.
-  it("ui-btn: radius 10, weight 510, a .96 press (.96 under a finger), disabled fade that stays hoverable, the 2px ring 2px off", () => {
+  it("ui-btn: a pill, weight 510, a .96 press (.96 under a finger), disabled fade that stays hoverable, the 2px ring 2px off", () => {
     const c = comps[".ui-btn"] as Record<string, unknown>
-    expect(rem(c.borderRadius)).toBe(10)
+    expect(APP.button.radius).toBe("pill")
+    expect(rem(c.borderRadius)).toBe(APP.radius.pill)
     expect(c.fontWeight).toBe("510")
     expect(c["&:active:not(:disabled, [aria-disabled='true'])"]).toEqual({ "--ix-a": "var(--ix-press-a)", scale: "var(--ix-press-scale)", transitionDuration: "var(--ix-press)" })
     expect((c[COARSE] as Record<string, unknown>)["&:active:not(:disabled, [aria-disabled='true'])"]).toEqual({ scale: "var(--ix-press-scale-touch)" })
@@ -136,8 +137,8 @@ describe("the components are the app's shapes", () => {
     expect(disabled.cursor).toBe("not-allowed")
     // A reason in a tip needs the pointer: never pointer-events: none (spec §3).
     expect(disabled.pointerEvents).toBeUndefined()
-    // A colour change takes the layer's 120 ms; the scale settles over 200.
-    expect(c.transitionDuration).toBe("var(--ix-colour), var(--ix-colour), var(--ix-colour), var(--ix-colour), var(--ix-settle)")
+    // A colour change takes the layer's 150 ms, the shadow's lift 280; the scale settles over 200.
+    expect(c.transitionDuration).toBe("var(--ix-colour), var(--ix-colour), var(--ix-lift), var(--ix-colour), var(--ix-settle)")
     expect(c.transitionTimingFunction).toBe("var(--ix-ease)")
     expect(c["&:focus-visible"]).toEqual({ outline: "2px solid rgb(var(--ring))", outlineOffset: "2px" })
   })
