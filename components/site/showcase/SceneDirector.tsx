@@ -50,11 +50,6 @@ export type Script = {
   delay?: number
   /** On a scene a reader just chose (a product tab): its [data-sc-enter] parts arrive this far apart. */
   stagger?: number
-  /**
-   * Parts of the scene drawn outside its window (an annotation hanging off
-   * its edge) sit in a [data-sc-scope] box with this name, and play with it.
-   */
-  scope?: string
 }
 
 const IDLE_TIMEOUT = 1500
@@ -93,42 +88,19 @@ export function SceneDirector({ script, children }: { script: Script; children: 
   useEffect(() => {
     const el = root.current
     if (!el) return
-    const roots: ParentNode[] = [el, ...(script.scope ? Array.from(document.querySelectorAll(`[data-sc-scope="${script.scope}"]`)) : [])]
-    const all = (sel: string) => roots.flatMap((r) => Array.from(r.querySelectorAll<HTMLElement>(sel)))
+    const all = (sel: string) => Array.from(el.querySelectorAll<HTMLElement>(sel))
     const items = (keys: string[] = []) => keys.flatMap((k) => all(`[data-sc-item="${k}"]`))
     let stopped = false
     const cleanups: (() => void)[] = []
 
-    // The parts of the scene the browser draws once the page is idle
-    // (Later.tsx) are hidden markers until they are drawn: a play waits for
-    // them, so everything it moves is in place.
-    const ready = () =>
-      new Promise<void>((done) => {
-        const waiting = () => roots.some((r) => r.querySelector("[data-sc-later]"))
-        if (!waiting()) return done()
-        const mo = new MutationObserver(() => {
-          if (waiting()) return
-          mo.disconnect()
-          done()
-        })
-        roots.forEach((r) => mo.observe(r as Node, { childList: true, subtree: true }))
-        cleanups.push(() => mo.disconnect())
-      })
-
-    // The conversations (a scene may draw one twice: a channel before and
-    // after a panel narrows it; each rises by its own arrivals), and every
-    // part's state as drawn, for going back to the start between plays: read
-    // once the scene is whole.
-    let tracks: { track: HTMLElement; list: HTMLElement | null; shift: number }[] = []
-    let drawn = new Map<HTMLElement, string | undefined>()
-    const whole = () => {
-      tracks = Array.from(el.querySelectorAll<HTMLElement>("[data-sc-track]")).map((track) => ({
-        track,
-        list: track.closest<HTMLElement>("[data-sc-list]"),
-        shift: 0,
-      }))
-      drawn = new Map(all("[data-sc-item]").map((i) => [i, i.dataset.scState] as const))
-    }
+    // The conversations, and every part's state as drawn, for going back to
+    // the start between plays.
+    const tracks = Array.from(el.querySelectorAll<HTMLElement>("[data-sc-track]")).map((track) => ({
+      track,
+      list: track.closest<HTMLElement>("[data-sc-list]"),
+      shift: 0,
+    }))
+    const drawn = new Map(all("[data-sc-item]").map((i) => [i, i.dataset.scState] as const))
     // A conversation's top edge fades only where a row is left cut through
     // at the top, as a scrolled chat shows it; with every row whole there is
     // no fade. It is read again whenever the track moves (at once: it snaps).
@@ -223,13 +195,10 @@ export function SceneDirector({ script, children }: { script: Script; children: 
     }
 
     if (reducedMotion()) {
-      // The end at once, once the scene is whole: the conversations risen,
+      // The end at once: the conversations risen,
       // every part in its last state; the texts are whole as drawn, and their
       // carets go to their ends once the engine is here.
       void (async () => {
-        await ready()
-        if (stopped) return
-        whole()
         script.steps.forEach((s) => s.rise && apply({ at: s.at, rise: s.rise }))
         endStates(script.steps).forEach((state, k) => items([k]).forEach((i) => (i.dataset.scState = state)))
         await load()
@@ -337,9 +306,6 @@ export function SceneDirector({ script, children }: { script: Script; children: 
       io.observe(el)
       document.addEventListener("visibilitychange", onVisibility)
       void (async () => {
-        await ready()
-        if (stopped) return
-        whole()
         await load()
         if (stopped) return
         const plays = Math.max(1, Math.min(script.plays ?? 1, 5))

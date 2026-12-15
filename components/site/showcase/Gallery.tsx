@@ -9,7 +9,6 @@ import { DRILL, ENGINEERING, SAM } from "./data"
 import { AgentRecordView } from "./AgentRecord"
 import { Scene } from "./Scene"
 import type { SceneSpec } from "./scenes/types"
-import { heroDesktop, heroPhone } from "./scenes/hero"
 import { chatDesktop, chatPhone } from "./scenes/chat"
 import { agentsDesktop, agentsPhone } from "./scenes/agents"
 import { Plates as BoardPlates } from "./Gallery.board"
@@ -79,8 +78,6 @@ function ScenePlate({ name, spec }: { name: string; spec: SceneSpec }) {
 export function ShowcaseGallery() {
   return (
     <div className="space-y-10">
-      <ScenePlate name="hero-scene" spec={heroDesktop} />
-      <ScenePlate name="hero-phone" spec={heroPhone} />
       <ScenePlate name="chat-tour" spec={chatDesktop} />
       <ScenePlate name="chat-phone" spec={chatPhone} />
       <ScenePlate name="agents-tour" spec={agentsDesktop} />

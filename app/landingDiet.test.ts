@@ -105,8 +105,10 @@ describe("landing diet", () => {
     // screenshot from the live demo replaced both; since 11 Oct 2026 (the
     // owner's direction) the product is drawn by its own components with the
     // demo's data (components/site/showcase), held to the app's tokens by
-    // showcase.test.tsx: still the real product, never an illustration.
-    expect(page).toContain("<HeroScene");
+    // showcase.test.tsx: still the real product, never an illustration. Since
+    // the box (15 Dec 2026) those pages stand in the server the hero draws.
+    expect(page).toContain("<BoxHero");
+    expect(readFileSync(join(root, "components/site/box/pages.tsx"), "utf8")).toMatch(/from "\.\.\/showcase\/scenes\/chat"/);
     for (const banned of ["HeroLoop", "HeroMedia", "KineticHeadline", "StickyBuyCta", "Reveal", "SectionAmbient", "HeroAmbient"]) {
       expect(page, `${banned} is decoration the 10 Oct redesign removed`).not.toContain(banned);
     }

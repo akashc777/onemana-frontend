@@ -4,13 +4,12 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { APP, ELEVATION } from "@/lib/appSystem"
-import { HeroScene } from "@/components/site/showcase/HeroScene"
+import { BoxHero } from "@/components/site/box/BoxHero"
 import { Scene } from "@/components/site/showcase/Scene"
 import { AUDIENCE_SCENES } from "@/components/site/showcase/audience"
 import { firstTourScene } from "@/components/site/showcase/tour"
 import { LATER_SCENES } from "@/components/site/showcase/tourLater"
 import { TourScene } from "@/components/site/showcase/TourScene"
-import { heroDesktop, heroPhone } from "@/components/site/showcase/scenes/hero"
 import { agentsDesktop, agentsPhone } from "@/components/site/showcase/scenes/agents"
 import { chatDesktop, chatPhone } from "@/components/site/showcase/scenes/chat"
 import { docDesktop, docPhone } from "@/components/site/showcase/scenes/doc"
@@ -18,7 +17,6 @@ import { boardDesktop, boardPhone } from "@/components/site/showcase/scenes/boar
 import { calendarDesktop, calendarPhone } from "@/components/site/showcase/scenes/calendar"
 import { paletteDesktop, palettePhone } from "@/components/site/showcase/scenes/palette"
 import type { SceneSpec } from "@/components/site/showcase/scenes/types"
-import { HeroAgentTyping, HeroPhoneRow, HeroPhoneThread, HeroPointer, HeroRow, HeroSplit } from "@/components/site/showcase/scenes/heroLater"
 
 /**
  * THE SHOWCASE'S GUARDS (owner direction of 11 Oct 2026: the site shows the
@@ -28,7 +26,6 @@ import { HeroAgentTyping, HeroPhoneRow, HeroPhoneThread, HeroPointer, HeroRow, H
  *   - a scene uses only the design's tokens: colours through the one table's
  *     custom properties, type in the app's roles;
  *   - motion is transform and opacity, and stands still for reduced motion;
- *   - the hero has at most one annotation;
  *   - every scene is one picture to a screen reader, with nothing in it to
  *     focus, complete before it plays, and its script names only what it
  *     draws.
@@ -55,8 +52,6 @@ function topLevel(list: string): string[] {
 const uncomment = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
 
 const SPECS: [string, SceneSpec][] = [
-  ["hero", heroDesktop],
-  ["hero phone", heroPhone],
   ["agents", agentsDesktop],
   ["agents phone", agentsPhone],
   ["chat", chatDesktop],
@@ -81,7 +76,7 @@ const draw = (s: SceneSpec) =>
 
 describe("the home page shows the product drawn, not photographed", () => {
   it("renders no product image in the hero or the product tabs", async () => {
-    expect(renderToString(<HeroScene />)).not.toMatch(/<img\b/)
+    expect(renderToString(<BoxHero facts={null} />)).not.toMatch(/<img\b/)
     expect(renderToString(<>{firstTourScene()}</>)).not.toMatch(/<img\b/)
     for (const load of Object.values(LATER_SCENES)) {
       const { desktop, phone } = await load()
@@ -92,7 +87,7 @@ describe("the home page shows the product drawn, not photographed", () => {
   it("imports no screenshot component and no product file", () => {
     const page = readFileSync(join(ROOT, "app/page.tsx"), "utf8")
     expect(page).not.toMatch(/ProductShot|ProductWindow|next\/image|\/product\//)
-    expect(page).toContain("<HeroScene")
+    expect(page).toContain("<BoxHero")
     expect(existsSync(join(ROOT, "components/site/ProductShot.tsx"))).toBe(false)
     expect(existsSync(join(ROOT, "public/product")), "screenshots left behind drift from the app").toBe(false)
   })
@@ -118,6 +113,13 @@ describe("scenes use only the design's tokens", () => {
     const css = readFileSync(join(DIR, "showcase.css"), "utf8")
     expect(css).toMatch(/--sc-shade: 16 18 26;/)
     expect(JSON.stringify(Object.values(ELEVATION.light))).toContain("16 18 26")
+  })
+
+  // Safari gets tan(atan2(100cqw, …)) wrong and Firefox drops it: a phone saw a tiny app in an empty card.
+  it("scales a scene from its column's width as a registered length, never a bare container unit", () => {
+    const css = readFileSync(join(DIR, "showcase.css"), "utf8")
+    expect(css).toMatch(/@property --sc-col \{\s*syntax: "<length>"/)
+    expect(css).not.toMatch(/atan2\([^,]*\d(?:vw|cqw)/)
   })
 
   it("sets type in the app's roles (APP.roles), exactly", () => {
@@ -220,42 +222,10 @@ describe("motion is transform and opacity, and stands still for reduced motion",
   })
 })
 
-describe("the hero", () => {
-  const html = renderToString(<HeroScene />)
-
-  it("has at most one annotation, outside the window and hidden from screen readers", () => {
-    const notes = html.match(/data-sc-scope="/g) ?? []
-    expect(notes.length).toBeLessThanOrEqual(1)
-    expect(html).toMatch(/<div aria-hidden="true" class="sc sc-hero-note[^"]*" data-sc-scope="hero">/)
-  })
-
-  it("carries no chips, orbits or rings over its window", () => {
-    expect(html).not.toMatch(/in-chip|orbit|camp-canvas|CanvasRings|drift/)
-  })
-
-  it("draws a desktop window and the phone's own, with no glow behind them", () => {
-    expect(html.match(/data-scene=""/g)).toHaveLength(2)
-    expect(html).not.toContain("sc-hero-glow")
-  })
-})
-
 describe("every scene", () => {
-  // The hero's story parts the browser draws once the page is idle (Later).
-  const later = renderToString(
-    <>
-      <HeroSplit />
-      <HeroPointer />
-      <HeroPhoneThread />
-      <HeroRow />
-      <HeroPhoneRow />
-      <HeroAgentTyping />
-    </>,
-  )
   for (const [name, spec] of SPECS) {
     const page = draw(spec)
     const body = page.slice(page.indexOf(">") + 1)
-    // What the scene draws in the end: the page's picture, and for the hero the parts drawn later.
-    const html = name.startsWith("hero") ? page + later : page
 
     it(`${name}: is one picture with words, and nothing in it takes focus`, () => {
       expect(page).toMatch(/^<div role="img" aria-label="[^"]{40,}" data-scene=""/)
@@ -268,13 +238,12 @@ describe("every scene", () => {
     })
 
     it(`${name}: its script names only what it draws`, () => {
-      const drawn = new Set([...html.matchAll(/data-sc-item="([^"]+)"/g)].map((m) => m[1]))
-      if (spec.script.scope === "hero") drawn.add("record")
+      const drawn = new Set([...page.matchAll(/data-sc-item="([^"]+)"/g)].map((m) => m[1]))
       for (const s of spec.script.steps) for (const k of [...(s.on ?? []), ...(s.off ?? []), ...(s.rise ?? [])]) expect(drawn, `${name} step at ${s.at}: ${k}`).toContain(k)
-      const typed = new Set([...html.matchAll(/data-sc-type="([^"]+)"/g)].map((m) => m[1]))
+      const typed = new Set([...page.matchAll(/data-sc-type="([^"]+)"/g)].map((m) => m[1]))
       for (const s of spec.script.steps) for (const k of s.type ?? []) expect(typed, `${name} types ${k}`).toContain(k)
-      const moved = new Set([...html.matchAll(/data-sc-path="([^"]+)"/g)].map((m) => m[1]))
-      const targets = new Set([...html.matchAll(/data-sc-target="([^"]+)"/g)].map((m) => m[1]))
+      const moved = new Set([...page.matchAll(/data-sc-path="([^"]+)"/g)].map((m) => m[1]))
+      const targets = new Set([...page.matchAll(/data-sc-target="([^"]+)"/g)].map((m) => m[1]))
       for (const [id, keys] of Object.entries(spec.script.paths ?? {})) {
         expect(moved, `${name} moves ${id}`).toContain(id)
         for (const k of keys) if (k.to) expect(targets, `${name} aims ${id} at ${k.to}`).toContain(k.to)

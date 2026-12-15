@@ -26,6 +26,9 @@ import { Icon, type IconName } from "@/components/ui/icons";
  * runs their own server, so its detail is the answer: update when you like,
  * in one command, which takes a backup first (make update).
  *
+ * Above the facts, what is new: the release note that was a pill over the
+ * hero's headline until the box (15 Dec 2026), now one quiet line.
+ *
  * Under the facts, the price (the coordinator's ask of 18 Oct 2026): a phone
  * reader met the first price twelve screens down, and the loss is between
  * the demo and paying. So the two prices a team chooses between stand here,
@@ -72,6 +75,17 @@ export function FactsStrip({ release, pricing }: { release: ReleaseFacts | null;
   ];
   return (
     <div>
+      {/* The newest release, in its own words: GitHub's headline for it, no
+          version number (owner rule), opening its entry on /changelog.
+          Nothing when GitHub is silent or no release names itself. */}
+      {release?.pill && (
+        <p className="m-0 mb-5 text-small text-muted-foreground">
+          New:{" "}
+          <Link href={release.pill.href} prefetch={false} className="tap-target text-foreground underline decoration-line-3 underline-offset-[3px] transition-colors hover:decoration-current">
+            {release.pill.headline}
+          </Link>
+        </p>
+      )}
       <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-border pt-5 lg:grid-cols-4 lg:gap-x-8">
         {facts.map((f) => (
           <div key={f.id}>

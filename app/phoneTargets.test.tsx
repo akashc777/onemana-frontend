@@ -16,6 +16,7 @@ import { AboutView } from "@/components/site/AboutView"
 import { AudienceView } from "@/components/site/AudienceView"
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { PlanColumns } from "@/components/site/PlanColumns"
+import { BoxHero } from "@/components/site/box/BoxHero"
 import { FactsStrip } from "@/components/site/FactsStrip"
 import { Footer } from "@/components/site/Footer"
 import { GovernedDemo } from "@/components/site/GovernedDemo"
@@ -138,12 +139,11 @@ describe("a phone's targets", () => {
     expectTall(classesOf(founder, /<a[^>]*>(?=GitHub<|X \(Twitter\)<|The blog<)/g), "the founder's links")
     const guide = readFileSync(join(__dirname, "docs/[slug]/page.tsx"), "utf8")
     expect(guide).toContain('<Link href="/docs" className="tap-target')
-    const facts = renderToString(<FactsStrip release={null} pricing={defaultPricing} />)
+    const facts = renderToString(<FactsStrip release={{ last30: 4, pill: { headline: "A calmer workspace", href: "/changelog/a-calmer-workspace" } }} pricing={defaultPricing} />)
     expectTall(classesOf(facts, /<a[^>]*>/g), "the facts strip's link")
-    // The hero's release pill stays 30 px to the eye; its hit area is 44 (S1).
-    const pill = /function ReleasePill[\s\S]*?className="([^"]*)"/.exec(readFileSync(join(__dirname, "page.tsx"), "utf8"))?.[1] ?? ""
-    expectTall([pill], "the release pill")
-    expect(pill).toContain("h-[30px]")
+    // The hero's two links in a line (components/site/box/BoxHero.tsx); its drawers and plate are measured in a browser.
+    const hero = renderToString(<BoxHero facts={null} />)
+    expectTall(classesOf(hero, /<a[^>]*href="\/(?:free|open-source)"[^>]*>/g), "the hero's links")
   })
 
   it("the docs: every guide in the list, and 'On this page' folded on a phone", () => {

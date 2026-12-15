@@ -96,11 +96,9 @@ describe("the theme is the table's", () => {
     }
     for (const key of ["small", "caption", "h3"]) expect(config).toContain(`${key}: appTheme.fontSize.${key}`)
     expect(config).toMatch(/plugins: \[[^\]]*appSystem\]/)
-    // Display sizes: the hero's three steps take the spec's -0.024em, every
-    // other size Inter's own tracking for it, from the table's formula.
+    // Every fixed size takes Inter's own tracking for it, from the table's formula.
     for (const m of config.matchAll(/"?([\w-]+)"?: \["([\d.]+)rem", \{ lineHeight: "[\d.]+rem", letterSpacing: `\$\{([^}]+)\}em` \}\]/g)) {
-      const want = m[1].startsWith("display") ? "APP.marketing.hero.tracking" : `tracking(${rem(m[2])})`
-      expect(m[3], `text-${m[1]}`).toBe(want)
+      expect(m[3], `text-${m[1]}`).toBe(`tracking(${rem(m[2])})`)
     }
   })
 })

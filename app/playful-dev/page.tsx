@@ -2,8 +2,9 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import { notFound } from "next/navigation"
 
-import { HeroScene } from "@/components/site/showcase/HeroScene"
 import { ShowcaseGallery } from "@/components/site/showcase/Gallery"
+import { TourScene } from "@/components/site/showcase/TourScene"
+import { chatDesktop, chatPhone } from "@/components/site/showcase/scenes/chat"
 import {
   Arc,
   HUE_CLASS,
@@ -49,7 +50,7 @@ function Caption({ children }: { children: ReactNode }) {
 /**
  * /playful-dev: the playful layer on the storefront, for the people building
  * the site to see and screenshot in light and dark: the hero's orbit round
- * the real product shot, the camp palette, identity marks, the ring motif, the
+ * a piece of the product, the camp palette, identity marks, the ring motif, the
  * spot illustrations and motion. Linked from nowhere.
  *
  * It never ships: a production build answers 404, so it exists only under
@@ -84,7 +85,7 @@ export default function PlayfulDevPage() {
             { label: "Release Captain", kind: "agent" },
           ]}
         >
-          <HeroScene />
+          <TourScene desktop={chatDesktop} phone={chatPhone} />
         </HeroOrbit>
       </Section>
 

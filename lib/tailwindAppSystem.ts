@@ -439,14 +439,14 @@ const SM = "@media (min-width: 640px)"
 const LG = "@media (min-width: 1024px)"
 
 /**
- * The marketing scale as responsive utilities (site.md G2): text-hero,
- * text-page, text-h2, text-close, text-title-read, text-lead and
+ * The marketing scale as responsive utilities (site.md G2): text-page,
+ * text-h2, text-close, text-title-read, text-lead and
  * text-price, each its phone step, its tablet step from 640px and its
  * desktop step from 1024px.
  */
 export function marketingUtilities(): Record<string, Record<string, unknown>> {
   const out: Record<string, Record<string, unknown>> = {}
-  for (const name of ["hero", "page", "h2", "close", "title-read", "lead", "price", "price-sm"] as const) {
+  for (const name of ["page", "h2", "close", "title-read", "lead", "price", "price-sm"] as const) {
     const s = APP.marketing[name]
     const step = (at: "desktop" | "tablet" | "phone") => ({ fontSize: px(s[at][0]), lineHeight: px(s[at][1]) })
     out[`.text-${name}`] = {

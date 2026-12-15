@@ -325,13 +325,6 @@ export const APP = {
   section: { phone: 72, desktop: 128 },
 
   /**
-   * The home hero's own sizes: its centred column (the claim, the lead, the
-   * ways in and the area key) and the height of the brand wash behind its
-   * top. Drawn as max-w-hero and h-hero-glow (tailwind.config.ts).
-   */
-  hero: { column: 1040, glow: 640 },
-
-  /**
    * onecamp-fe app/globals.css, @theme "THE APP SCALE": size and line height
    * in px; the tracking is Inter's for the size (tracking()). The site's
    * names for the app's steps: caption is xs, small is sm, h3 is title-1.
@@ -354,10 +347,11 @@ export const APP = {
    * The marketing scale (the December refresh, on DESIGN_V3.md §3.6): desktop,
    * tablet and phone size/line height in px, weight and tracking. One
    * confident display step, large and tight, set in Figtree at 650; then
-   * almost nothing until the body, which is Inter.
+   * almost nothing until the body, which is Inter. The home page's headline
+   * is no step of it: it is sized with the box it stands beside
+   * (components/site/box/box.css, .hb-h1).
    */
   marketing: {
-    hero: { desktop: [68, 68], tablet: [56, 60], phone: [42, 46], weight: 650, tracking: -0.04 },
     /** An inner page's H1 (site.md G2). */
     page: { desktop: [52, 54], tablet: [44, 48], phone: [34, 40], weight: 650, tracking: -0.035 },
     h2: { desktop: [44, 46], tablet: [38, 44], phone: [32, 38], weight: 650, tracking: -0.035 },

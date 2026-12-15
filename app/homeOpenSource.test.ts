@@ -4,21 +4,21 @@ import { describe, expect, it } from "vitest"
 
 /**
  * The home page says OneCamp is open source (the owner's ask, 15 Oct 2026),
- * in two places and no more: one quiet line under the ways in, "Open source"
- * opening /open-source, and a compact band of the four repositories' cards
+ * in three places and no more: a word of the hero's lead and the close's hint,
+ * each opening /open-source, and a compact band of the four repositories' cards
  * after what running it involves, well below the first screen.
  */
 const page = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
 const waysIn = /function WaysIn[\s\S]*?\n}\n/.exec(page)?.[0] ?? ""
 
-const heroWaysIn = /function HeroWaysIn[\s\S]*?\n}\n/.exec(page)?.[0] ?? ""
+const hero = readFileSync(join(process.cwd(), "components/site/box/BoxHero.tsx"), "utf8")
 
 describe("the hero's line", () => {
-  it("is one shared line under the hero's two ways in, at every width", () => {
-    expect(heroWaysIn).toMatch(/<p className="[^"]*text-\[12\.5px\][^"]*">\s*<OpenSourceHint \/> · No sign-up · Free for up to \{FREE_SEATS\} people/)
-    expect(heroWaysIn).not.toMatch(/sm:hidden|sm:block/)
-    expect(heroWaysIn.match(/text-\[12\.5px\]/g)).toHaveLength(1)
-    expect(heroWaysIn.match(/<ButtonLink/g)).toHaveLength(2)
+  it("is one word of the lead, opening /open-source, and no other line or button of its own", () => {
+    const lead = /<p className="hb-lead">[\s\S]*?<\/p>/.exec(hero)?.[0] ?? ""
+    expect(lead).toMatch(/One <Link href="\/open-source" className="tap-target">open-source<\/Link> app/)
+    expect(hero.match(/\/open-source/g)).toHaveLength(1)
+    expect(hero.match(/<ButtonLink/g)).toHaveLength(1)
   })
 
   it("in the close, is Install free's hint on a computer and the shared hint on a phone, with no new element", () => {
@@ -37,7 +37,7 @@ describe("the band", () => {
   it("sits after what running it involves and before the comparison, far below the first screen", () => {
     expect(at('<Section id="open-source">')).toBeGreaterThan(at('<Section id="run">'))
     expect(at('<Section id="open-source">')).toBeLessThan(at('<Section id="compare">'))
-    expect(at('<Section id="open-source">')).toBeGreaterThan(at("<HeroScene"))
+    expect(at('<Section id="open-source">')).toBeGreaterThan(at("<BoxHero"))
   })
 
   it("is the compact cards from the same read, and the way to the page that says more", () => {

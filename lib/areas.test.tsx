@@ -7,7 +7,7 @@ import { AREA, AREAS, areaHue, isArea } from "./areas"
 import { CAMP_HUES } from "./campHue"
 import { TABS } from "@/components/site/ProductTabs"
 import { AlsoInTheBox, BOX_AREAS } from "@/components/site/AlsoInTheBox"
-import { AreaLegend } from "@/components/site/Areas"
+import { BoxHero } from "@/components/site/box/BoxHero"
 import { FLAG } from "@/components/site/Footer"
 
 /**
@@ -78,10 +78,11 @@ describe("every mark of an area takes the area's hue", () => {
     expect(panels).toEqual(BOX_AREAS.map((b) => [b.area, hueClass(AREA[b.area].hue)]))
   })
 
-  it("the hero's key, all seven in order, each tile in its hue", () => {
-    const html = renderToString(<AreaLegend />)
-    const tiles = [...html.matchAll(/<span aria-hidden="true" class="([^ "]+)[^"]*\binline-flex shrink-0 items-center justify-center bg-hue-tint/g)].map((m) => m[1])
-    expect(tiles).toEqual(AREAS.map((a) => hueClass(AREA[a].hue)))
+  it("the hero's drawers, all seven in order, each in its area's paint", () => {
+    const html = renderToString(<BoxHero facts={null} />)
+    expect([...html.matchAll(/<div class="hb-bay" data-area="([a-z]+)"/g)].map((m) => m[1])).toEqual([...AREAS])
+    const css = read("components/site/box/box.css")
+    for (const a of AREAS) expect(css, a).toMatch(new RegExp(`\\.hb \\[data-area="${a}"\\] \\{ --c: #`))
   })
 
   it("the footer's flag", () => {

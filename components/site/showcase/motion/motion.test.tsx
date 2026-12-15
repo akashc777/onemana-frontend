@@ -7,8 +7,6 @@ import { pathAt, type PathKey } from "@/components/site/showcase/motion/engine"
 import { DECISION, DocScene, docDesktop } from "@/components/site/showcase/scenes/doc"
 import { PaletteTour, paletteDesktop } from "@/components/site/showcase/scenes/palette"
 import { CalendarTour, calendarDesktop } from "@/components/site/showcase/scenes/calendar"
-import { heroDesktop, heroPhone } from "@/components/site/showcase/scenes/hero"
-import { HeroAgentTyping, HeroPhoneRow, HeroPhoneThread, HeroPointer, HeroRow, HeroSplit } from "@/components/site/showcase/scenes/heroLater"
 import { Mover } from "@/components/site/showcase/motion/engine"
 import { ANSWER_TEXT, QUESTION } from "@/components/site/showcase/Palette"
 
@@ -154,10 +152,6 @@ describe("the scene's clock", () => {
     expect(end.get("doc-c0")).toBe("off")
     expect(end.get("doc-flag")).toBe("off")
     expect(end.get("doc-dot")).toBe("on")
-    const hero = endStates(heroDesktop.script.steps)
-    expect(hero.get("hero-split")).toBe("on")
-    expect(hero.get("hero-wide")).toBe("off")
-    expect(hero.get("typing-agent")).toBe("off")
     const ask = endStates(paletteDesktop.script.steps)
     expect(ask.get("pal-la")).toBe("on")
     expect(ask.get("pal-src")).toBe("on")
@@ -184,28 +178,6 @@ describe("the stills: each scene's end, drawn without its motion", () => {
     const html = renderToString(<CalendarTour final now={new Date("2026-10-12T09:00:00Z")} />)
     expect(html).toMatch(/data-sc-item="cal-event"(?! data-sc-state="off")/)
     expect(html).not.toMatch(/sc-ptr/)
-  })
-
-  it("the hero sends only the channel; its story's parts are drawn by the browser later, out of sight, so the first frame doesn't change", () => {
-    const html = renderToString(<>{heroDesktop.render()}</>)
-    expect(html).not.toMatch(/data-sc-item="hero-split"|sc-tpanel|sc-ptr/)
-    expect(html).toMatch(/data-sc-later="hero-split"/)
-    expect(html).toMatch(/data-sc-later="hero-pointer"/)
-    expect(renderToString(<>{heroPhone.render()}</>)).toMatch(/data-sc-later="hero-phone-thread"/)
-    // Each later part arrives at "off": nothing in sight changes when it is drawn.
-    expect(renderToString(<HeroSplit />)).toMatch(/^<div class="sc-split" data-sc-item="hero-split" data-sc-state="off"/)
-    expect(renderToString(<HeroPointer />)).toMatch(/class="sc-ptr" data-sc-path="hero-ptr" data-sc-item="hero-ptr" data-sc-state="off"/)
-    expect(renderToString(<HeroPhoneThread />)).toMatch(/data-sc-item="phone-thread" data-sc-state="off"/)
-    for (const part of [<HeroRow key="r" />, <HeroPhoneRow key="p" />]) expect(renderToString(part)).toMatch(/^<div class="sc-reply"[^>]* data-sc-item="row" data-sc-state="off"/)
-    expect(renderToString(<HeroAgentTyping />)).toMatch(/data-sc-item="typing-agent" data-sc-state="off"/)
-    expect(html).toMatch(/data-sc-later="hero-row"/)
-    expect(html).toMatch(/data-sc-later="hero-agent-typing"/)
-  })
-
-  it("the hero's channel beside the thread draws only what is in view (its first two messages are above its top)", () => {
-    const html = renderToString(<HeroSplit />)
-    expect(html.match(/Release candidate for the Q4/g) ?? []).toHaveLength(0)
-    expect(html).toContain("Added them under Decisions")
   })
 
   it("the scenes that start out of sight draw their story's start, so a reader without JavaScript sees a whole picture", () => {

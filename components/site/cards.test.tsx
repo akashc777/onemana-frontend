@@ -63,11 +63,4 @@ describe("cards that open something", () => {
     expect(src).toContain("transitionDelay: `${i * 20}ms`")
     expect(src).toContain('{...ix("card", { hue: hueFor(t.id) })}')
   })
-
-  // H1: the release pill answered a hover with a shadow and nothing else.
-  it("the home page's release pill is a card", () => {
-    const pill = /function ReleasePill[\s\S]*?<\/Link>/.exec(read("app/page.tsx"))?.[0] ?? ""
-    expect(pill).toContain('{...ix("card")}')
-    expect(pill).not.toMatch(/hover:shadow-e2/)
-  })
 })

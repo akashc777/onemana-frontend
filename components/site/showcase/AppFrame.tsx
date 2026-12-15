@@ -9,25 +9,15 @@ import { Ico } from "./parts"
  * it, and the page on its own sheet 8px off the frame on every side but the
  * sidebar's (the seam is the sidebar's last 8px). Without a sidebar the sheet
  * sits 8px in all round, as a split pane does.
- *
- * `over` is drawn in the main area over the page: a scene's same page with a
- * panel open beside it (a thread, scenes/heroLater HeroSplit), out of sight
- * until the scene turns it on and the single page off (`sheetItem`): the app
- * snaps the page narrower when a panel opens, so the scene swaps the two at
- * once rather than re-laying anything out.
  */
 export function AppFrame({
   sidebar,
   children,
   className,
-  sheetItem,
-  over,
 }: {
   sidebar?: ReactNode
   children: ReactNode
   className?: string
-  sheetItem?: string
-  over?: ReactNode
 }) {
   // The glow lives behind the workspace mark at the frame's top left. A sheet
   // shown on its own is the app's right-hand part, where the frame is plain
@@ -37,10 +27,9 @@ export function AppFrame({
       {sidebar}
       {sidebar ? <span aria-hidden="true" className="sc-seam w-2 flex-none" /> : null}
       <div className={["sc-main relative z-[1] flex min-w-0 flex-1 flex-col py-2 pr-2", sidebar ? "" : "pl-2"].join(" ")}>
-        <div className="sc-sheet flex h-full min-h-0 flex-col" data-sc-item={sheetItem} data-sc-swap={sheetItem ? "" : undefined}>
+        <div className="sc-sheet flex h-full min-h-0 flex-col">
           {children}
         </div>
-        {over}
       </div>
     </div>
   )

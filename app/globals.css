@@ -215,12 +215,13 @@ body {
   }
 
   /* THE NAV (site.md S1): transparent at the top; once the page has moved
-     40px, the page at 85% under the site's one blur, with a hairline rule. */
+     40px, the page at 94% under the site's one blur, with a hairline rule, so
+     it reads where the blur isn't drawn too. */
   .nav-bar {
     transition: background-color var(--d-pop) var(--ease-out), box-shadow var(--d-pop) var(--ease-out);
   }
   .nav-bar[data-scrolled] {
-    background-color: rgb(var(--background) / 0.85);
+    background-color: rgb(var(--background) / 0.94);
     box-shadow: 0 1px 0 var(--line-c);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);

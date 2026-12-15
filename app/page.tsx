@@ -4,16 +4,15 @@ import { faqs, governance, whyRupees } from "@/lib/content";
 import { site } from "@/lib/site";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { getPricing } from "@/lib/pricing";
-import { getReleaseFacts, type ReleaseFacts } from "@/lib/releases";
-import { Margin, MarginHeading, SECTION_END, Section, SectionHeading } from "@/components/ui/Section";
+import { getReleaseFacts } from "@/lib/releases";
+import { Margin, MarginHeading, Section, SectionHeading } from "@/components/ui/Section";
 import { ButtonLink } from "@/components/ui/Button";
 import { GuaranteeList } from "@/components/site/GuaranteeList";
 import { GovernedDemo } from "@/components/site/GovernedDemo";
-import { HeroScene } from "@/components/site/showcase/HeroScene";
+import { BoxHero } from "@/components/site/box/BoxHero";
 import { ProductTabs } from "@/components/site/ProductTabs";
 import { firstTourScene } from "@/components/site/showcase/tour";
 import { FactsStrip } from "@/components/site/FactsStrip";
-import { AreaLegend } from "@/components/site/Areas";
 import { RunSpec } from "@/components/site/RunSpec";
 import { HomeComparison } from "@/components/site/HomeComparison";
 import { PlanColumns } from "@/components/site/PlanColumns";
@@ -22,7 +21,6 @@ import { RecordRows } from "@/components/site/RecordRows";
 import { AlsoInTheBox } from "@/components/site/AlsoInTheBox";
 import { CloseSpot } from "@/components/site/CloseSpot";
 import { Arrow } from "@/components/ui/v3";
-import { Icon } from "@/components/ui/icons";
 import { RepoCards } from "@/components/site/RepoCard";
 import { attemptAndRefusal, recordDay } from "@/lib/recordExcerpt";
 import { factsFor, getOpenSource } from "@/lib/github";
@@ -32,8 +30,8 @@ import { ix } from "@/lib/interactive";
 export const revalidate = 300;
 
 /**
- * The home page, design v3 (design/v3-areas/site.md §4): what it is, with the
- * product itself on the camp canvas; the facts; the product by surface; what
+ * The home page, design v3 (design/v3-areas/site.md §4): what it is, as the
+ * box you own; the facts; the product by surface; what
  * else is in the box; the argument, shown, on the page's one night section;
  * what running it involves; that it is open source, end to end; how it
  * compares; the price; the questions people ask before paying; and the
@@ -41,42 +39,17 @@ export const revalidate = 300;
  *
  * Calls to action, in rank: the live demo (the one primary per screen),
  * Install free (secondary), then buying, in the plan columns. "See pricing"
- * moved to the nav and the facts strip. The hero is the page's one centred
- * column (the December refresh); every section after it is left-aligned.
+ * moved to the nav and the facts strip. Every section is left-aligned.
  *
- * Motion (G5, design/site-polish/MOTION.md, the December refresh): the
- * hero's copy lifts 8px on load (transform only, the H1 is the LCP); the
- * area key's pills land once and the live demo button beckons twice, then
- * holds still (components/site/showcase/hero.css); the product window rises
- * 12px and fades in, then plays one story in the app's own components
- * (components/site/showcase) while it is on screen; each section's heading
- * rises 8px as it enters, never from hidden. Under reduced motion nothing
- * moves: the pills only fade in and the button never rings.
+ * The hero is the box you own (components/site/box): the headline, the two
+ * ways in, and OneCamp drawn as the small server it runs on, with the app's
+ * own pages standing in its lid.
+ *
+ * Motion (G5): the box's first drawer opens once as the page does, in CSS,
+ * and nothing in the hero moves again until the reader does; its words never
+ * move (the H1 is the LCP). Each section's heading rises 8px as it enters,
+ * never from hidden. Under reduced motion nothing moves.
  */
-
-/**
- * The release pill (site.md H1): the newest feature release's own headline,
- * read from GitHub, with no version number (owner rule: no version labels in
- * the copy). It opens that release's entry on /changelog, on this site and in
- * its design, never GitHub; a patch never takes it over (RELEASES.md).
- * Nothing when GitHub is silent or no release names itself. Not prefetched:
- * it is on the first screen, and the first load stays the page's own.
- */
-function ReleasePill({ release }: { release: ReleaseFacts | null }) {
-  if (!release?.pill) return null;
-  return (
-    <Link
-      href={release.pill.href}
-      prefetch={false}
-      {...ix("card")}
-      className="tap-target in-lift group mb-[22px] inline-flex h-[30px] max-w-full items-center gap-2 rounded-full bg-card pl-1 pr-3 text-caption text-muted-foreground shadow-e1"
-    >
-      <span className="rounded-full bg-muted px-2 text-[12px] font-[510] leading-5 text-foreground shadow-[inset_0_0_0_1px_var(--line-c)]">New</span>
-      <span className="min-w-0 truncate">{release.pill.headline}</span>
-      <Icon name="chevron-right" size={14} className="go-arrow" />
-    </Link>
-  );
-}
 
 /** "Open source" in a hint: the hint's own ink over a hairline, to the page that says what is open. */
 function OpenSourceHint() {
@@ -84,31 +57,6 @@ function OpenSourceHint() {
     <Link href="/open-source" className="link-quiet tap-target">
       Open source
     </Link>
-  );
-}
-
-/**
- * The hero's two ways in, centred (the December refresh): the live demo,
- * which beckons twice once the area key has landed and then holds still, and
- * Install free; on a phone, stacked full width. One shared hint under both at
- * every width says what it is free to take: open source ("Open source"
- * opening /open-source), no sign-up, and free for up to 25 people.
- */
-function HeroWaysIn() {
-  return (
-    <div className="grid w-full gap-4 sm:w-auto">
-      <div className="grid gap-2.5 sm:flex sm:justify-center sm:gap-3">
-        <ButtonLink href={site.demoStartUrl} external variant="brand" size="xl" arrow className="beckon">
-          Try the live demo
-        </ButtonLink>
-        <ButtonLink href="/free" variant="ghost" size="xl">
-          Install free
-        </ButtonLink>
-      </div>
-      <p className="m-0 text-[12.5px] leading-4 text-muted-foreground">
-        <OpenSourceHint /> · No sign-up · Free for up to {FREE_SEATS} people
-      </p>
-    </div>
   );
 }
 
@@ -148,39 +96,9 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* 1. What it is (H1), centred, with the area key, the product directly
-          below it (H2) and the facts (H3). */}
-      <section className={`relative isolate overflow-x-clip pt-10 sm:pt-section ${SECTION_END}`}>
-        <div aria-hidden="true" className="hero-glow h-hero-glow" />
-        <div className="container-x">
-          <div className="mx-auto flex max-w-hero flex-col items-center text-center">
-            <ReleasePill release={release} />
-            {/* One ink; the claim's second half in the brand-to-berry-to-dusk word (hero.css). */}
-            <h1 className="in-lift at-60 text-balance text-hero text-foreground">
-              Your team&apos;s chat, docs and calls,{" "}
-              <br className="hidden sm:inline" />
-              <span className="hero-word">on a server you own.</span>
-            </h1>
-            <p className="in-lift at-120 mt-6 max-w-[600px] text-lead text-muted-foreground">
-              Like Slack, Notion and Zoom in one open-source app, with AI agents that can only do what you can.
-            </p>
-            <div className="in-lift at-180 mt-8 flex w-full justify-center">
-              <HeroWaysIn />
-            </div>
-            {/* The key to the colours: the seven areas, each in the hue it
-                wears down the page, landing once (playful moment 7). From
-                sm: a phone goes from the ways in straight to the product. */}
-            <AreaLegend className="mt-10 hidden sm:flex" />
-          </div>
-          <div className="mt-12 sm:mt-14 lg:pb-[104px]">
-            <HeroScene />
-          </div>
-
-          <div className="mt-14">
-            <FactsStrip release={release} pricing={pricing} />
-          </div>
-        </div>
-      </section>
+      {/* 1. What it is (H1): the box you own, with the product in it, and the
+          facts (H3) on the same floor. */}
+      <BoxHero facts={<FactsStrip release={release} pricing={pricing} />} />
 
       {/* 2. The product, by surface (H4). Old links to #features and #tour land here. */}
       <Section id="product">

@@ -117,7 +117,7 @@ const config: Config = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       // The marketing scale (DESIGN_V3.md §3.6, site.md G2). The responsive
-      // steps (text-hero, text-page, text-h2, text-close, text-title-read,
+      // steps (text-page, text-h2, text-close, text-title-read,
       // text-lead, text-price) are built from the one table by
       // lib/tailwindAppSystem.ts; these are the fixed text steps.
       fontSize: {
@@ -136,12 +136,6 @@ const config: Config = {
       maxWidth: {
         content: "1120px",
         prose: "720px",
-        // The home hero's centred column (APP.hero).
-        hero: `${APP.hero.column}px`,
-      },
-      // The home hero's brand wash (APP.hero).
-      height: {
-        "hero-glow": `${APP.hero.glow}px`,
       },
       // The app's radii, elevation and timing, from the one table
       // (lib/appSystem.ts, built by lib/tailwindAppSystem.ts), design v3:

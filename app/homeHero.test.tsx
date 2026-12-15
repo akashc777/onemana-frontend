@@ -3,221 +3,151 @@ import { join } from "node:path"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { AreaLegend } from "@/components/site/Areas"
-import { HeroScene } from "@/components/site/showcase/HeroScene"
+import { BoxHero } from "@/components/site/box/BoxHero"
 import { AREA, AREAS } from "@/lib/areas"
-import { APP, CAMP, PAPER, SHARED } from "@/lib/appSystem"
-import config from "../tailwind.config"
+import { FREE_SEATS } from "@/lib/freePlan"
+import { site } from "@/lib/site"
 
 /**
- * The home page's first screen (the December refresh): one centred column,
- * the claim in the display face, the two ways in, the key to the area
- * colours, and the product itself directly below, drawn by its own
- * components. No offset glow bleeding off the page's edge behind the window:
- * the hero's one glow is a soft wash at its top, centred.
+ * The home page's first screen: THE BOX YOU OWN (components/site/box). Words
+ * on the left; on the right OneCamp as the small server it runs on, a drawer
+ * for each of the seven areas, the chosen area's page standing in its lid,
+ * and a name plate that is a real text field.
  *
- * Two small moments, each once and each short: the area tiles land (a drop
- * with a slight tilt, 60 ms apart), and the main call to action beckons with
- * two pulses of a brand ring, then holds still. Every distance and turn is
- * multiplied by --motion, so under reduced motion the tiles only fade in and
- * the ring never moves.
+ * What is held here is what the server sends, so it is also what a reader
+ * without JavaScript has: the first drawer is out and its page is drawn.
+ * What the drawers and the plate do is components/site/box/box.test.tsx.
  */
 const root = process.cwd()
 const page = readFileSync(join(root, "app/page.tsx"), "utf8")
-const css = readFileSync(join(root, "components/site/showcase/hero.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
-const hero = page.slice(page.indexOf("export default async function HomePage"), page.indexOf('<Section id="product"'))
-const close = page.slice(page.indexOf('<Section id="start"'))
-const at = (s: string) => hero.indexOf(s)
+const css = readFileSync(join(root, "components/site/box/box.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+const html = renderToString(<BoxHero facts={<p>FACTS</p>} />).replace(/<!-- -->/g, "")
+const words = html.slice(html.indexOf('class="hb-words"'), html.indexOf('class="hb-scene"'))
+const text = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim()
 
-/** The body of the first rule whose selector list is exactly `selector`. */
-function rule(selector: string, src = css): string {
-  const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  return new RegExp(`(?:^|\\n|\\})\\s*${esc}\\s*\\{([^}]*)\\}`).exec(src)?.[1] ?? ""
-}
-function keyframes(name: string): string {
-  const start = css.indexOf(`@keyframes ${name} {`)
-  if (start < 0) return ""
-  let depth = 0
-  for (let i = css.indexOf("{", start); i < css.length; i++) {
-    if (css[i] === "{") depth++
-    if (css[i] === "}" && --depth === 0) return css.slice(start, i + 1)
-  }
-  return ""
+/** Every rule whose selector list names `selector` exactly, outside any @media. */
+const flat = css.replace(/@(media|supports|keyframes)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
+function rules(selector: string, src = flat): string {
+  return [...src.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((m) => m[1]!.split(",").some((s) => s.trim() === selector))
+    .map((m) => m[2])
+    .join(";")
 }
 
 type RGB = [number, number, number]
-const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB
-function luminance([r, g, b]: RGB): number {
-  const c = [r, g, b].map((v) => {
-    const s = v / 255
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!
+const hex = (h: string): RGB => {
+  const s = h.length === 4 ? h.replace(/#(.)(.)(.)/, "#$1$1$2$2$3$3") : h
+  return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as RGB
 }
 function contrast(a: RGB, b: RGB): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  const lum = (c: RGB) => {
+    const [r, g, bl] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!
+  }
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
   return (hi! + 0.05) / (lo! + 0.05)
 }
+const mix = (a: RGB, b: RGB, share: number) => a.map((v, i) => v * (1 - share) + b[i]! * share) as RGB
 
-describe("the hero's layout", () => {
-  it("is one centred column: no twelve-column split, no right-hand column", () => {
-    expect(hero.length, "no hero").toBeGreaterThan(200)
-    expect(hero).toMatch(/className="[^"]*\bflex-col items-center text-center\b[^"]*"/)
-    expect(hero).not.toMatch(/lg:grid-cols-12|lg:col-span-/)
+describe("the hero's words", () => {
+  it("are on the page as its first section, with the facts on the same floor", () => {
+    const body = page.slice(page.indexOf("export default async function HomePage"))
+    expect(body.indexOf("<BoxHero facts={<FactsStrip release={release} pricing={pricing} />} />")).toBeGreaterThan(-1)
+    expect(body.indexOf("<BoxHero")).toBeLessThan(body.indexOf('<Section id="product"'))
+    expect(html.indexOf("FACTS")).toBeGreaterThan(html.indexOf('class="hb-scene"'))
   })
 
-  it("reads pill, claim, lead, ways in, the area key, then the product and the facts", () => {
-    const order = ["<ReleasePill", "<h1", "text-lead", "<HeroWaysIn", "<AreaLegend", "<HeroScene", "<FactsStrip"].map(at)
-    expect(order.every((i) => i > -1), String(order)).toBe(true)
-    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  it("say what it is in one headline, which never fades, moves or waits (it is the LCP)", () => {
+    expect(html.match(/<h1/g)).toHaveLength(1)
+    expect(text(/<h1[\s\S]*?<\/h1>/.exec(words)![0])).toBe("Your team's chat, docs and calls, on a server you own.")
+    expect(words).not.toMatch(/in-lift|in-rise|fx-fade|reveal|animate-|at-\d/)
+    for (const c of [".hb-words", ".hb-h1", ".hb-lead", ".hb-ways"]) expect(rules(c), c).not.toMatch(/animation|opacity|transition/)
+    expect(rules(".hb-h1")).toMatch(/font-family: var\(--font-figtree\)/)
   })
 
-  it("puts the product directly under the key, with nothing between them", () => {
-    const between = hero.slice(at("<AreaLegend"), at("<HeroScene"))
-    expect(between.match(/<[A-Za-z]/g)).toEqual(["<A", "<d"])
+  it("have one primary button, the live demo, and Install free beside it for as many people as the plan says", () => {
+    expect(words.match(/ui-btn-(primary|brand)/g)).toHaveLength(1)
+    expect(words).toMatch(new RegExp(`<a [^>]*href="${site.demoStartUrl.replace(/[.?]/g, "\\$&")}"[^>]*>Try the live demo`))
+    expect(words).toMatch(/<a [^>]*href="\/free"[^>]*>Install free<\/a>/)
+    expect(text(words)).toContain(`Install free for up to ${FREE_SEATS} people`)
+    const src = readFileSync(join(root, "components/site/box/BoxHero.tsx"), "utf8")
+    expect(src, "the number is read from the plan, never typed").toContain("for up to {FREE_SEATS} people")
   })
 
-  it("sets the claim in one ink, its second half in the brand-to-berry-to-dusk word, with no faint half", () => {
-    const h1 = hero.slice(at("<h1"), hero.indexOf("</h1>"))
-    expect(h1).toMatch(/<h1 className="[^"]*\btext-hero\b[^"]*\btext-balance\b|<h1 className="[^"]*\btext-balance\b[^"]*\btext-hero\b/)
-    expect(h1).not.toMatch(/text-faint|text-muted-foreground|SunStroke/)
-    expect(h1).toMatch(/<span className="hero-word[^"]*">on a server you own\.<\/span>/)
-    expect(rule(".hero-word")).toMatch(/linear-gradient\([^;]*rgb\(var\(--brand\)\)[^;]*rgb\(var\(--camp-berry\)\)[^;]*rgb\(var\(--camp-dusk\)\)/)
-    expect(rule(".hero-word")).toMatch(/background-clip:\s*text/)
-    // One ramp across the whole phrase, wrapped or not: cloned, each line
-    // would restart it, and "on" alone at a line's end would take it all.
-    expect(rule(".hero-word")).not.toMatch(/box-decoration-break/)
+  it("say it is open source, opening the page that says what is open", () => {
+    expect(words).toMatch(/<a [^>]*href="\/open-source"[^>]*>open-source<\/a>/)
+  })
+})
+
+describe("the drawers", () => {
+  it("are the seven areas in their order, each a tab by its own name; the first is open, so the page reads whole without a script", () => {
+    expect(html).toMatch(/role="tablist" aria-label="What is in OneCamp"/)
+    const tabs = [...html.matchAll(/<button [^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0])
+    expect(tabs.map(text)).toEqual(AREAS.map((a) => AREA[a].label))
+    expect(tabs.map((t) => /aria-selected="true"/.test(t))).toEqual(AREAS.map((_, i) => i === 0))
+    expect(tabs.map((t) => /tabindex="0"/i.test(t)), "one Tab stop").toEqual(AREAS.map((_, i) => i === 0))
+    expect(html).toMatch(/<div class="hb-slot" role="tabpanel" id="hb-screen" aria-labelledby="hb-tab-chat">/)
+    for (const t of tabs) expect(t).toContain('aria-controls="hb-screen"')
+    expect(html.match(/class="hb-bay" [^>]*data-on=""/g)).toHaveLength(1)
+    expect(html.match(/class="hb-screen" [^>]*data-on=""/g)).toHaveLength(1)
+    // The app's own page stands in it, for a computer and for a phone.
+    const screen = html.slice(html.indexOf('class="hb-glass"'), html.indexOf('class="hb-bounce"'))
+    expect(screen).toContain("The dark version finally passes contrast on the small text.")
+    expect(screen.match(/class="hb-fit/g)).toHaveLength(2)
   })
 
-  it("every stop of the word clears large-text AA (3:1) on the page in both themes", () => {
-    for (const theme of ["light", "dark"] as const) {
-      const ground: RGB = SHARED[theme].background ?? PAPER[theme]
-      const stops: Array<[string, RGB]> = [
-        ["brand", SHARED[theme].brand as RGB],
-        ["berry", hex(CAMP[theme]["camp-berry"]!)],
-        ["dusk", hex(CAMP[theme]["camp-dusk"]!)],
-      ]
-      for (const [name, rgb] of stops) expect(contrast(rgb, ground), `${theme} ${name}`).toBeGreaterThanOrEqual(3)
+  it("each name clears 4.5:1 on its own paint, at the paint's lightest and darkest", () => {
+    for (const a of AREAS) {
+      const own = rules(`.hb [data-area="${a}"]`)
+      const solid = hex(/--c: (#[0-9a-f]{6})/.exec(own)![1]!)
+      const on = hex((/--on: (#[0-9a-f]{3,6})/.exec(own) ?? /--on: (#[0-9a-f]{3,6})/.exec(rules(".hb [data-area]")))![1]!)
+      expect(contrast(on, solid), `${a} on its paint`).toBeGreaterThanOrEqual(4.5)
+      // The face is a shade lighter at its top and darker at its foot; the name starts 17 px down.
+      const face = /linear-gradient\(rgb\(255 255 255 \/ ([\d.]+)\), transparent (\d+)%/.exec(rules(".hb-face"))!
+      const light = Number(face[1]) * (1 - 17 / (206 * (Number(face[2]) / 100)))
+      expect(contrast(on, mix(solid, [255, 255, 255], light)), `${a} at the name's top`).toBeGreaterThanOrEqual(4.5)
     }
   })
-})
 
-describe("no blob behind the window", () => {
-  it("the window has no glow of its own", () => {
-    expect(renderToString(<HeroScene />)).not.toContain("sc-hero-glow")
-    expect(css).not.toContain(".sc-hero-glow")
-  })
-
-  it("the hero's one glow is a soft brand wash behind its top, centred, and decorative", () => {
-    expect(hero.match(/(?<![\w-])hero-glow(?![\w-])/g)).toHaveLength(1)
-    expect(hero).toMatch(/<div aria-hidden="true" className="hero-glow[ "]/)
-    expect(at("hero-glow")).toBeLessThan(at('className="container-x"'))
-    const glow = rule(".hero-glow")
-    expect(glow).toMatch(/radial-gradient\([^;]*at 50% \d+%,\s*rgb\(var\(--brand\) \/ 0\.1\d?\)/)
-    expect(glow).toMatch(/pointer-events:\s*none/)
-  })
-
-  it("fades in from nothing at the section's top, so no edge shows under the nav", () => {
-    // The wash starts at the section's top, where the radial is already a
-    // few per cent in: a mask takes it from nothing to full over its top.
-    const glow = rule(".hero-glow")
-    for (const prop of ["-webkit-mask-image", "mask-image"]) {
-      expect(glow).toMatch(new RegExp(`(?:^|;)\\s*${prop}:\\s*linear-gradient\\(to bottom, transparent, #000 \\d+px\\);`))
-    }
-    expect(rule(".dark .hero-glow")).not.toMatch(/mask/)
+  // Sorted in depth with its walls, a face was not painted once the box was scrolled half off the screen.
+  it("are painted in their order in the page, the face last, never sorted in depth", () => {
+    expect(css).not.toMatch(/transform-style:/)
+    expect(rules(".hb-bay")).toMatch(/perspective: var\(--p\)/)
+    const bay = html.slice(html.indexOf('class="hb-bay"'), html.indexOf('class="hb-name"'))
+    expect([...bay.matchAll(/class="hb-(cast|wall|tray|face)"/g)].map((m) => m[1])).toEqual(["cast", "wall", "wall", "tray", "face"])
   })
 })
 
-describe("the hero's sizes come from the one table", () => {
-  const extend = (config.theme?.extend ?? {}) as Record<string, Record<string, string>>
-
-  it("the column is max-w-hero, APP.hero.column wide", () => {
-    expect(hero).toMatch(/<div className="mx-auto flex max-w-hero flex-col items-center text-center">/)
-    expect(extend.maxWidth?.hero).toBe(`${APP.hero.column}px`)
-  })
-
-  it("the glow is h-hero-glow, APP.hero.glow tall, and the stylesheet sets no height of its own", () => {
-    expect(hero).toMatch(/<div aria-hidden="true" className="hero-glow h-hero-glow" \/>/)
-    expect(extend.height?.["hero-glow"]).toBe(`${APP.hero.glow}px`)
-    expect(rule(".hero-glow")).not.toMatch(/(?:^|;)\s*height:/)
-  })
-
-  it("the key's tiles are round by the tile's own shape, not an override", () => {
-    const areas = readFileSync(join(root, "components/site/Areas.tsx"), "utf8")
-    expect(areas).not.toMatch(/className="[^"]*!/)
-    expect(areas).toMatch(/<AreaTile area=\{a\} shape="round" \/>/)
-    expect(renderToString(<AreaLegend />).match(/rounded-pill/g)).toHaveLength(14)
+describe("the box's scale", () => {
+  // tan(atan2()) over 100vw came out negative in Safari (the box stood on its head) and as nothing in Firefox.
+  it("is a plain number above zero at every width, never worked out in the browser", () => {
+    const steps = [...css.matchAll(/--k: ([^;]+);/g)].map((m) => m[1]!)
+    expect(steps.length).toBeGreaterThan(20)
+    for (const k of steps) expect(k).toMatch(/^(0\.[5-9]\d*|1(\.\d+)?)$/)
   })
 })
 
-describe("the area tiles land, once", () => {
-  const html = renderToString(<AreaLegend />)
-
-  it("are the seven areas, in order, each its name on a pill with its own hue's tile", () => {
-    expect(html).toMatch(/^<ul aria-label="What is in OneCamp" class="hero-land /)
-    const chips = [...html.matchAll(/<li class="[^"]*\brounded-pill\b[^"]*"><span aria-hidden="true" class="([^ "]+)[^>]*>[\s\S]*?<\/span>([^<]+)<\/li>/g)].map((m) => [m[1], m[2]])
-    const hue = (a: (typeof AREAS)[number]) => (AREA[a].hue === "agent" ? "[--hue:var(--agent)]" : `hue-${AREA[a].hue}`)
-    expect(chips).toEqual(AREAS.map((a) => [hue(a), AREA[a].label]))
+describe("the box's one move", () => {
+  it("is the first drawer opening, once, in CSS", () => {
+    expect(css).not.toMatch(/infinite|alternate|animation-iteration-count/)
+    expect(html).toMatch(/<div class="hb-works" data-boot="">/)
   })
 
-  it("show from sm; a phone goes from the ways in straight to the product", () => {
-    expect(hero).toMatch(/<AreaLegend className="[^"]*\bhidden sm:flex\b[^"]*" \/>/)
-    expect(html).not.toMatch(/^<ul[^>]*class="[^"]*(?<![-:])\bflex\b(?!-)/)
-  })
-
-  it("answer no pointer: a key, not a menu", () => {
-    expect(html).not.toMatch(/<a |<button|data-interactive|cursor-pointer|hover:/)
-  })
-
-  it("drop in with a −6° tilt over the enter step, 60 ms apart, one time", () => {
-    const land = rule(".hero-land > *")
-    expect(land).toMatch(/animation:\s*hero-land var\(--d-page\) var\(--ease\) both;/)
-    expect(land).not.toMatch(/infinite|\b[2-9]\b\s*;/)
-    expect(APP.motion.durations.page).toBeLessThanOrEqual(700)
-    const frames = keyframes("hero-land")
-    expect(frames).toMatch(/from\s*\{[^}]*opacity:\s*0;/)
-    expect(frames).toMatch(/transform:\s*translateY\(calc\(-\d+px \* var\(--motion\)\)\) rotate\(calc\(-6deg \* var\(--motion\)\)\);/)
-    const delays = [...css.matchAll(/\.hero-land > \*:nth-child\((\d)\)\s*\{\s*animation-delay:\s*(\d+)ms;\s*\}/g)].map((m) => [Number(m[1]), Number(m[2])])
-    expect(delays.map(([n]) => n)).toEqual([1, 2, 3, 4, 5, 6, 7])
-    for (let i = 1; i < delays.length; i++) expect(delays[i]![1] - delays[i - 1]![1]).toBe(60)
-  })
-})
-
-describe("the main call to action beckons twice, then holds still", () => {
-  it("is the hero's live demo button, and nothing else on the page beckons", () => {
-    expect(page.match(/\bbeckon\b/g)).toHaveLength(1)
-    const waysIn = /function HeroWaysIn[\s\S]*?\n}\n/.exec(page)?.[0] ?? ""
-    expect(waysIn).toMatch(/<ButtonLink href=\{site\.demoStartUrl\} external variant="brand" size="xl" arrow className="beckon">\s*Try the live demo/)
-    expect(close).not.toContain("beckon")
-  })
-
-  it("is a brand ring on its own layer beside the button, two pulses under 700 ms each, then none", () => {
-    expect(rule(".beckon")).toMatch(/position:\s*relative/)
-    const ring = rule(".beckon::after")
-    expect(ring).toMatch(/pointer-events:\s*none/)
-    expect(ring).toMatch(/border-radius:\s*inherit/)
-    // At rest the ring is not there; its spread is times --motion.
-    expect(ring).toMatch(/opacity:\s*0;/)
-    expect(ring).toMatch(/box-shadow:\s*0 0 0 calc\(\d+px \* var\(--motion\)\) rgb\(var\(--brand\) \/ 0\.\d+\);/)
-    const m = /animation:\s*beckon (\d+)ms var\(--ease(-std)?\) (\d+)ms 2 both;/.exec(ring)
-    expect(m, ring).not.toBeNull()
-    expect(Number(m![1])).toBeLessThanOrEqual(700)
-    // It ends hidden, and it only fades and widens a hair (times --motion).
-    const frames = keyframes("beckon")
-    expect(frames).toMatch(/to\s*\{[^}]*opacity:\s*0;/)
-    for (const t of frames.matchAll(/transform:\s*([^;]+);/g)) expect(t[1], t[0]).toMatch(/^scale\(calc\(1 [+-] 0\.0\d \* var\(--motion\)\)\)$/)
-  })
-
-  it("under reduced motion, the ring never shows and the tiles only fade", () => {
+  it("is still under reduced motion, and so is every drawer after it", () => {
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"))
-    expect(reduced).toMatch(/\.beckon::after[^{]*\{\s*animation:\s*none;/)
-    // The tiles keep a plain fade there, and every distance and turn they
-    // make anywhere is times --motion (0 there).
-    expect(reduced).toMatch(/\.hero-land > \*\s*\{\s*animation-name:\s*hero-fade;/)
-    expect(keyframes("hero-fade")).not.toMatch(/transform/)
-    for (const m of keyframes("hero-land").matchAll(/transform:\s*([^;]+);/g)) {
-      if (m[1]!.trim() === "none") continue
-      for (const fn of m[1]!.matchAll(/(translate\w*|rotate)\(([^()]*(\([^()]*\))?[^()]*)\)/g)) expect(fn[2], fn[0]).toMatch(/var\(--motion\)/)
-    }
+    const [, sel, body] = /\{\s*([^{}]+)\{([^{}]*)\}/.exec(reduced)!
+    for (const c of [".hb-face", ".hb-tray", ".hb-wall", ".hb-cast", ".hb-bounce", ".hb-screen", ".hb-screen[data-on]"]) expect(sel!.split(",").map((s) => s.trim()), c).toContain(c)
+    expect(body).toMatch(/transition: none; animation: none !important/)
+  })
+})
+
+describe("the name plate", () => {
+  it("is a labelled text field that says what to do, capped, with nothing to send", () => {
+    const strip = html.slice(html.indexOf('class="hb-strip"'))
+    expect(strip).toMatch(/<label class="hb-plate"><span class="sr-only">Your team&#x27;s name, on the box<\/span>/)
+    expect(strip).toMatch(/<input [^>]*placeholder="Your team"/)
+    expect(strip).toMatch(/<input [^>]*maxLength="22"/i)
+    expect(strip).not.toMatch(/<form|name="/)
+    expect(text(strip)).toContain("Write your team's name")
   })
 })

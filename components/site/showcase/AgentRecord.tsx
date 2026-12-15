@@ -40,7 +40,7 @@ function OutcomeTag({ outcome }: { outcome: Outcome }) {
 }
 
 /** One entry (a feed HubRow): the agent's square with its kind badge, the sentence and its outcome, why, and when. */
-export function RecordRow({ e, item, state, meta = true, link }: { e: RecordEntry; item?: string; state?: "off" | "on"; meta?: boolean; link?: string }) {
+export function RecordRow({ e, item, state, link }: { e: RecordEntry; item?: string; state?: "off" | "on"; link?: string }) {
   return (
     <div className="sc-feedrow" data-sc-item={item} data-sc-state={state} data-sc-enter={item ? undefined : ""}>
       <span aria-hidden="true" className="relative">
@@ -77,7 +77,7 @@ export function RecordRow({ e, item, state, meta = true, link }: { e: RecordEntr
           {e.why}
         </span>
       </span>
-      {meta ? <span className="sc-feedrow-meta">{e.at}</span> : <span />}
+      <span className="sc-feedrow-meta">{e.at}</span>
     </div>
   )
 }
@@ -170,27 +170,6 @@ export function AgentRecordView({
             <RecordRow key={i} e={e} link={proving ? `link-${i}` : undefined} />
           ))}
         </div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * One entry on its own, on the floating surface: the hero's annotation, the
- * record that the refusal it shows was written.
- */
-export function RecordCard({ e }: { e: RecordEntry }) {
-  return (
-    <div className="sc sc-recordcard">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-2.5" style={{ borderColor: "var(--sc-line)" }}>
-        <span className="flex min-w-0 items-center gap-1.5 t-meta ink-3">
-          <Ico icon={ShieldCheck} size={12} style={{ color: "var(--sc-agent)" }} />
-          <span className="truncate">On the record, before it acted</span>
-        </span>
-        <Btn icon={ShieldCheck}>Prove it</Btn>
-      </div>
-      <div className="px-1">
-        <RecordRow e={e} meta={false} />
       </div>
     </div>
   )

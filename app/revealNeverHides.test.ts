@@ -46,23 +46,16 @@ describe("entrances never hide", () => {
     expect(JSON.stringify(css)).not.toMatch(/in-draw|v3-draw|strokeDash/)
   })
 
-  it("the hero's H1 and lead never take a fading class", () => {
-    const page = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
-    const h1 = page.match(/<h1 className="([^"]*)"/)?.[1] ?? ""
-    expect(h1).toContain("in-lift")
-    expect(h1).not.toMatch(/fx-fade|in-chip|fx-slide/)
-  })
-
-  it("the hero's product window has one entrance, a rise and a fade, stilled for reduced motion", () => {
-    // The window is drawn in markup now (components/site/showcase), and the H1
-    // is the page's LCP, so the window may fade in: 12px over 520ms, once. It
-    // has no glow of its own (the December refresh). Text a reader is reading
-    // never fades.
-    const css = readFileSync(join(process.cwd(), "components/site/showcase/hero.css"), "utf8")
-    expect(css).toMatch(/@keyframes sc-hero-rise \{\s*from \{\s*opacity: 0;\s*transform: translateY\(12px\);/)
-    expect(css).toMatch(/\.sc-hero-rise \{\s*animation: sc-hero-rise 520ms/)
-    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"))
-    expect(reduced).toMatch(/\.sc-hero-rise(,\s*[^{]+)? \{\s*animation: none;/)
-    expect(css).not.toContain("sc-hero-glow")
+  // The hero's words and its one move are held by app/homeHero.test.tsx: the
+  // H1 never fades or waits, and the box's first drawer opens once, in CSS,
+  // ending where the page without the animation stands.
+  it("the home hero's opening move ends on the box as it is drawn, so nothing waits for it to be seen", () => {
+    const css = readFileSync(join(process.cwd(), "components/site/box/box.css"), "utf8")
+    const frames = [...css.matchAll(/@keyframes (hb-[\w-]+) \{([^@]*?)\}\s*\}/g)]
+    expect(frames).toHaveLength(6)
+    for (const [, name, body] of frames) {
+      expect(body, name).toMatch(/^\s*from \{/)
+      expect(body, name).not.toMatch(/\bto \{|100%/)
+    }
   })
 })

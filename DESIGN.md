@@ -146,7 +146,6 @@ e^(−0.1745 × px) em (`tracking()` in `lib/appSystem.ts`).
 
 | Step | Size / line height | Use |
 |---|---|---|
-| `hero` | 68/70, 56/60, 42/46 | the home page's headline, two-tone |
 | `page` | 52/56, 44/48, 34/40 | an inner page's headline |
 | `close` | 56/60, 48/52, 36/40 | the final call to action |
 | `h2` | 44/50, 38/44, 32/38 | a section |
@@ -157,6 +156,10 @@ e^(−0.1745 × px) em (`tracking()` in `lib/appSystem.ts`).
 | `small` | 14/20 | secondary text |
 | `eyebrow` | 13/16, 510 | rare, grey, after a 7 px dot |
 | `price` | 44/48, tabular | a plan's price |
+
+The home page's headline is no step of the scale: it stands beside the box and is
+sized with it (`components/site/box/box.css`), Figtree 760 at 68/66 on a
+computer, 62/60 on a tablet and 41/40 on a phone.
 
 Every heading takes a step from this table; `typeScale.test.ts` refuses an
 arbitrary size on a heading. A heading set at a text size is drawn in Inter at
@@ -176,12 +179,13 @@ The app's own scale (14 px default UI, 15/23 message and doc body) is in
 - **Radius**, from `APP.radius`: 4 for kbd and checkboxes, 6 for chips, 8 for
   buttons, inputs and rows, 10 for an xl button and a segmented track, 12 for
   cards, menus and popovers, 16 for dialogs, pricing cards and the box's
-  panels, 20 for the tour's stage, 24 for the hero's canvas. Inner radius is
+  panels, 20 for the tour's stage. The box on the home page is an object, not a
+  surface, and keeps its own corners. Inner radius is
   outer radius minus the padding between them.
 - **Depth, not boxes.** Every surface sits on one step of the ladder
   (`ELEVATION`): `e1` at rest (cards, inputs, secondary buttons), `e2` raised
   (a hovered card, a piece of product on a stage), `e3` floating (menus,
-  popovers, floating chips), `e4` modal (dialogs, the hero's window). Each step
+  popovers, floating chips), `e4` modal (dialogs). Each step
   is a ring plus drops, with a top highlight in dark, so no surface needs a
   border as well. The primary button carries an inner highlight and a
   brand-tinted drop.
@@ -222,8 +226,11 @@ tint.
 - **The record.** Where a page argues that agents are on the record, it shows
   rows of the real record (`RecordRows`, from `public/sample-record.json`, the
   file /verify checks). Mono is for that data only.
-- **The camp.** The ring motif, the campfire glow behind the hero's window, the
-  footer's flag in the areas' colours.
+- **The box.** The home page opens on OneCamp as an object you own
+  (`components/site/box`): one small server on the floor, a drawer for each of
+  the seven areas in its area's colour, and the app's own page standing in the
+  slot in its lid. One light, flat paint, no outlines. The plate is a text field.
+- **The camp.** The ring motif, and the footer's flag in the areas' colours.
 
 ## Calls to action
 
@@ -249,7 +256,8 @@ refund; the demo and the free plan are how somebody tries it.
   Nothing shifts layout on hover or select.
 - **Transform and opacity only.** Transition named properties, never `all`
   (`noTransitionAll.test.ts`).
-- **Nothing moves on its own** but the hero's one story while it is on screen.
+- **Nothing moves on its own** but the box's first drawer, which opens once as
+  the home page does, and a tour's moment while it is on screen.
   No infinite loops, no reveal that hides content from a capture or a fast
   reader, no scale-in on dialogs.
 - **Reduced motion** stills everything (`reducedMotion.test.ts`); hover

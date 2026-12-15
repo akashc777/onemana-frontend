@@ -59,6 +59,13 @@ describe("the facts strip", () => {
     }
   })
 
+  it("says what is new above the facts, in the release's own words, opening its entry here; nothing when no release names itself", () => {
+    const html = renderToString(<FactsStrip release={release} pricing={defaultPricing} />)
+    expect(html.indexOf("A calmer workspace")).toBeLessThan(html.indexOf("<dl"))
+    expect(html).toMatch(/<p [^>]*>New:<!-- --> <a [^>]*href="\/changelog\/2026-10-10-a-calmer-workspace"[^>]*>A calmer workspace<\/a><\/p>/)
+    for (const r of [null, { last30: 34 }]) expect(renderToString(<FactsStrip release={r} pricing={defaultPricing} />)).not.toContain("New:")
+  })
+
   it("puts no number beside the star", () => {
     const html = renderToString(<FactsStrip release={release} pricing={defaultPricing} />)
     const star = html.slice(html.indexOf("Star on GitHub") - 400, html.indexOf("Star on GitHub") + 40)

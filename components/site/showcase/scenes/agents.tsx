@@ -1,6 +1,6 @@
 import { AppFrame, PhoneFrame } from "../AppFrame"
 import { AgentRecordView, RecordRow, type RecordEntry } from "../AgentRecord"
-import { STORY } from "../data"
+import { REFUSED } from "../data"
 import { PointerLayer } from "../motion/Pointer"
 import type { Script, Step } from "../SceneDirector"
 import { SIZES, type SceneSpec } from "./types"
@@ -15,8 +15,8 @@ import { SIZES, type SceneSpec } from "./types"
  * result drops in where the record's line was: "Chain intact".
  */
 const ENTRIES: RecordEntry[] = [
-  { ...STORY.record, why: "you are not a member of this channel" },
-  { ...STORY.record, verb: "is about to try", outcome: "attempt", why: "the permission check runs first, and is written down before it" },
+  { ...REFUSED, why: "you are not a member of this channel" },
+  { ...REFUSED, verb: "is about to try", outcome: "attempt", why: "the permission check runs first, and is written down before it" },
   { who: "Release Captain", verb: "acted as you ·", object: "created 2 tasks", outcome: "done", why: "Record the product walkthrough, Update the onboarding checklist", at: "10:15 AM" },
   { who: "Release Captain", verb: "acted as you ·", object: "posted in #engineering", outcome: "done", why: "Checklist status: 11 of 12 items are marked done", at: "9:38 AM" },
 ]

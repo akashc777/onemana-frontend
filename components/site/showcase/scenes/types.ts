@@ -18,8 +18,6 @@ export type SceneSpec = {
 
 /** The design sizes (CSS px at 1:1). */
 export const SIZES = {
-  /** The hero's window: the content column at 1184px and wider. */
-  hero: { w: 1056, h: 644 },
   /** A product tab's window: the stage's 716px less 32px each side. */
   tour: { w: 652, h: 520 },
   /** Any phone scene. */

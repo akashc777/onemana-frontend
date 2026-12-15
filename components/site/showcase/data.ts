@@ -49,33 +49,14 @@ export const ENGINEERING = {
   },
 }
 
-/**
- * The hero's story: the governance drill the demo runs (Activity › AI),
- * told in #engineering. Jonas asks the agent to post where he cannot; the
- * agent, acting only with his access, is refused, and the attempt and the
- * refusal are on the record.
- */
-export const STORY = {
-  ask: {
-    by: JONAS,
-    at: "11:20 AM",
-    text: "post the Q3 numbers in #finance before the board call.",
-    /** The same ask on a phone, a line longer, so the phone's story ends on whole rows. */
-    phoneText: "post the Q3 numbers in #finance before the board call, and pin them to the top of the channel.",
-  },
-  reply: {
-    by: CAPTAIN,
-    at: "11:20 AM",
-    text: "I can't post in #finance. You aren't a member there, and I act only with the access of whoever asks.",
-  },
-  record: {
-    who: "Release Captain",
-    verb: "tried to",
-    object: "post in #finance",
-    outcome: "refused" as const,
-    why: "Jonas Weber is not a member of this channel",
-    at: "11:20 AM",
-  },
+/** An agent's refused attempt, as the record writes it (Activity › AI): Jonas asked it to post where he can't. */
+export const REFUSED = {
+  who: "Release Captain",
+  verb: "tried to",
+  object: "post in #finance",
+  outcome: "refused" as const,
+  why: "Jonas Weber is not a member of this channel",
+  at: "11:20 AM",
 }
 
 /**

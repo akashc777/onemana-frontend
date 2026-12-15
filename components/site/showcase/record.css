@@ -145,15 +145,6 @@
   height: 12px;
 }
 
-/* The record as a card on its own (the hero's annotation): the floating
-   surface at e3, r12. */
-.sc-recordcard {
-  --sc-row-ground: var(--sc-pop);
-  border-radius: 12px;
-  background: var(--sc-pop);
-  box-shadow: var(--e-e3);
-}
-
 /* Prove it (MyAIActivityCard, aiActivityFeedRow): the chain link in each
    entry's gutter ticks moss in turn, and the result is the moss line
    "Chain intact". */

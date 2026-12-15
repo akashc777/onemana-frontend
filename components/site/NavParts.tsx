@@ -33,7 +33,7 @@ const LOOKS = {
 
 /**
  * The header: transparent at the top of the page, and once the page has
- * moved 40px the page at 85% under a blur with a hairline (globals.css
+ * moved 40px the page at 94% under a blur with a hairline (globals.css
  * .nav-bar[data-scrolled]). The blur is a class toggle, never there at the top.
  */
 export function NavBar({ children }: { children: ReactNode }) {
