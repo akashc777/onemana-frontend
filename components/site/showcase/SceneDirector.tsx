@@ -78,11 +78,11 @@ export function SceneDirector({ script, children }: { script: Script; children: 
   }, [script.stagger])
 
   // The scale is CSS (showcase.css .sc-stage); a browser without
-  // trigonometric functions gets the same number from here.
+  // trigonometric functions or registered properties gets the same number from here.
   useEffect(() => {
     const fit = root.current?.closest<HTMLElement>("[data-scene]")
     const stage = root.current?.querySelector<HTMLElement>(".sc-stage")
-    if (!fit || !stage || typeof ResizeObserver === "undefined" || CSS.supports?.("transform", "scale(tan(atan2(1px, 1px)))")) return
+    if (!fit || !stage || typeof ResizeObserver === "undefined" || ("CSSPropertyRule" in window && CSS.supports?.("transform", "scale(tan(atan2(1px, 1px)))"))) return
     const w = parseFloat(getComputedStyle(fit).getPropertyValue("--sc-w"))
     if (!w) return
     const ro = new ResizeObserver(() => stage.style.setProperty("--sc-k", String(fit.clientWidth / w)))

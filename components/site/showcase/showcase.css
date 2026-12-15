@@ -1047,9 +1047,16 @@
    width, scaled as a whole: the box keeps the design's aspect (so its height
    is reserved before anything paints), and the stage inside is the design
    size scaled by the column's width over the design's. The scale is CSS
-   (100cqw over the design width, as a number through atan2), so the server's
+   (the column's width over the design width, as a number through atan2; the
+   width is a registered length, since Safari gets the sum wrong and Firefox
+   drops it when 100cqw stands in it bare), so the server's
    picture is already the right size; SceneDirector sets the same number for
-   a browser without trigonometric functions. */
+   a browser without either. */
+@property --sc-col {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 .sc-fit {
   position: relative;
   width: 100%;
@@ -1073,7 +1080,8 @@
 }
 @supports (transform: scale(tan(atan2(1px, 1px)))) {
   .sc-stage {
-    --sc-k: tan(atan2(100cqw, calc(var(--sc-w) * 1px)));
+    --sc-col: 100cqw;
+    --sc-k: tan(atan2(var(--sc-col), calc(var(--sc-w) * 1px)));
   }
 }
 /* Rounded where the browser can: at its own size the quotient is
@@ -1081,7 +1089,7 @@
    its pixel grid (uneven gaps between letters). */
 @supports (transform: scale(round(nearest, tan(atan2(1px, 1px)), 0.0001))) {
   .sc-stage {
-    --sc-k: round(nearest, tan(atan2(100cqw, calc(var(--sc-w) * 1px))), 0.0001);
+    --sc-k: round(nearest, tan(atan2(var(--sc-col), calc(var(--sc-w) * 1px))), 0.0001);
   }
 }
 
