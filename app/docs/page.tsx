@@ -49,7 +49,7 @@ export default async function DocsIndexPage() {
       <div className="container-x pb-20 pt-10 sm:pt-14">
         {docs.length === 0 ? (
           <div className="max-w-md py-10">
-            <h2 className="ob-mid text-[28px] leading-8">The guides could not be loaded</h2>
+            <h2 className="ob-mid ob-h4">The guides could not be loaded</h2>
             <p className="mt-2 text-small text-muted-foreground">
               Try again in a minute. Your licence email has the install command, and support@onemana.dev answers
               anything in the meantime.

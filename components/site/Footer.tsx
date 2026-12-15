@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { footerLinks, site } from "@/lib/site";
-import { Cable } from "@/components/site/objects/parts";
+import { CableEnd } from "@/components/site/objects/parts";
 import { LogoRing } from "@/components/ui/v3";
 import { Icon } from "@/components/ui/icons";
 
@@ -46,24 +46,6 @@ function Group({ title, links, wide = false, children }: { title: string; links:
         {list}
       </div>
       {children}
-    </div>
-  );
-}
-
-/** The last of the cable, and the socket it goes into: one drawing for a wide page and one for a phone, so the plug is always in view. */
-function CableEnd({ w, d, x, className }: { w: number; d: string; x: number; className: string }) {
-  return (
-    <div aria-hidden="true" className={className}>
-      <Cable whole className="ob-run" viewBox={`0 0 ${w} 120`} d={d} />
-      <svg focusable="false" className="ob-run" viewBox={`0 0 ${w} 120`} preserveAspectRatio="xMidYMid meet">
-        <g transform={`translate(${x} 14)`}>
-          <rect width="92" height="92" rx="18" style={{ fill: "var(--ob-front)", stroke: "var(--ob-edge)" }} />
-          <rect x="18" y="20" width="56" height="52" rx="12" style={{ fill: "var(--ob-slot)" }} />
-          <circle cx="46" cy="11" r="4" fill="#1f9d57" />
-          <rect x="-46" y="26" width="72" height="40" rx="10" fill="#c2410c" />
-          <rect x="-43" y="27" width="66" height="4" rx="2" fill="#ff9a63" />
-        </g>
-      </svg>
     </div>
   );
 }

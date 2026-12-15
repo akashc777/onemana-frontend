@@ -314,3 +314,21 @@ export function Unplugged() {
     </svg>
   )
 }
+
+/** The last of the cable, and the socket it goes into: one drawing for a wide page and one for a phone, so the plug is always in view. */
+export function CableEnd({ w, d, x, className }: { w: number; d: string; x: number; className: string }) {
+  return (
+    <div aria-hidden="true" className={className}>
+      <Cable whole className="ob-run" viewBox={`0 0 ${w} 120`} d={d} />
+      <svg focusable="false" className="ob-run" viewBox={`0 0 ${w} 120`} preserveAspectRatio="xMidYMid meet">
+        <g transform={`translate(${x} 14)`}>
+          <rect width="92" height="92" rx="18" style={{ fill: "var(--ob-front)", stroke: "var(--ob-edge)" }} />
+          <rect x="18" y="20" width="56" height="52" rx="12" style={{ fill: "var(--ob-slot)" }} />
+          <circle cx="46" cy="11" r="4" className="ft-led" />
+          <rect x="-46" y="26" width="72" height="40" rx="10" className="ft-plug" />
+          <rect x="-43" y="27" width="66" height="4" rx="2" className="ft-plug-hi" />
+        </g>
+      </svg>
+    </div>
+  )
+}

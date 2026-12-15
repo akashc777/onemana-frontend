@@ -29,10 +29,10 @@ describe("spot illustrations", () => {
     expect(readFileSync("components/docs/DocsSearch.tsx", "utf8")).toMatch(/hits\.length === 0 \? \([\s\S]*<SpotSearch/);
   });
 
-  it("a docs address with no guide says so, with the error spot, the docs' search and the way to every guide", () => {
+  it("a docs address with no guide says so, with the box unplugged, the docs' search and the way to every guide", () => {
     const html = renderToString(<DocNotFound />);
     expect(html).toContain("There is no guide at this address");
-    expect(html).toContain("hue-dusk");
+    expect(html).toContain("M-1500 330 C -700 300 -420 390 -250 342");
     expect(html).toContain('type="search"');
     expect(html).toContain('href="/docs"');
   });

@@ -27,7 +27,7 @@ import { ICON_NAMES, ICON_STROKE, Icon } from "@/components/ui/icons"
 const ROOT = resolve(__dirname, "..")
 
 /** Files that may contain an <svg>: the icon set and the drawings. */
-const DRAWINGS = ["components/ui/icons.tsx", "components/ui/v3.tsx", "components/ui/graphics/", "components/site/box/Shell.tsx", "components/site/box/BoxHero.tsx"]
+const DRAWINGS = ["components/ui/icons.tsx", "components/ui/v3.tsx", "components/ui/graphics/", "components/site/box/Shell.tsx", "components/site/box/BoxHero.tsx", "components/site/objects/parts.tsx"]
 
 /**
  * The replicas of the app (components/site/showcase): they draw the APP'S

@@ -14,7 +14,7 @@ import { choiceLabel, choicePerPerson, choicePrice, cloudBuyHref, cloudChoices, 
 import { PLAN } from "@/lib/plans"
 import type { Pricing } from "@/lib/pricing"
 
-const Name = ({ children }: { children: string }) => <h2 className="ob-mid text-[30px] leading-9">{children}</h2>
+const Name = ({ children }: { children: string }) => <h2 className="ob-mid ob-h3">{children}</h2>
 
 function List({ items }: { items: readonly string[] }) {
   return (
@@ -92,14 +92,14 @@ export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }
             <Link href={PLAN.free.href} className="ob-plate-btn">{PLAN.free.cta}</Link>
           </Box>
           <Box paint="calendar">
-            <h3 className="ob-mid text-[26px] leading-8">{PLAN.licence.name}</h3>
+            <h3 className="ob-mid ob-h4">{PLAN.licence.name}</h3>
             <PlanPrice pricing={pricing} inr={pricing.lifetime_inr} cadence="one-time" licence why="/pricing#currency" className="mt-2" />
             <p className="pb-fits">Everyone on your server, for good.</p>
             <Link href={PLAN.licence.href} className="ob-plate-btn">{PLAN.licence.cta}</Link>
           </Box>
           {pricing.cloud_configured && (
             <Box paint="chat">
-              <h3 className="ob-mid text-[26px] leading-8">{PLAN.cloud.name}</h3>
+              <h3 className="ob-mid ob-h4">{PLAN.cloud.name}</h3>
               <PlanPrice pricing={pricing} inr={pricing.cloud_inr} cadence="/mo" why="/pricing#currency" className="mt-2" />
               <p className="pb-fits">We run it for you, on a machine {PEOPLE.cloud(pricing.cloud_seats)}.</p>
               <Link href={PLAN.cloud.href} className="ob-plate-btn">{PLAN.cloud.cta}</Link>

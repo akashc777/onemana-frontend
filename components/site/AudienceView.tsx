@@ -125,7 +125,7 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
 
       {/* Where the rival is better, said large, and the packing list for leaving it. */}
       {(a.rival || a.move) && (
-        <section data-paint={area ?? "plate"} className="ob-paint mt-16 py-16 sm:mt-24 sm:py-24">
+        <section data-paint={area ?? "plate"} className="ob-paint mt-16 sm:mt-24 py-section sm:py-section-lg">
           <div className="container-x au-leave">
             {a.rival && (
               <section aria-labelledby="they-win">
@@ -146,7 +146,7 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
             )}
             {a.move && (
               <section aria-labelledby="move" className="strip">
-                <h2 id="move" className="ob-mid text-[30px] leading-9">{a.move.title}</h2>
+                <h2 id="move" className="ob-mid ob-h3">{a.move.title}</h2>
                 <ol className="au-pack">
                   {a.move.steps.map((step) => (
                     <li key={step}>{step}</li>
@@ -161,7 +161,7 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
 
       {/* The evidence, on the page that sells it: two rows of a real record, on the paper it prints on. */}
       {a.slug === "compliance" && (
-        <section data-paint="plate" className="ob-paint mt-16 py-16 sm:mt-24 sm:py-24">
+        <section data-paint="plate" className="ob-paint mt-16 sm:mt-24 py-section sm:py-section-lg">
           <div className="container-x">
             <h2 className="ob-big ob-h2">What the record looks like</h2>
             <div data-record className="strip mt-10 max-w-[860px]">

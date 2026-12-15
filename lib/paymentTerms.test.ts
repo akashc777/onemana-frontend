@@ -53,7 +53,7 @@ describe("the money rule", () => {
   it("says the offer before the rule, in one sentence used everywhere", () => {
     expect(MONEY_RULE).toBe(`Try it first: the live demo, and the free plan for up to ${FREE_SEATS} people. Payments are final.`);
     expect(MONEY_RULE.indexOf("live demo")).toBeLessThan(MONEY_RULE.indexOf("Payments are final"));
-    for (const file of ["components/site/PlanColumns.tsx", "app/buy/BuyCheckout.tsx", "components/site/AudienceView.tsx"]) {
+    for (const file of ["components/site/PlanBoxes.tsx", "app/buy/BuyCheckout.tsx"]) {
       const src = readFileSync(join(process.cwd(), file), "utf8");
       expect(src, file).toContain("<MoneyRule");
       expect(src, file).not.toMatch(/No trials or refunds/);

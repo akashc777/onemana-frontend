@@ -266,7 +266,7 @@ body {
     height: 4px;
     margin-left: -0.75rem;
     border-radius: 2px;
-    background: #e8590c;
+    background: var(--ob-cable);
     view-transition-name: nav-mark;
   }
   @media (max-width: 767.98px) {

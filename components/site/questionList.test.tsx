@@ -27,17 +27,18 @@ describe("questions and answers", () => {
     })
 
     // The home page groups its six (site.md S13): Paying, Running it, AI and data.
-    it("is what the home page (in groups), /pricing and the audience pages use", () => {
+    it("is what the home page uses, in groups", () => {
         const home = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
         expect(home).toContain("<QuestionGroups")
         for (const label of ["Paying", "Running it", "AI and data"]) expect(home).toContain(`label: "${label}"`)
         expect(home.indexOf("whyRupees")).toBeLessThan(home.indexOf('label: "Running it"'))
-        // /pricing folds its questions into accordions (site.md S13, P4),
-        // each a <details> with its <summary>; the trial question opens first.
+    })
+
+    it("is the box's question drawers on /pricing and the audience pages", () => {
         const pricing = readFileSync(join(process.cwd(), "app/pricing/page.tsx"), "utf8")
-        expect(pricing).toContain("<QuestionAccordion items={questions} open={[0, 2]} />")
+        expect(pricing).toMatch(/<Questions title="[^"]+" items=\{questions\}/)
         const audience = readFileSync(join(process.cwd(), "components/site/AudienceView.tsx"), "utf8")
-        expect(audience).toMatch(/<Question(List|Accordion)/)
+        expect(audience).toContain("<Questions ")
         expect(audience).not.toMatch(/FaqItem/)
     })
 })

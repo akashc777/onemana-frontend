@@ -9,6 +9,7 @@
   --ob-floor: #cbdcf8; --ob-floor-far: #bed3f5; --ob-ground: #7f9ed6;
   --ob-lid: #fdfcfa; --ob-lid-far: #e4e0d7; --ob-edge: #d4d0c6; --ob-front-hi: #f6f4f0; --ob-front: #f0eee8; --ob-front-lo: #e7e4dc;
   --ob-lit: #fff; --ob-low: #d3cfc4; --ob-gap: #bdb8ac; --ob-slot: #24211c; --ob-rubber: #57534a; --ob-print: #625c4f;
+  --ob-cable: #e8590c; --ob-ink: #16171b;
   --ob-plate: #16171b; --ob-plate-ink: #fff; --ob-paper: #f8f1e0; --ob-paper-line: #d9d3c5; --ob-cast: rgb(58 48 30 / 0.3); --qa-ink: 22 23 27;
 }
 .dark {
@@ -33,10 +34,16 @@
 :where(.ob-big, .ob-mid) { margin: 0; }
 .ob-mid { font-family: var(--font-figtree), var(--font-sans), sans-serif; font-weight: 700; letter-spacing: -0.028em; color: rgb(var(--foreground)); }
 .ob-h2 { font-size: 54px; line-height: 54px; max-width: 14em; }
+/* The smaller headings: three steps, one leading each. */
+.ob-h3 { font-size: 30px; line-height: 36px; }
+.ob-h4 { font-size: 26px; line-height: 32px; }
+.ob-h5 { font-size: 22px; line-height: 28px; }
 .ob-plate-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border-radius: 12px; background: var(--ob-plate); color: var(--ob-plate-ink); font-weight: 620; font-size: 16px; box-shadow: 0 1px 2px rgb(40 32 16 / 0.35), inset 0 1px 0.5px rgb(255 255 255 / 0.22); transition: transform 90ms; }
 .ob-plate-btn:active { transform: scale(0.98); }
 .ob-paint .ob-plate-btn { background: #fff; color: #16171b; }
 .ob-box[data-paint] .ob-plate-btn { background: #16171b; color: #fff; }
+/* A plate that stays ink in both themes, where the page around it is paper. */
+.ob-plate-btn.ob-ink-btn { background: var(--ob-ink); color: #fff; }
 
 /* THE ROOM: the words on the wall, the object on the floor, the cable along it. */
 .ob-top { position: relative; isolation: isolate; overflow: clip; padding-top: 64px; }
@@ -142,8 +149,7 @@ body:has(.hm-plug) .ft { padding-top: 0; background: var(--ob-floor); } body:has
   .ob-small { padding-top: 22px; --floor: 96px; } .ob-small .ob-words { padding-bottom: 20px; } .ob-small .ob-thing { width: 250px; margin-left: auto; padding-bottom: 16px; }
   .ob-h1-calm { font-size: 38px; line-height: 39px; }
   .ob-h2 { font-size: 38px; line-height: 38px; }
-  .ob-h1-calm { font-size: 54px; line-height: 54px; max-width: 13em; }
-.ob-lead { margin-top: 14px; font-size: 17px; line-height: 25px; }
+  .ob-lead { margin-top: 14px; font-size: 17px; line-height: 25px; }
   .ob-thing { padding-bottom: 34px; }
   .pb-row { grid-template-columns: 1fr; gap: 44px; padding-bottom: 48px; }
   .qa summary { font-size: 19px; line-height: 24px; min-height: 64px; padding: 12px 16px 12px 28px; gap: 14px; }
@@ -243,4 +249,9 @@ body:has(.hm-plug) .ft { padding-top: 0; background: var(--ob-floor); } body:has
 @media (hover: hover) { .bl-tile:hover { transform: translateY(-3px); box-shadow: 0 16px 24px -16px var(--ob-cast), inset 0 1.5px 1px rgb(255 255 255 / 0.42), inset 0 -2px 2px var(--c2); } }
 .bl-tile:active { transform: scale(0.99); transition-duration: 90ms; }
 .bl-tile:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .bl-lead .post-cover img, .bl-tile { transition: none; } .bl-lead:hover .post-cover img, .bl-tile:hover, .bl-tile:active { transform: none; } }
 .bl-pic { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: rgb(0 0 0 / 0.18); }
+/* The socket at the cable's end, in the footer: its light and the plug. */
+.ft-led { fill: #1f9d57; }
+.ft-plug { fill: #c2410c; }
+.ft-plug-hi { fill: #ff9a63; }

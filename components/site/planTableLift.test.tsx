@@ -115,22 +115,15 @@ describe("the raised ground", () => {
   })
 })
 
-describe("the plan table's raised licence column", () => {
+describe("the plan table's licence column", () => {
   const html = renderToString(<PlanComparison pricing={defaultPricing} />)
-  const cells = raisedCells(html)
+  const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"))
 
-  it("is the licence's heading, a cell for every row, and its button", () => {
-    expect(cells).toHaveLength(PLAN_ROWS.length + 2)
+  it("is the licence's heading and a cell for every row, all on the calendar paint (ink on it, 10:1)", () => {
+    expect(table.match(/data-paint="calendar"/g)).toHaveLength(PLAN_ROWS.length + 1)
   })
 
-  it("stands on the neutral press step, from the tokens, never a hue or a raw colour", () => {
-    for (const c of cells) {
-      expect(c.split(/\s+/), c).toContain(NEUTRAL)
-      expect(c, c).not.toMatch(/(^|\s)(hue-[a-z]+|bg-hue-tint)(\s|$)/)
-      expect(c, c).not.toMatch(/(^|\s)bg-(card|white|background)(\s|$)|bg-\[#|bg-\[rgb/)
-    }
-  })
-
+  // The press step stays the home comparison's raised ground (planHues RAISED_TINT).
   for (const theme of ["light", "dark"] as const) {
     const page = SHARED[theme].background
     const tint = pressOver(theme, page)

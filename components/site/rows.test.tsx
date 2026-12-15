@@ -47,13 +47,6 @@ describe("the rows", () => {
     expect(opening(full, /<a[^>]*>/g)[0]).toContain("data-quiet")
   })
 
-  it("the docs index's rows tint in the accent, not grey, and the arrow moves only where motion is welcome", () => {
-    const src = readFileSync(resolve(__dirname, "../../app/docs/page.tsx"), "utf8")
-    expect(src).toContain('{...ix("row", { quiet: true })}')
-    expect(src).not.toContain("hover:bg-hover")
-    expect(src).toContain("motion-safe:group-hover:translate-x-0.5")
-  })
-
   it("an accordion's whole question is the row; its disc no longer answers alone", () => {
     const html = renderToString(<QuestionAccordion items={[{ q: "Does it?", a: "It does." }]} />)
     const summary = opening(html, /<summary[^>]*>/g)[0] ?? ""

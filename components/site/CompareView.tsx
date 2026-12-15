@@ -59,7 +59,7 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                     </p>
                     <div className="mt-9 flex flex-wrap gap-3">
                         <a href={site.demoDrillUrl()} target="_blank" rel="noreferrer" className="ob-plate-btn">Run the drill in the demo</a>
-                        <a href="/verify" className="inline-flex min-h-12 items-center px-4 font-[620] underline underline-offset-4">Check a record yourself</a>
+                        <a href="/verify" className="link inline-flex min-h-12 items-center px-4 font-[620]">Check a record yourself</a>
                     </div>
                 </div>
             </section>
@@ -73,7 +73,7 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                             <li key={a.name} className="port">
                                 <span aria-hidden="true" className="port-hole" />
                                 <div>
-                                    <h3 className="ob-mid text-[22px] leading-7"><a href={a.source} target="_blank" rel="noreferrer" className="link-quiet">{a.name}</a></h3>
+                                    <h3 className="ob-mid ob-h5"><a href={a.source} target="_blank" rel="noreferrer" className="link-quiet tap-target">{a.name}</a></h3>
                                     <p className="m-0 mt-2 text-foreground">{a.connects}.</p>
                                     <p className="m-0 mt-2 text-muted-foreground">{a.billing}.</p>
                                 </div>
@@ -104,7 +104,7 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                             </dl>
                             <p className="mb-0 mt-8 text-small text-muted-foreground">
                                 No software meets a regulation for you, and anyone selling you that promise is selling something they cannot deliver. You can check every line here on a running install. Whether it satisfies an obligation is for you and your counsel.{" "}
-                                <a href={RECORD_KEEPING_SOURCE} target="_blank" rel="noreferrer" className="font-[620] underline underline-offset-4">Read Article 12</a>.
+                                <a href={RECORD_KEEPING_SOURCE} target="_blank" rel="noreferrer" className="link font-[620]">Read Article 12</a>.
                             </p>
                         </div>
                     </div>
@@ -121,7 +121,7 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                     {/* The tool, struck out by the cable's own orange, over what does its work here. */}
                     {cancels.map((c) => (
                         <div key={c.tool}>
-                            <h3 className="ob-mid text-[24px] leading-8 line-through decoration-[#e8590c] decoration-[3px]">{c.tool}</h3>
+                            <h3 className="ob-mid ob-h4 line-through decoration-[color:var(--ob-cable)] decoration-[3px]">{c.tool}</h3>
                             <p className="mt-1 text-body text-muted-foreground">{c.surface}</p>
                         </div>
                     ))}

@@ -55,7 +55,7 @@ export default function TemplatesPage() {
               <li key={t.id} className={gallerySpans(templates.length)[i]}>
                 <Link href={`/templates/${t.id}`} data-paint={AREAS.find((x) => areaHue(x) === hueFor(t.id))} className="ob-paint tp-tile">
                   <TemplateTile id={t.id} />
-                  <h2 className="ob-mid mt-5 text-[25px] leading-[29px]">{t.name}</h2>
+                  <h2 className="ob-mid ob-h4 mt-5">{t.name}</h2>
                   <p className="m-0 mt-2 flex-1 text-balance text-body">{t.description}</p>
                   {/* A bar a week, as tall as that week's share of the plan's tasks; they stand up under the pointer. */}
                   <span aria-hidden="true" className="tp-weeks">

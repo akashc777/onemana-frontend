@@ -74,14 +74,14 @@ export default async function OpenSourcePage() {
         <h2 className="ob-big ob-h2 !max-w-none">Run it yourself, either way</h2>
         <div className="mt-8 grid items-end gap-8 md:grid-cols-2">
           <Box className="h-full" front="sm:!p-9">
-            <h3 className="ob-mid text-[28px] leading-8">From source</h3>
+            <h3 className="ob-mid ob-h4">From source</h3>
             <p className="m-0 mt-4 text-[17px] leading-[27px] text-foreground">
               Clone the server and build it with the script its README names. It runs for any number of people under AGPL-3.0, and you rebuild it to update.
             </p>
             <p className="m-0 mt-5 text-body text-foreground"><Out href={L.readme}>The steps, in the README</Out></p>
           </Box>
           <Box paint="projects" className="h-full" front="sm:!p-9">
-            <h3 className="ob-mid text-[28px] leading-8">The official release</h3>
+            <h3 className="ob-mid ob-h4">The official release</h3>
             <p className="m-0 mt-4 text-[17px] leading-[27px]">
               One command on a server with 4 GB of RAM installs it, and one command updates it. It is free for up to {FREE_SEATS} people; a licence removes the limit and adds company sign-in.
             </p>
@@ -111,7 +111,7 @@ export default async function OpenSourcePage() {
           {HELP.map((h) => (
             <li key={h.href}>
               <a href={h.href} target="_blank" rel="noreferrer" data-paint={h.paint} className="ob-paint tp-tile">
-                <h3 className="ob-mid text-[28px] leading-8">{h.title}</h3>
+                <h3 className="ob-mid ob-h4">{h.title}</h3>
                 <p className="m-0 mt-3 flex-1 text-body">{h.line}</p>
                 <p className="m-0 mt-6 text-body font-[640] underline decoration-[1.5px] underline-offset-4">{h.link}<NewTabMark /></p>
               </a>

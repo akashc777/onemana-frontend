@@ -106,12 +106,19 @@ describe("the tabs and the Cloud size", () => {
   })
 
   // H9 and B2: a grey hover, never the tab's own hue.
-  it("the product tabs and the blog's topics hover in their own hue", () => {
+  it("the home page's product tabs hover in their own hue", () => {
     const tabs = tags(renderToString(<ProductTabs first={firstTourScene()} />), /<button[^>]*role="tab"[^>]*>/g)
     expect(tabs.map((t) => /data-hue="(\w+)"/.exec(t)?.[1])).toEqual(["dusk", "moss", "sun", "sky", "agent", "agent"])
+    for (const t of tabs) {
+      expect(t).toContain('data-interactive="tab"')
+      expect(t).not.toMatch(/\b(hover:|bg-card|shadow-e2 )/)
+    }
+  })
+
+  it("the blog's topics hover in their own hue", () => {
     const topics = tags(renderToString(<TopicFilter target="x" />), /<button[^>]*aria-pressed[^>]*>/g)
     expect(topics.length).toBeGreaterThan(3)
-    for (const t of [...tabs, ...topics]) {
+    for (const t of topics) {
       expect(t).toContain('data-interactive="tab"')
       expect(t).not.toMatch(/\b(hover:|bg-card|shadow-e2 )/)
     }

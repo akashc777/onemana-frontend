@@ -149,9 +149,14 @@ describe("/changelog", () => {
     expect(readerText(html)).not.toMatch(/\bv\d+\.\d+/)
   })
 
-  it("throws rather than cache an empty changelog when GitHub does not answer", async () => {
+  it("throws on the live server rather than cache an empty changelog when GitHub does not answer", async () => {
     entries = null
-    await expect(ChangelogPage()).rejects.toThrow(/GitHub/)
+    vi.stubEnv("NODE_ENV", "production")
+    try {
+      await expect(ChangelogPage()).rejects.toThrow(/GitHub/)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
 

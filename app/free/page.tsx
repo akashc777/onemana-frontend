@@ -71,7 +71,7 @@ export default function FreePage() {
             key from your purchase email.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a href="/pricing" className="ob-plate-btn !bg-[#16171b] !text-white">See paid plans</a>
+            <a href="/pricing" className="ob-plate-btn ob-ink-btn">See paid plans</a>
             <ButtonLink href={site.demoStartUrl} external variant="ghost" size="xl">
               Try the live demo first
             </ButtonLink>

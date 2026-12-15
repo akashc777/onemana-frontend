@@ -97,7 +97,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
         )}
 
         <header className={cover ? "mt-10" : "mt-8"}>
-          <h1 className="ob-big m-0 text-[38px] leading-[41px] sm:text-[54px] sm:leading-[56px]">
+          <h1 className="ob-big ob-h1-calm">
             {post.title}
           </h1>
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-small text-muted-foreground">

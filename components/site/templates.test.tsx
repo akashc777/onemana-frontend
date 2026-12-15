@@ -4,29 +4,32 @@ import { describe, expect, it } from "vitest"
 import TemplatesPage from "@/app/templates/page"
 import { gallerySpans } from "@/components/site/gallery"
 import { TemplateView } from "@/components/site/TemplateView"
+import { AREAS, areaHue } from "@/lib/areas"
 import { hueFor } from "@/lib/campHue"
 import { templates } from "@/lib/templates"
 
 /**
  * The template gallery: each template in its identity colour, as a project is
- * in the app, cards that answer the pointer because the whole card is the
- * link, and the site's own focus ring rather than one of the card's.
+ * in the app, as the paint of that colour's area; the whole tile is the link.
  */
 describe("the template gallery", () => {
     const html = renderToString(<TemplatesPage />)
     const cards = html.match(/<a[^>]*href="\/templates\/[^"]+"[^>]*>/g) ?? []
 
-    it("lifts a card under the pointer and keeps the site's focus ring", () => {
+    it("makes the whole painted tile the link, with the tile's own focus ring", () => {
         expect(cards.length).toBe(templates.length)
         for (const a of cards) {
-            // The interaction layer's card: the lift, and .99 when pressed.
-            expect(a).toContain('data-interactive="card"')
+            expect(a).toContain('class="ob-paint tp-tile"')
             expect(a).not.toMatch(/outline-none|focus-visible:ring/)
         }
     })
 
-    it("marks each template with its identity colour", () => {
-        for (const t of templates) expect(html).toContain(`data-hue="${hueFor(t.id)}"`)
+    it("paints each template in the area paint of its identity colour", () => {
+        for (const t of templates) {
+            const paint = AREAS.find((a) => areaHue(a) === hueFor(t.id))
+            expect(paint, t.id).toBeDefined()
+            expect(html).toContain(`data-paint="${paint}"`)
+        }
     })
 })
 

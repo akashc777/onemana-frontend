@@ -28,7 +28,7 @@ export function PlanComparison({ pricing }: { pricing: Pricing }) {
             <td />
             {plans.map((p) => (
               <th key={p.key} scope="col" data-paint={p.key === "lifetime" ? "calendar" : undefined}>
-                <span className="ob-mid text-[26px] leading-8">{p.name}</span>
+                <span className="ob-mid ob-h4">{p.name}</span>
               </th>
             ))}
           </tr>
@@ -51,7 +51,7 @@ export function PlanComparison({ pricing }: { pricing: Pricing }) {
       <div className="mt-8 grid gap-4 md:hidden">
         {plans.map((p) => (
           <div key={p.key} data-paint={p.key === "lifetime" ? "calendar" : undefined} className={`rounded-2xl p-6 ${p.key === "lifetime" ? "ob-paint" : "bg-card shadow-e1"}`}>
-            <h3 className="ob-mid text-[26px] leading-8">{p.name}</h3>
+            <h3 className="ob-mid ob-h4">{p.name}</h3>
             <dl className="mt-4 grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-2 pt-1 text-small">
               {PLAN_ROWS.map((row) => (
                 <div key={row.key} className="contents">

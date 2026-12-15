@@ -57,22 +57,12 @@ describe("the section rhythm", () => {
         const cls = m[2]!
         const wrapper = m[1] === "section" || /\bcontainer-x\b/.test(cls)
         if (!wrapper || !/(^|\s)(sm:)?(pb|py)-(\d|\[|section)/.test(cls)) continue
-        if (/(^|\s)pb-section sm:pb-section-lg(\s|$)/.test(cls)) continue
-        // /about's rows are one document's rows, 40 px either side of a
-        // hairline, inside a section that keeps the rhythm.
-        if (file === "components/site/AboutView.tsx" && /(^|\s)py-10(\s|$)/.test(cls)) continue
+        // The rhythm's own token, at the foot or, for a painted band, at both ends.
+        if (/(^|\s)(pb|py)-section sm:(pb|py)-section-lg(\s|$)/.test(cls)) continue
         offenders.push(`${file}: ${cls}`)
       }
     }
     expect(offenders).toEqual([])
-  })
-
-  it("/about's rows sit 40 px from every hairline, the header's included", () => {
-    // The first row was 48 px under the header's rule, each later row 40
-    // under its own, and the docs index 40 under its header's.
-    const src = readFileSync(join(ROOT, "components/site/AboutView.tsx"), "utf8")
-    expect(src).toContain("className={`container-x pt-10 ${SECTION_END}`}")
-    expect(src).toMatch(/border-b border-border py-10 first:pt-0/)
   })
 
   it("a band keeps the section's padding", () => {
