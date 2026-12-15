@@ -30,8 +30,7 @@ import { site } from "@/lib/site";
  * then the way to check the claim without talking to anyone. Leading with where
  * the rivals win is not modesty. It is the only thing that makes the next
  * section worth reading, and every rival's row in the table is one link away
- * from the page it was read from. The concessions are our judgement, dated, and
- * the page does not pretend they are sourced.
+ * from the page it was read from. The concessions are our judgement, dated.
  *
  * No count is typed here: rivalsLine and countWord work them out from the list
  * in lib/compare.ts, so a rival added or dropped cannot leave a wrong number.
@@ -118,11 +117,8 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                     <CostCalculator lifetimeUsd={pricing.lifetime_usd} pricing={pricing} />
                 </div>
                 <h2 className="ob-big ob-h2 mt-24">What a small team stops paying for</h2>
-                <div className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
-                    {/* The tool over what replaces it, the hairline under the
-                        cell: a short line used to sit beside its tool and a
-                        long one under it, and each column's hairlines fell
-                        where its own text ended. */}
+                <div className="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+                    {/* The tool, struck out by the cable's own orange, over what does its work here. */}
                     {cancels.map((c) => (
                         <div key={c.tool}>
                             <h3 className="ob-mid text-[24px] leading-8 line-through decoration-[#e8590c] decoration-[3px]">{c.tool}</h3>
@@ -131,11 +127,11 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                     ))}
                 </div>
                 <div className="mt-8">
-                    <p className="max-w-2xl text-small text-muted-foreground">
-                        If your team lives in one of those tools and nothing else, buy that tool. OneCamp is worth it
+                    <p className="max-w-[720px] text-[19px] leading-[29px] text-foreground">
+                        Not a feature-for-feature swap. If your team lives in one of those tools and nothing else, buy that tool. OneCamp is worth it
                         when the work crosses four of them and you want one set of permissions over the lot, including
                         the permissions an agent inherits.{" "}
-                        <Link href="/pricing" className="link">
+                        <Link href="/pricing" className="au-link">
                             See what it costs
                         </Link>
                         .

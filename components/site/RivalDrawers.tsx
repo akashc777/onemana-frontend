@@ -46,8 +46,8 @@ export function RivalDrawers() {
           <a className="link mt-8 inline-flex min-h-12 items-center gap-1 text-body font-[620]" href={r.source} target="_blank" rel="noreferrer">Read it on {r.name}&apos;s own page <NewTabMark /></a>
         </div>
       ))}
-      <div data-paint="plate" className="rv-open mt-5 lg:col-start-2">
-        <p className="ob-big text-[30px] leading-[33px]">And {onecampRow.name}, by the same three questions</p>
+      <div data-paint="plate" className="rv-open rv-ours">
+        <p className="ob-big text-[28px] leading-[31px] sm:text-[34px] sm:leading-[37px]">And {onecampRow.name}, by the same three questions</p>
         <dl className="!mt-6">
           <div><dt>What it is</dt><dd>{onecampRow.what}</dd></div>
           <div><dt>How you pay</dt><dd>{onecampRow.billing}</dd></div>

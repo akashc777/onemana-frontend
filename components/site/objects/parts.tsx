@@ -176,8 +176,8 @@ export function ManualInDrawer() {
     <svg viewBox="0 0 520 400" focusable="false">
       <ellipse cx={262} cy={378} rx={190} ry={16} style={{ ...V("ground"), filter: "blur(10px)" }} />
       <path d="M96 190 L132 150 H392 L428 190 Z" fill="#2c2160" />
-      <g transform="translate(176 20) rotate(-4 90 100)"><rect x={6} y={6} width={186} height={230} rx={10} fill="#5640ab" /><rect width={186} height={230} rx={10} style={V("paper")} /><rect width={22} height={230} rx={8} fill="#e8590c" /><text x={42} y={56} fontSize={30} fontWeight={760} letterSpacing="-0.04em" fill="#16171b" style={{ fontFamily: "var(--font-figtree), sans-serif" }}>The manual</text><path d="M42 84h116M42 104h116M42 124h74" stroke="#d9d3c5" strokeWidth={8} strokeLinecap="round" /></g>
-      <g transform="translate(330 62) rotate(8)"><rect width={76} height={160} rx={6} fill="#f4bd2f" /></g>
+      <g transform="translate(342 70) rotate(9)"><rect width={72} height={160} rx={6} fill="#f4bd2f" /></g>
+      <g transform="translate(140 20) rotate(-4 90 100)"><rect x={6} y={6} width={186} height={230} rx={10} fill="#5640ab" /><rect width={186} height={230} rx={10} style={V("paper")} /><rect width={22} height={230} rx={8} fill="#e8590c" /><text x={42} y={56} fontSize={30} fontWeight={760} letterSpacing="-0.04em" fill="#16171b" style={{ fontFamily: "var(--font-figtree), sans-serif" }}>The manual</text><path d="M42 84h116M42 104h116M42 124h74" stroke="#d9d3c5" strokeWidth={8} strokeLinecap="round" /></g>
       <rect x={84} y={188} width={356} height={186} rx={18} fill="#7358d6" />
       <rect x={87} y={190} width={350} height={3} rx={1.5} fill="#fff" opacity={0.42} />
       <Word x={116} y={248} size={44}>Docs</Word>
