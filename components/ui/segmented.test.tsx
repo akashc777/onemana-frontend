@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { TopicFilter } from "@/components/blog/TopicFilter"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
 import { ProductTabs } from "@/components/site/ProductTabs"
 import { ThemeSegments } from "@/components/site/ThemeToggle"
 import { firstTourScene } from "@/components/site/showcase/tour"
@@ -95,7 +95,7 @@ describe("the checkout's choices", () => {
 describe("the tabs and the Cloud size", () => {
   // P1: the Cloud size had ←→ only, and no hover.
   it("the Cloud size is a Segmented whose knob is the sliding thumb", () => {
-    const html = renderToString(<PlanColumns pricing={{ ...defaultPricing, cloud_yearly_configured: true, business_configured: true }} detailed />)
+    const html = renderToString(<PlanBoxes pricing={{ ...defaultPricing, cloud_yearly_configured: true, business_configured: true }} />)
     const rs = group(html, CLOUD_CHOICE_GROUP)
     expect(rs.length).toBeGreaterThanOrEqual(2)
     oneTabStop(rs)
@@ -184,7 +184,7 @@ describe("a segmented choice's track and thumb", () => {
   it("is the one look at every place: the plan switch, the billing, the Cloud size and the theme", () => {
     const onSale = { ...defaultPricing, cloud_yearly_configured: true, business_configured: true }
     const checkout = renderToString(<BuyCheckout initialPlan="cloud" initialBilling="monthly" initialPricing={onSale} initialCountry="US" />)
-    const plans = renderToString(<PlanColumns pricing={onSale} detailed />)
+    const plans = renderToString(<PlanBoxes pricing={onSale} />)
     const theme = renderToString(<ThemeSegments />)
     const places: [string, string][] = [[checkout, "Licence or Cloud"], [checkout, CLOUD_CHOICE_GROUP], [plans, CLOUD_CHOICE_GROUP], [theme, "Theme"]]
     for (const [html, label] of places) {

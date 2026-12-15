@@ -2,7 +2,7 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import CostCalculator from "@/components/site/CostCalculator"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
 import { TemplateView } from "@/components/site/TemplateView"
 import { defaultPricing } from "@/lib/pricing"
 import { templates } from "@/lib/templates"
@@ -44,7 +44,7 @@ describe("no card in a card", () => {
 
   it("holds for the plan cards and a template's page", () => {
     for (const html of [
-      renderToString(<PlanColumns pricing={defaultPricing} />),
+      renderToString(<PlanBoxes pricing={defaultPricing} />),
       renderToString(<TemplateView t={templates[0]!} />),
     ]) {
       expect(nestedCards(html)).toEqual([])

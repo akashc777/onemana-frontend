@@ -53,6 +53,7 @@ export function RivalDrawers() {
           <div><dt>How you pay</dt><dd>{onecampRow.billing}</dd></div>
           <div><dt>What governs its agents</dt><dd>{onecampRow.agents}</dd></div>
         </dl>
+        <p className="m-0 mt-6 text-body">An agent that follows a channel replies there, tells its sponsor privately, or stays silent.</p>
       </div>
     </div>
   )

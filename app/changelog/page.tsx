@@ -37,14 +37,15 @@ const EARLIER_ROWS = 60;
  * their feature release as fixes. Beside it, what an update does, because a
  * page this busy raises that question for anyone who runs their own server.
  *
- * When GitHub does not answer, the page throws rather than render an empty
- * changelog: an error while regenerating keeps the last good page, and an
- * empty one would be cached for an hour. A build that cannot reach GitHub
- * still builds, with a line saying where the releases are.
+ * When GitHub does not answer, the live page throws rather than render an
+ * empty changelog: an error while regenerating keeps the last good page, and
+ * an empty one would be cached for an hour. Everywhere else (a build that
+ * cannot reach GitHub, a dev server past GitHub's hourly limit) the page
+ * still renders, with its top and a line saying where the releases are.
  */
 export default async function ChangelogPage() {
   const entries = await getChangelog();
-  if (!entries && process.env.NEXT_PHASE !== "phase-production-build") throw new Error("The releases could not be read from GitHub.");
+  if (!entries && process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") throw new Error("The releases could not be read from GitHub.");
   const list = entries ?? [];
   const newest = pillEntry(list);
   const digests = list.slice(0, DIGESTS);

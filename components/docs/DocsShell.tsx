@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { DocNavGroup } from "@/lib/docs";
 import { DocsSearch } from "./DocsSearch";
 import { ActiveInView } from "./ActiveInView";
-import { DocsGroupDot } from "./DocsGroupMark";
 import { Icon } from "@/components/ui/icons";
 import { ix } from "@/lib/interactive";
 
@@ -29,8 +28,7 @@ export function DocsNav({ groups, activeSlug }: { groups: DocNavGroup[]; activeS
       </Link>
       {groups.map((group) => (
         <div key={group.category} className="mb-5 last:mb-0">
-          <p className="mb-1 flex items-center gap-2 px-2.5 text-caption font-medium text-muted-foreground">
-            <DocsGroupDot category={group.category} />
+          <p className="mb-1 px-2.5 text-caption font-medium text-muted-foreground">
             {group.category}
           </p>
           <ul className="space-y-px">

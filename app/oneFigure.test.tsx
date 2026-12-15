@@ -14,7 +14,8 @@ import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { AudienceView } from "@/components/site/AudienceView"
 import { CostCalculator } from "@/components/site/CostCalculator"
 import { HomeComparison } from "@/components/site/HomeComparison"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
+import { Boxes } from "@/components/site/home/Boxes"
 import { PlanComparison } from "@/components/site/PlanComparison"
 import { RegionProvider } from "@/hooks/useVisitorRegion"
 import { alternatives } from "@/lib/alternatives"
@@ -97,13 +98,13 @@ function pages(p: Pricing, country: string, locale: string): Record<string, stri
   const buy = (plan: "lifetime" | "cloud") =>
     words(renderToString(<BuyCheckout initialPlan={plan} initialBilling="monthly" initialPricing={p} initialCountry={country} />))
   return {
-    "/pricing": as(region, <><PlanColumns pricing={p} headingLevel="h2" detailed /><PlanComparison pricing={p} /></>),
+    "/pricing": as(region, <><PlanBoxes pricing={p} /><PlanComparison pricing={p} /></>),
     "/buy": buy("lifetime"),
     "/buy?plan=cloud": buy("cloud"),
     "/compare": as(region, <CostCalculator lifetimeUsd={p.lifetime_usd} pricing={p} />),
     "/alternatives/slack": as(region, <AudienceView a={alternatives.find((a) => a.slug === "slack")!} pricing={p} />),
     "/for/agencies": as(region, <AudienceView a={audienceBySlug("agencies")!} pricing={p} />),
-    "/": as(region, <><PlanColumns pricing={p} /><HomeComparison pricing={p} /></>),
+    "/": as(region, <><Boxes pricing={p} /><HomeComparison pricing={p} /></>),
   }
 }
 

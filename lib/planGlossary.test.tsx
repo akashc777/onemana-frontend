@@ -11,7 +11,8 @@ vi.mock("next/navigation", () => ({
 
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { AudienceView } from "@/components/site/AudienceView"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
+import { Boxes } from "@/components/site/home/Boxes"
 import { PlanComparison } from "@/components/site/PlanComparison"
 import { alternatives } from "@/lib/alternatives"
 import { audiences } from "@/lib/audiences"
@@ -56,8 +57,8 @@ function ctaFor(href: string): string | null {
 }
 
 const surfaces: [string, string][] = [
-  ["the home plan cards", renderToString(<PlanColumns pricing={onSale} />)],
-  ["the /pricing plan cards", renderToString(<PlanColumns pricing={onSale} detailed headingLevel="h2" />)],
+  ["the home plan cards", renderToString(<Boxes pricing={onSale} />)],
+  ["the /pricing plan cards", renderToString(<PlanBoxes pricing={onSale} />)],
   ["the plan table", renderToString(<PlanComparison pricing={onSale} />)],
   ...[...alternatives, ...audiences].map((a): [string, string] => [`the ${a.slug} page`, renderToString(<AudienceView a={a} pricing={onSale} />)]),
 ]
@@ -80,7 +81,7 @@ describe("the plan glossary", () => {
   })
 
   it("names each plan the glossary's way on the cards, the table, the rival pages and the checkout", () => {
-    const cards = renderToString(<PlanColumns pricing={onSale} />)
+    const cards = renderToString(<PlanBoxes pricing={onSale} />)
     expect([...cards.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => text(m[1]!))).toEqual(Object.values(PLAN).map((p) => p.name))
     const table = renderToString(<PlanComparison pricing={onSale} />)
     const head = table.slice(table.indexOf("<thead"), table.indexOf("</thead>"))
@@ -132,7 +133,7 @@ describe("the Cloud choice", () => {
       { name: "Team yearly", detail: "2 months free" },
       { name: "Business", detail: "100 people" },
     ])
-    const pricing = renderToString(<PlanColumns pricing={sizes} detailed headingLevel="h2" />)
+    const pricing = renderToString(<PlanBoxes pricing={sizes} />)
     const checkout = renderToString(<BuyCheckout initialPlan="cloud" initialBilling="monthly" initialPricing={sizes} initialCountry="US" />)
     // One group name, and no second label set for a phone (a short form drawn beside the long one).
     expect(choices(pricing, "Cloud plan")).toEqual(SET)
@@ -166,7 +167,7 @@ describe("the Cloud choice", () => {
       expect(read, where).not.toMatch(asCap)
       expect(read.toLowerCase(), where).toContain(PEOPLE.cloud(n).toLowerCase())
     }
-    const cards = text(renderToString(<PlanColumns pricing={sizes} />))
+    const cards = text(renderToString(<PlanBoxes pricing={sizes} />))
     says("cards", cards, team)
     expect(cards, "the free plan's limit").toContain(`Up to ${FREE_SEATS} people`)
     const table = text(renderToString(<PlanComparison pricing={sizes} />))
@@ -201,7 +202,7 @@ describe("the Cloud choice", () => {
       const own = size(radio[1], "the card's size")
       return { name: size(name, own), detail: size(detail, own), sides: last(radio[1], /^px-[\d.]+$/, "none") }
     }
-    const pricing = onPhone(renderToString(<PlanColumns pricing={sizes} detailed headingLevel="h2" />))
+    const pricing = onPhone(renderToString(<PlanBoxes pricing={sizes} />))
     const checkout = onPhone(renderToString(<BuyCheckout initialPlan="cloud" initialBilling="monthly" initialPricing={sizes} initialCountry="US" />))
     expect(pricing).toEqual({ name: "text-[12px]", detail: "text-[11px]", sides: "px-1" })
     expect(checkout).toEqual({ name: "text-[12px]", detail: "text-[11px]", sides: "px-0.5" })
@@ -213,7 +214,7 @@ describe("the Cloud choice", () => {
 describe("the money rule on the page", () => {
   it("reads the same sentence under the cards, on the checkout and on every rival and audience page", () => {
     const pages: [string, string][] = [
-      ["the plan cards", renderToString(<PlanColumns pricing={onSale} />)],
+      ["the plan cards", renderToString(<PlanBoxes pricing={onSale} />)],
       ["the checkout", renderToString(<BuyCheckout initialPlan="lifetime" initialBilling="monthly" initialPricing={onSale} initialCountry="US" />)],
       ...[...alternatives, ...audiences].map((a): [string, string] => [a.slug, renderToString(<AudienceView a={a} pricing={onSale} />)]),
     ]

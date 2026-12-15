@@ -4,11 +4,9 @@ import { pageMetadata } from "@/lib/pageMetadata";
 import { listPublishedDocs, groupDocs } from "@/lib/docs";
 import { site } from "@/lib/site";
 import { Drawers } from "@/components/site/objects/Drawers";
-import { ManualInDrawer, PageTop, type Paint } from "@/components/site/objects/parts";
+import { ManualInDrawer, PageTop, docsPaint } from "@/components/site/objects/parts";
 import { ButtonLink } from "@/components/ui/Button";
 import { DocsSearch } from "@/components/docs/DocsSearch";
-import { AREAS, areaHue } from "@/lib/areas";
-import { docsGroupStyle } from "@/lib/docsGroups";
 
 export const metadata: Metadata = pageMetadata({
   title: "Docs: install, run and use OneCamp",
@@ -26,13 +24,6 @@ const START_HERE = [
   { slug: "scale-self-hosted", title: "Scale it" },
   { slug: "slack-bridge", title: "Move from Slack" },
 ] as const;
-
-/** A group's paint: its area's (lib/docsGroups), the cable's orange to start with, and the dark plate for running the server. */
-function groupPaint(category: string): Paint {
-  if (/start/i.test(category)) return "orange";
-  const { hue } = docsGroupStyle(category);
-  return AREAS.find((a) => areaHue(a) === hue) ?? "plate";
-}
 
 export default async function DocsIndexPage() {
   let docs = [] as Awaited<ReturnType<typeof listPublishedDocs>>;
@@ -85,7 +76,7 @@ export default async function DocsIndexPage() {
                 key: g.category,
                 name: g.category,
                 note: `${g.items.length} ${g.items.length === 1 ? "guide" : "guides"}`,
-                paint: groupPaint(g.category),
+                paint: docsPaint(g.category),
                 inside: (
                   <ul className="dr-links">
                     {g.items.map((item) => (

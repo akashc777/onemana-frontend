@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { AudienceView } from "@/components/site/AudienceView"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
 import { alternatives } from "@/lib/alternatives"
 import { defaultPricing } from "@/lib/pricing"
 
@@ -20,7 +20,7 @@ const opening = (html: string, re: RegExp) => html.match(re) ?? []
 
 describe("cards that are not links", () => {
   it("the plan cards hold still; the button in each is what answers", () => {
-    const html = renderToString(<PlanColumns pricing={defaultPricing} />)
+    const html = renderToString(<PlanBoxes pricing={defaultPricing} />)
     const cards = opening(html, /<div[^>]*data-plan="[a-z]+"[^>]*>/g)
     expect(cards).toHaveLength(3)
     for (const c of cards) {

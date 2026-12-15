@@ -5,24 +5,21 @@ import NotFound from "@/app/not-found"
 
 /**
  * A missing page is written down like everything else, and is a little
- * playful about it: the ring with a piece out, and three ways on as cards.
+ * playful about it: the box with its cable pulled out, and four ways on as drawers.
  */
 describe("the 404", () => {
     const html = renderToString(<NotFound />)
 
-    it("shows the missing ring, the app's own picture for something gone", () => {
-        // SpotError's broken ring: the arc that stops short of closing.
-        expect(html).toContain("M65.3 38A20 20 0 1 1 51.5 28.3")
+    it("shows the box unplugged, its cable lying loose", () => {
+        expect(html).toContain("M-1500 330 C -700 300 -420 390 -250 342")
     })
 
     it("keeps the record row of the request", () => {
         expect(html).toContain("page.not_found")
     })
 
-    // Design v3 (site.md N1): a fourth card, the docs' search.
-    it("offers the usual destinations as cards that answer the pointer", () => {
-        // Cards of the interaction layer: the lift, and .99 when pressed.
-        const cards = html.match(/<a[^>]*data-interactive="card"[^>]*>/g) ?? []
-        expect(cards.map((a) => a.match(/href="([^"]+)"/)?.[1])).toEqual(["/", "/pricing", "/docs", "/docs#search"])
+    it("offers the usual destinations as painted drawers", () => {
+        const drawers = html.match(/<a[^>]*class="ob-drawer"[^>]*>/g) ?? []
+        expect(drawers.map((a) => a.match(/href="([^"]+)"/)?.[1])).toEqual(["/", "/pricing", "/docs", "/docs#search"])
     })
 })

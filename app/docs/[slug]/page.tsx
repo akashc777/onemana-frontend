@@ -13,6 +13,7 @@ import { DocsPager, DocsShell } from "@/components/docs/DocsShell";
 import { Prose } from "@/components/reading/Prose";
 import { OnThisPage } from "@/components/reading/OnThisPage";
 import { OnThisPageDisclosure } from "@/components/reading/OnThisPageDisclosure";
+import { DrawerTab, docsPaint } from "@/components/site/objects/parts";
 
 export const revalidate = 120;
 
@@ -73,16 +74,16 @@ export default async function DocPage({ params }: { params: { slug: string } }) 
 
       <DocsShell groups={groups} activeSlug={doc.slug} aside={toc.length ? <OnThisPage headings={toc} /> : null}>
         <header className="max-w-[36rem]">
-          <nav aria-label="Breadcrumb" className="text-caption text-muted-foreground">
+          <nav aria-label="Breadcrumb" className="flex items-center text-caption text-muted-foreground">
             <Link href="/docs" className="tap-target transition-colors hover:text-foreground">
               Docs
             </Link>
             {doc.category.trim() && (
               <>
-                <span aria-hidden className="mx-1.5 text-faint">
+                <span aria-hidden className="mx-2 text-faint">
                   /
                 </span>
-                <span>{doc.category.trim()}</span>
+                <DrawerTab paint={docsPaint(doc.category)}>{doc.category.trim()}</DrawerTab>
               </>
             )}
           </nav>

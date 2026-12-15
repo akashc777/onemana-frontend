@@ -16,7 +16,7 @@ import FreePage from "@/app/free/page"
 import SuccessPage from "@/app/buy/success/page"
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { AboutView } from "@/components/site/AboutView"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
 import { PlanComparison } from "@/components/site/PlanComparison"
 import { HomeComparison } from "@/components/site/HomeComparison"
 import { CostCalculator } from "@/components/site/CostCalculator"
@@ -145,7 +145,7 @@ describe("a buyer outside India", () => {
   })
 
   it("sees the free plan as Free, never ₹0", () => {
-    const html = words(as(regionFor("US"), <PlanColumns pricing={live} />))
+    const html = words(as(regionFor("US"), <PlanBoxes pricing={live} />))
     expect(html).toMatch(/Free Up to 25 people|Free\b/)
     expect(html).not.toContain("₹0")
   })
@@ -157,7 +157,7 @@ describe("a buyer outside India", () => {
   // the figure, and the pay button still says the rupees first: they are
   // what the card is charged and what the payment window shows.
   it("sees each price in their own money first, with the rupee charge under it", async () => {
-    const by = (c: string, l: string) => words(as(regionFor(c, l), <PlanColumns pricing={live} />))
+    const by = (c: string, l: string) => words(as(regionFor(c, l), <PlanBoxes pricing={live} />))
     expect(by("US", "en-US")).toContain("≈ $258 one-time Charged as ₹24,999 · why rupees?")
     expect(by("GB", "en-GB")).toContain("≈ £194 one-time Charged as ₹24,999")
     expect(by("DE", "de-DE")).toContain("≈ 222 € one-time Charged as ₹24,999")
@@ -185,7 +185,7 @@ describe("a buyer outside India", () => {
     const readers = [["US", "en-US", "≈ $258"], ["GB", "en-GB", "≈ £194"], ["DE", "de-DE", "≈ 222 €"], ["SG", "en-SG", "≈ S$335"]] as const
     for (const [country, locale, figure] of readers) {
       const region = regionFor(country, locale)
-      const cards = words(as(region, <PlanColumns pricing={live} />))
+      const cards = words(as(region, <PlanBoxes pricing={live} />))
       const table = words(as(region, <PlanComparison pricing={live} />))
       expect(cards, country).toContain(figure)
       expect(table, country).toContain(`${figure} once (charged ₹24,999)`)
@@ -218,8 +218,8 @@ describe("a buyer in India, the control", () => {
     expect(words(pages.pricing)).toContain("Do prices include GST?")
     expect(words(pages["buy-lifetime"])).toContain("GST included")
     expect(words(pages["success?pending=1"])).toContain("a GST invoice")
-    expect(words(as(INDIA, <PlanColumns pricing={live} />))).not.toContain("≈")
-    expect(words(as(INDIA, <PlanColumns pricing={live} />))).toContain("₹24,999 one-time GST included")
+    expect(words(as(INDIA, <PlanBoxes pricing={live} />))).not.toContain("≈")
+    expect(words(as(INDIA, <PlanBoxes pricing={live} />))).toContain("₹24,999 one-time GST included")
     expect(words(pages["buy-lifetime"])).toContain("₹24,999 one-time GST included")
   })
 

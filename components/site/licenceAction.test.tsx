@@ -2,7 +2,7 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { AudienceView } from "@/components/site/AudienceView"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
 import { PlanComparison } from "@/components/site/PlanComparison"
 import { alternatives } from "@/lib/alternatives"
 import { audiences } from "@/lib/audiences"
@@ -26,7 +26,7 @@ function licenceButtons(html: string): string[] {
 
 describe("the licence's button", () => {
   const surfaces: [string, string][] = [
-    ["the plan cards", renderToString(<PlanColumns pricing={defaultPricing} />)],
+    ["the plan cards", renderToString(<PlanBoxes pricing={defaultPricing} />)],
     ["the plan table", renderToString(<PlanComparison pricing={defaultPricing} />)],
     ...[...audiences, ...alternatives].map((a): [string, string] => [`/${a.slug}`, renderToString(<AudienceView a={a} pricing={defaultPricing} />)]),
   ]

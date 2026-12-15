@@ -1,9 +1,28 @@
 import type { ReactNode } from "react"
 
-import type { Area } from "@/lib/areas"
+import { AREAS, areaHue, type Area } from "@/lib/areas"
+import { docsGroupStyle } from "@/lib/docsGroups"
 import "./objects.css"
 
 export type Paint = Area | "orange" | "plate"
+
+/** The paint for a camp hue: the area that wears it, else the dark plate (a hue no area has, or ink). */
+export function huePaint(hue: string): Paint {
+  return AREAS.find((a) => areaHue(a) === hue) ?? "plate"
+}
+
+/** A docs group's paint: its area's (lib/docsGroups), the cable's orange to start with, and the dark plate for running the server. */
+export function docsPaint(category: string): Paint {
+  return /start/i.test(category) ? "orange" : huePaint(docsGroupStyle(category).hue)
+}
+
+/** The small drawer tab a guide or a post wears beside its title: what it is filed under, in that drawer's paint. */
+export const DrawerTab = ({ paint, children }: { paint: Paint; children: ReactNode }) => (
+  <span data-paint={paint} className="ob-tab">
+    {children}
+    <span aria-hidden="true" className="ob-hole" />
+  </span>
+)
 
 /** The seven drawers' paint, for the pictures (box.css has the same). */
 export const PAINT = { chat: ["#2d6dcc", "#2053a2"], calls: ["#cb376b", "#a22852"], docs: ["#7358d6", "#5640ab"], projects: ["#217f48", "#186037"], calendar: ["#f4bd2f", "#c8930f"], tables: ["#0a7b87", "#065d67"], agents: ["#454fc4", "#313a98"] } as const

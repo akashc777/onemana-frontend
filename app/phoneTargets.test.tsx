@@ -15,7 +15,7 @@ import { OnThisPageDisclosure } from "@/components/reading/OnThisPageDisclosure"
 import { AboutView } from "@/components/site/AboutView"
 import { AudienceView } from "@/components/site/AudienceView"
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
-import { PlanColumns } from "@/components/site/PlanColumns"
+import { PlanBoxes } from "@/components/site/PlanBoxes"
 import { BoxHero } from "@/components/site/box/BoxHero"
 import { FactsStrip } from "@/components/site/FactsStrip"
 import { Footer } from "@/components/site/Footer"
@@ -101,7 +101,7 @@ describe("a phone's targets", () => {
   it("switches: the plan tabs, the Cloud sizes, the checkout's choices and the walkthrough's controls", () => {
     expectTall(classesOf(renderToString(<ProductTabs first={firstTourScene()} />), /<button[^>]*role="tab"[^>]*>/g), "product tabs")
     const onSale = { ...defaultPricing, cloud_yearly_configured: true, business_configured: true }
-    const sizes = renderToString(<PlanColumns pricing={onSale} detailed />)
+    const sizes = renderToString(<PlanBoxes pricing={onSale} />)
     expectTall(classesOf(sizes, /<button[^>]*role="radio"[^>]*>/g), "Cloud sizes")
     // The checkout on Cloud: the plan switch and the billing segments. The AI
     // choice cards are taller than 44 by their two lines.
