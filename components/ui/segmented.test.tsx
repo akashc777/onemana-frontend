@@ -14,6 +14,7 @@ import { ProductTabs } from "@/components/site/ProductTabs"
 import { ThemeSegments } from "@/components/site/ThemeToggle"
 import { firstTourScene } from "@/components/site/showcase/tour"
 import { Segmented } from "@/components/ui/Segmented"
+import { ALPHA, SHARED } from "@/lib/appSystem"
 import { CLOUD_CHOICE_GROUP } from "@/lib/plans"
 import { defaultPricing } from "@/lib/pricing"
 
@@ -128,6 +129,10 @@ describe("the tabs and the Cloud size", () => {
  * nothing to measure.
  */
 describe("a segmented choice's track and thumb", () => {
+  const luminance = (rgb: readonly number[]) => {
+    const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05
+  }
   const root = (html: string, label: string) => {
     const at = html.indexOf(`aria-label="${label}"`)
     expect(at, `no group "${label}"`).toBeGreaterThan(-1)
@@ -159,6 +164,15 @@ describe("a segmented choice's track and thumb", () => {
     }
     // The layer leaves the knob to the thumb.
     for (const r of radios(render("m"))) expect(r).toContain('data-thumb="true"')
+  })
+
+  // --card is three levels off --tray in dark (#1D1D20 on #1A1A1D): too close to see which is chosen.
+  it("takes the dark ladder's clearest step in dark, line-3 over the tray, at least 1.4:1 with its track", () => {
+    for (const value of ["s", "m", "l"] as const) expect(thumbOf(render(value), "Size")).toContain("dark:bg-line-3")
+    const tray = SHARED.dark.tray!
+    const [over, alpha] = ALPHA.dark["line-3"]!
+    const thumb = over.map((v, i) => v * alpha + tray[i]! * (1 - alpha))
+    expect(luminance(thumb) / luminance(tray)).toBeGreaterThan(1.4)
   })
 
   it("leaves choice cards as they are: no track, no thumb", () => {

@@ -22,6 +22,8 @@ const SEGMENT = "relative rounded-pill";
  * Segments sit on one pill track on the tray, a step of ground with no ring,
  * in equal columns; a raised pill thumb slides under the chosen one by
  * transform, in 280 ms on the one curve, and not at all under reduced motion.
+ * In dark a card is three levels off the tray, so there the thumb is line-3
+ * laid over it, the ladder's clearest step.
  * Equal columns place it without measuring, so the server draws it where it
  * belongs. `className` lays the track out (grid or inline-grid, its margin
  * and type); `itemClass` gives an option its height, padding and type, never
@@ -65,7 +67,7 @@ export function Segmented<T extends string>({
         <span
           aria-hidden="true"
           data-segment-thumb=""
-          className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-pill bg-card shadow-e1 transition-transform duration-lift ease-out motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-pill bg-card shadow-e1 transition-transform duration-lift ease-out motion-reduce:transition-none dark:bg-line-3"
           style={{ width: `calc((100% - 4px) / ${options.length})`, transform: `translateX(${at * 100}%)` }}
         />
       )}
