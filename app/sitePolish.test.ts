@@ -70,8 +70,9 @@ function openingTags(src: string): string[] {
 
 describe("colours come from the table", () => {
   /** The token files, and the one literal a payment provider's API takes. */
-  // The box's own paint (components/site/objects/parts.tsx PAINT) is a table of its own, as the app's is.
-  const LITERALS = ["lib/appSystem.ts", "lib/tailwindAppSystem.ts", "lib/razorpayCheckout.ts", "components/site/objects/parts.tsx"]
+  // The box's own paint (components/site/objects/parts.tsx PAINT) is a table of its own, as the app's is;
+  // the share cards hold it again as literals, since their renderer reads no CSS (lib/ogCard.test.tsx keeps the two equal).
+  const LITERALS = ["lib/appSystem.ts", "lib/tailwindAppSystem.ts", "lib/razorpayCheckout.ts", "components/site/objects/parts.tsx", "lib/og-card.tsx"]
   // A colour where a colour is written: after a quote, a bracket, a paren, a
   // comma, a colon or a space. "#404" in a page's words, or "#1412" in a
   // record, is not one.

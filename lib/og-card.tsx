@@ -56,8 +56,10 @@ export const OG = {
   casingEdge: "#d4d0c6",
   lid: "#fdfcfa",
   plate: "#16171b",
+  plateEdge: "#000000",
   paper: "#f8f1e0",
   paperLine: "#d9d3c5",
+  tick: "#8d877a",
   cable: "#e8590c",
   camp: Object.fromEntries(
     (["sky", "moss", "sun", "dusk", "berry", "lake"] as const).map((h) => [h, { strong: CAMP.light[`camp-${h}`]!, a1: AVATAR[`camp-${h}-a1`]!, a2: AVATAR[`camp-${h}-a2`]! }]),
@@ -186,7 +188,7 @@ export function OgSheet({ rows, paint, done = 0 }: { rows: { text: string; note?
     <div style={{ display: "flex", flexDirection: "column", padding: "6px 18px", borderRadius: 12, background: OG.paper, color: OG.text }}>
       {rows.map((r, i) => (
         <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, height: 46, borderTop: i ? `2px solid ${OG.paperLine}` : "none" }}>
-          <div style={{ width: 20, height: 20, flexShrink: 0, borderRadius: 6, background: i < done ? p.face : OG.paper, border: `2.5px solid ${i < done ? p.face : "#8d877a"}`, display: "flex" }} />
+          <div style={{ width: 20, height: 20, flexShrink: 0, borderRadius: 6, background: i < done ? p.face : OG.paper, border: `2.5px solid ${i < done ? p.face : OG.tick}`, display: "flex" }} />
           <div style={{ display: "flex", flexGrow: 1, fontSize: 20, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.text}</div>
           {r.note ? <div style={{ display: "flex", flexShrink: 0, fontSize: 17, color: OG.text2 }}>{r.note}</div> : null}
         </div>
@@ -248,7 +250,7 @@ export function ShareCard({ title, line, kind, path = "", byline, piece }: Share
         {byline ? <div style={{ display: "flex", marginTop: 22 }}>{byline}</div> : null}
       </div>
       <div style={{ position: "absolute", left: 72, top: BASE - 44, display: "flex", alignItems: "center", gap: 18 }}>
-        <div style={{ display: "flex", padding: "10px 18px", borderRadius: 12, background: OG.plate, borderBottom: "4px solid #000", color: "white", fontSize: 22, fontWeight: 600 }}>onemana.dev{path}</div>
+        <div style={{ display: "flex", padding: "10px 18px", borderRadius: 12, background: OG.plate, borderBottom: `4px solid ${OG.plateEdge}`, color: "white", fontSize: 22, fontWeight: 600 }}>onemana.dev{path}</div>
       </div>
     </div>
   );

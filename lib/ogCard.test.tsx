@@ -3,136 +3,65 @@ import { join } from "node:path"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { CAMP_HUES, campHueOf } from "@/lib/campHue"
-import { DOCS_GROUPS } from "@/lib/docsGroups"
-import { OG, OG_ALT, OG_IMAGE_VERSION, OgCard } from "@/lib/og-card"
-import { cardPalette } from "@/lib/og-post-card"
+import { PAINT as DRAWER_PAINT } from "@/components/site/objects/parts"
+import { alternatives } from "@/lib/alternatives"
+import { OG_ALT, OG_IMAGE_VERSION, OgCard, PAINT } from "@/lib/og-card"
+import { CARD_PAGES } from "@/lib/og-pages"
+import { drawPageCard, leadClause, rupees } from "@/lib/og-pages-draw"
 import { pageMetadata } from "@/lib/pageMetadata"
+import type { Pricing } from "@/lib/pricing"
+
+const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8")
 
 /**
- * The link preview looks like the site: the logo's ring with the workspace's
- * real things around it in the camp hues, the home page's headline at weight
- * 600, and none of the old card's decoration.
+ * The share cards are the site's object world: paint, ink and the pale blue
+ * floor. A wash, an orbit or a glow would come back as a gradient, so the only
+ * one left is the logo's ring (an SVG gradient, not a CSS one).
  */
-describe("the link preview card", () => {
-    const html = renderToString(<OgCard />)
+describe("the share cards", () => {
+  const pricing = { lifetime_inr: 49999, cloud_inr: 4999, cloud_configured: true } as Pricing
 
-    // Design v3 (site.md OG1) brings the camp canvas's light back, once, on
-    // the paper at the right; the old grid and heavy weights stay gone.
-    it("drops the grid and the heavy weights, and lights only the mini canvas", () => {
-        expect(html).not.toMatch(/linear-gradient\(#e8eaed/)
-        expect(html).not.toMatch(/font-weight:(700|800)/)
-        expect(html.match(/radial-gradient\(circle at 78% -10%/g)).toHaveLength(1)
-        expect(html).toContain("background-color:#FAFAF8")
-    })
-
-    it("sets the hero's two tones", () => {
-        expect(html).toContain("color:#67696F")
-        expect(html).toContain("on a server you own.")
-    })
-
-    // Design v3 (DESIGN_V3 §3.9, site.md OG1): the page's own mark and
-    // people. A person is white initials on her avatar gradient, the agent is
-    // its spark square with no initials, a channel carries no hue, and the
-    // logo is the gradient ring the nav draws, not the flat one.
-    it("draws the workspace's channel, person and agent as the site does", () => {
-        for (const label of ["engineering", "Priya", "Release Captain", "Agent"]) expect(html).toContain(label)
-        expect(html).toContain(`linear-gradient(140deg, ${OG.camp.berry.a1}, ${OG.camp.berry.a2})`)
-        expect(html).toContain(`linear-gradient(140deg, ${OG.agent.a1}, ${OG.agent.a2})`)
-        expect(html).not.toContain(">RC<")
-        expect(html).toContain('stroke="url(#og-ring)"')
-        expect(html).not.toMatch(/#c84f00/i)
-        for (const hue of ["sky", "moss", "sun", "lake", "berry"] as const) expect(html.toLowerCase()).toContain(OG.camp[hue].strong.toLowerCase())
-    })
-
-    // The December refresh: the page is the paper, and the third ink reads at AA.
-    it("takes its palette from the one table: the paper page and the refreshed ink", () => {
-        expect(OG.page).toBe("#FAFAF8")
-        expect(OG.text).toBe("#16171B")
-        expect(OG.text2).toBe("#5B5D65")
-        expect(OG.text3).toBe("#67696F")
-        expect(OG.paper).toBe("#FAFAF8")
-    })
-
-    it("is a new version, so social caches fetch it again", () => {
-        expect(OG_IMAGE_VERSION).toBe("7")
-        const buy = readFileSync(join(process.cwd(), "app/buy/layout.tsx"), "utf8")
-        expect(buy).toContain("/buy/opengraph-image?v=7")
-        expect(buy).not.toContain("?v=6")
-    })
-})
-
-/**
- * The buy card's money (site.md OG2): rupees from getPricing, with the sign
- * when its glyph could be fetched and "INR" when not, and en-US grouping,
- * since the card is seen worldwide.
- */
-describe("the buy card's prices", () => {
-    const src = readFileSync(join(process.cwd(), "app/buy/opengraph-image.tsx"), "utf8")
-    it("come from getPricing, in en-US grouping, never lakh", () => {
-        expect(src).toContain("getPricing()")
-        expect(src).not.toContain('toLocaleString("en-IN")')
-        expect(src).toContain('toLocaleString("en-US")')
-    })
-    it("write the rupee sign only when its glyph is loaded, and INR otherwise", () => {
-        expect(src).toContain("loadRupeeFont()")
-        expect(src).toMatch(/rupeeFont \? `₹\$\{/)
-        expect(src).toContain("`INR ${")
-        const fonts = readFileSync(join(process.cwd(), "lib/og-fonts.ts"), "utf8")
-        expect(fonts).toContain("text=%E2%82%B9")
-        expect(fonts).toMatch(/catch \{\s*return null/)
-    })
-})
-
-/**
- * A page with no card of its own shows the site's, with the site card's words
- * on every network: X's twitter:image:alt was missing, and og:image:alt said
- * "OneCamp docs" on all 49 guides.
- */
-describe("the site card on a page without its own", () => {
-  it("carries the site card's words to Open Graph and X alike", () => {
-    const m = pageMetadata({ title: "Compare", description: "d", path: "/compare" })
-    expect((m.openGraph as { images: { url: string; alt: string }[] }).images[0]).toMatchObject({ url: `/opengraph-image?v=${OG_IMAGE_VERSION}`, alt: OG_ALT })
-    expect((m.twitter as { images: { url: string; alt: string }[] }).images[0]).toEqual({ url: `/twitter-image?v=${OG_IMAGE_VERSION}`, alt: OG_ALT })
+  it("draw every page that has a card of its own, in paint with no wash, and never a dollar", () => {
+    const pages = Object.keys(CARD_PAGES)
+    expect(pages.length).toBeGreaterThan(30)
+    for (const path of ["/", ...pages]) {
+      const card = path === "/" ? <OgCard /> : drawPageCard(path, { pricing, rupee: true })
+      expect(card, path).not.toBeNull()
+      const html = renderToString(card!)
+      expect(html, path).not.toMatch(/-gradient\(/)
+      expect(html, path).not.toContain("$")
+    }
+    expect(renderToString(drawPageCard("/pricing", { pricing, rupee: true })!)).toContain("₹49,999")
   })
-})
 
-/**
- * Every hue a guide's or post's mark is drawn in reads as that hue: the
- * mark's gradient folds back onto its own camp hue (lib/campHue's nearest
- * anchor), so sun is yellow and not a muddy orange, and the agent's indigo
- * never reads as sky.
- */
-describe("the mark's colours", () => {
-  it("read as their own hue, for every camp hue", () => {
-    for (const hue of CAMP_HUES) {
-      const c = cardPalette(hue)
-      expect(campHueOf(c.a1), `${hue} a1`).toBe(hue)
-      expect(campHueOf(c.a2), `${hue} a2`).toBe(hue)
-      expect(campHueOf(c.strong), `${hue} strong`).toBe(hue)
+  it("paint the drawers as the site's server does", () => {
+    for (const [area, [face, shade]] of Object.entries(DRAWER_PAINT)) expect(PAINT[area as keyof typeof PAINT], area).toMatchObject({ face, shade })
+  })
+
+  it("write money in rupees from the live price, the sign only when its glyph loaded", () => {
+    expect(rupees(49999, true)).toBe("₹49,999")
+    expect(rupees(49999, false)).toBe("INR 49,999")
+    expect(read("app/buy/opengraph-image.tsx")).toMatch(/getPricing\(\)[\s\S]*loadRupeeFont\(\)/)
+    expect(read("lib/og-fonts.ts")).toContain("text=%E2%82%B9")
+  })
+
+  it("say how each rival bills with the start of the page's own words", () => {
+    for (const a of alternatives) {
+      if (!a.rival) continue
+      const clause = leadClause(a.rival.billing)
+      expect(a.rival.billing.startsWith(clause.replace(/\.$/, "")), a.slug).toBe(true)
     }
   })
 
-  it("keep the agent's indigo off sky, and ink neutral", () => {
-    // Indigo sits between sky (216°) and dusk (253°): the agent's gradient
-    // stays on the indigo side of the line, clear of sky's strong cut.
-    const angle = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-      const max = Math.max(r!, g!, b!), min = Math.min(r!, g!, b!)
-      const h = max === r ? ((g! - b!) / (max - min)) % 6 : max === g ? (b! - r!) / (max - min) + 2 : (r! - g!) / (max - min) + 4
-      return (h * 60 + 360) % 360
-    }
-    const agent = cardPalette("agent")
-    for (const colour of [agent.a1, agent.a2]) {
-      expect(angle(colour)).toBeGreaterThanOrEqual(230)
-      expect(angle(colour)).toBeLessThanOrEqual(260)
-      expect(angle(colour) - angle(OG.camp.sky.strong)).toBeGreaterThan(15)
-    }
-    const ink = cardPalette("ink")
-    for (const colour of [ink.a1, ink.a2, ink.strong]) expect(campHueOf(colour)).toBeNull()
-  })
-
-  it("cover every docs group", () => {
-    for (const g of DOCS_GROUPS) expect(() => cardPalette(g.hue)).not.toThrow()
+  it("are version 8, named with it on every network, and a page with none of its own shows the home card", () => {
+    expect(OG_IMAGE_VERSION).toBe("8")
+    expect(read("app/buy/layout.tsx")).toContain("/buy/opengraph-image?v=${OG_IMAGE_VERSION}")
+    const own = pageMetadata({ title: "Compare", description: "d", path: "/compare" })
+    const url = `/og/compare?v=${OG_IMAGE_VERSION}`
+    expect((own.openGraph as { images: { url: string; alt: string }[] }).images[0]).toMatchObject({ url, alt: `Compare: ${CARD_PAGES["/compare"]}.` })
+    expect((own.twitter as { card: string; images: { url: string }[] }).images[0]!.url).toBe(url)
+    expect((own.twitter as { card: string }).card).toBe("summary_large_image")
+    const none = pageMetadata({ title: "Nowhere", description: "d", path: "/nowhere" })
+    expect((none.twitter as { images: { url: string; alt: string }[] }).images[0]).toEqual({ url: `/twitter-image?v=${OG_IMAGE_VERSION}`, alt: OG_ALT })
   })
 })
