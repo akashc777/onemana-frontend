@@ -101,14 +101,15 @@ export interface PostOgCardProps {
   meta?: string;
   /** A camp hue, the agent's indigo, or ink (the dark plate). */
   hue?: string;
+  /** The box's paint when it is not the hue's: a guide's is the Docs drawer's. */
+  paint?: Paint;
   author?: string;
   icon?: IconName | null;
   /** A picture of the page (a post's cover) as a data URL, drawn inside the box. */
   cover?: string | null;
 }
 
-export function PostOgCard({ eyebrow, title, kind, path, meta, hue = "ink", author, icon = null, cover }: PostOgCardProps) {
-  const paint = paintFor(hue);
+export function PostOgCard({ eyebrow, title, kind, path, meta, hue = "ink", paint = paintFor(hue), author, icon = null, cover }: PostOgCardProps) {
   return (
     <ShareCard
       title={title}
