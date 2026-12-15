@@ -26,7 +26,7 @@ function rows(phone: boolean) {
           <Message by={m.by} at={m.at} forMe={i === 0} phone={phone}>
             {i === 0 ? (
               <>
-                {m.text} <Mention kind="me">{SAM.name}</Mention>, want a look before it ships?
+                {m.text} <Mention kind="me">{SAM.name}</Mention> can you take a look before it ships?
               </>
             ) : (
               m.text

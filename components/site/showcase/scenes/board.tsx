@@ -46,8 +46,8 @@ const PROJECT: Project = {
   hue: "sun",
   members: [JONAS, MAYA, SAM],
   glance: {
-    open: <Tick from={7} to={6} item="glance" />,
-    week: <Tick from={6} to={5} item="glance" />,
+    open: <Tick from={6} to={5} item="glance" />,
+    week: <Tick from={5} to={4} item="glance" />,
     done: <Tick from={11} to={12} item="glance" />,
   },
   goal: { title: "Launch the Business tier", percent: 65 },
@@ -82,8 +82,9 @@ const DESKTOP_CARD = 94
 /** On the phone's 328px column its title takes one line. */
 const PHONE_CARD = 74
 const GAP = 8
-/** The card it stands under in QA is one line (74px), so it goes up that much, and the gap, to the top of Done. */
-const UP = 74 + GAP
+/** The card it stands under in QA (two lines on a desktop, one on a phone): it goes up that much, and the gap, to the top of Done. */
+const UP = DESKTOP_CARD + GAP
+const P_UP = PHONE_CARD + GAP
 
 /**
  * The four columns, To do to Done; the two in view arrive in turn when the
@@ -95,9 +96,8 @@ function columns(card: number, done: Card[]) {
   const room = { "--bd-room": `${-(card + GAP)}px` } as CSSProperties
   return (
     <>
-      <BoardColumn name="To do" kind="todo" count={3}>
+      <BoardColumn name="To do" kind="todo" count={2}>
         <TaskCard card={{ title: "Review the pricing page copy", field: "Email", priority: 2, due: "Tomorrow", who: SAM }} />
-        <TaskCard card={{ title: "Record the product walkthrough", field: "Social", priority: 2, due: "Fri", who: JONAS }} />
         <TaskCard card={{ title: "Update the onboarding checklist", priority: 1, due: "Sun", blocked: 1, who: JONAS }} />
       </BoardColumn>
       <BoardColumn name="In progress" kind="progress" count={1}>
@@ -111,7 +111,7 @@ function columns(card: number, done: Card[]) {
         foot={<ColumnFoot data-sc-item="empty" data-bd="empty" data-sc-state="off" />}
         enter
       >
-        <TaskCard card={{ title: "Run the load test", priority: 3, due: "Today", who: MAYA }} />
+        <TaskCard card={{ title: "Record the product walkthrough", priority: 2, due: "Fri", who: JONAS }} />
         <div className="relative flex-none" data-sc-item="src-press" data-bd="press" data-sc-state="off">
           <span className="bd-slot" data-sc-item="slot" data-bd="slot" data-sc-state="off" />
           <TaskCard card={SSO} data-sc-item="src" data-bd="src" data-sc-state="off" data-sc-target="bd-src" />
@@ -249,9 +249,9 @@ export const boardPhoneScript: Script = {
       { at: P_HOLD, x: 0, y: 0 },
       { at: P_EDGE, x: 78, y: -4, ease: "move", arc: -6 },
       { at: P_BACK, x: 78, y: -4 },
-      { at: P_LET_GO - 60, x: 8, y: -UP, ease: "move" },
-      { at: P_LET_GO, x: 8, y: -UP },
-      { at: P_DROPPED, x: 0, y: -UP, ease: "drop" },
+      { at: P_LET_GO - 60, x: 8, y: -P_UP, ease: "move" },
+      { at: P_LET_GO, x: 8, y: -P_UP },
+      { at: P_DROPPED, x: 0, y: -P_UP, ease: "drop" },
     ],
   },
 }
@@ -262,7 +262,7 @@ const DESKTOP_SCROLL = 2 * STEP
 export const boardDesktop: SceneSpec = {
   ...SIZES.tour,
   label:
-    "The Q4 launch project's board in OneCamp, at its QA and Done columns: Maya Chen's task “Set up SSO for the pilot customer” is dragged from QA to Done and checked off, and the project's line changes to 6 open, 5 due this week and 12 done.",
+    "The Q4 launch project's board in OneCamp, at its QA and Done columns: Maya Chen's task “Set up SSO for the pilot customer” is dragged from QA to Done and checked off, and the project's line changes to 5 open, 4 due this week and 12 done.",
   script: boardScript,
   render: () => (
     <>
@@ -277,7 +277,7 @@ export const boardDesktop: SceneSpec = {
 export const boardPhone: SceneSpec = {
   ...SIZES.phone,
   label:
-    "The Q4 launch project's board on a phone, a column at a time: the task “Set up SSO for the pilot customer” is picked up in QA, carried to the edge as the board scrolls to Done under it, and put down there checked off, as the project's line changes to 6 open, 5 due this week and 12 done.",
+    "The Q4 launch project's board on a phone, a column at a time: the task “Set up SSO for the pilot customer” is picked up in QA, carried to the edge as the board scrolls to Done under it, and put down there checked off, as the project's line changes to 5 open, 4 due this week and 12 done.",
   script: boardPhoneScript,
   render: () => (
     <PhoneFrame tab="more">

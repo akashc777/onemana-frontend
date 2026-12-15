@@ -172,7 +172,7 @@
   .hb-words { width: auto; max-width: 660px; padding-top: 40px; }
   .hb-h1 { max-width: none; font-size: 62px; line-height: 60px; }
   .hb-lead { max-width: 520px; }
-  .hb-scene { position: relative; left: 8px; top: 0; height: calc(800px * var(--k)); margin-top: 44px; }
+  .hb-scene { position: relative; left: max(8px, calc((100% - 785px * var(--k)) / 2)); top: 0; height: calc(800px * var(--k)); margin-top: 44px; }
   .hb-scene > *, .hb-scene::before { translate: 0 426px; }
 }
 /* A phone has the whole box too, its drawers a finger wide. */

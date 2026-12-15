@@ -25,25 +25,19 @@ import "@/components/site/home/home.css";
 export const revalidate = 300;
 
 /**
- * The home page, design v3 (design/v3-areas/site.md §4): what it is, as the
- * box you own; the facts; the product by surface; what
- * else is in the box; the argument, shown, on the page's one night section;
- * what running it involves; that it is open source, end to end; how it
- * compares; the price; the questions people ask before paying; and the
- * close, on the page's one band.
+ * The home page carries the hero's box down the page: the box itself; its
+ * drawers as the product's screens; the other areas as painted tiles; an
+ * agent stopped, on the page's one night section; the box's back, what
+ * running it involves; its parts, open source end to end; how it compares;
+ * the price, as the boxes it comes in; the questions as drawers; and the
+ * plug going in beside the last call to try the demo.
  *
- * Calls to action, in rank: the live demo (the one primary per screen),
- * Install free (secondary), then buying, in the plan columns. "See pricing"
- * moved to the nav and the facts strip. Every section is left-aligned.
+ * Calls to action, in rank: the live demo (the one orange button), Install
+ * free (an ink pill), then buying, in the plans.
  *
- * The hero is the box you own (components/site/box): the headline, the two
- * ways in, and OneCamp drawn as the small server it runs on, with the app's
- * own pages standing in its lid.
- *
- * Motion (G5): the box's first drawer opens once as the page does, in CSS,
- * and nothing in the hero moves again until the reader does; its words never
- * move (the H1 is the LCP). Each section's heading rises 8px as it enters,
- * never from hidden. Under reduced motion nothing moves.
+ * Motion: every part moves under 700 ms, by transform and opacity, from a
+ * mouse, a finger or the keyboard; the H1 (the LCP) never moves. Under
+ * reduced motion nothing moves.
  */
 
 /** "Open source" in a hint: the hint's own ink over a hairline, to the page that says what is open. */

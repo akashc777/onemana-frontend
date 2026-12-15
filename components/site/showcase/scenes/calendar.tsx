@@ -26,14 +26,14 @@ import { SIZES, type SceneSpec } from "./types"
 /** The time of day the scenes show. */
 const NOW_MIN = 11 * 60 + 40
 
-/** The demo's week, and the afternoons it leaves open: a check on the load test, a booking page's guest, two of the team. */
+/** The demo's week, with its design crit, a call booked through Sam's page and lunch most days. */
 const WEEK: TimedItem[] = [
   ...DEMO_WEEK.timed,
-  { title: "Interview: new customer", day: 0, start: 14 * 60 + 30, end: 15 * 60 + 30, hue: "sky" },
-  { title: "Load test numbers", day: 1, start: 12 * 60 + 30, end: 13 * 60 + 15, hue: "sky" },
-  { title: "Intro call with Sam", day: 1, start: 14 * 60 + 30, end: 15 * 60 + 15, hue: "sky" },
-  { title: "Walkthrough recording", day: 2, start: 12 * 60 + 30, end: 14 * 60, hue: "sky" },
-  { title: "Launch, go or no go", day: 3, start: 12 * 60, end: 12 * 60 + 45, hue: "sky" },
+  { title: "Lunch", day: 1, start: 12 * 60 + 30, end: 13 * 60 + 15, hue: "sky" },
+  { title: "Intro call with Sam", day: 1, start: 14 * 60 + 30, end: 15 * 60, hue: "sky" },
+  { title: "Design crit", day: 2, start: 11 * 60, end: 11 * 60 + 45, hue: "sky" },
+  { title: "Lunch", day: 2, start: 12 * 60 + 30, end: 13 * 60 + 15, hue: "sky" },
+  { title: "Lunch", day: 3, start: 12 * 60 + 30, end: 13 * 60 + 15, hue: "sky" },
 ]
 
 /** Thursday, the day the kickoff is made on. */

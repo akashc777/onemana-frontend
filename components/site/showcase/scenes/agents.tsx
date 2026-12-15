@@ -19,8 +19,8 @@ const ENTRIES: RecordEntry[] = [
   { ...REFUSED, verb: "is about to try", outcome: "attempt", why: "the permission check runs first, and is written down before it" },
   { who: "Release Captain", verb: "acted as you ·", object: "created 2 tasks", outcome: "done", why: "Record the product walkthrough, Update the onboarding checklist", at: "10:15 AM" },
   { who: "Release Captain", verb: "acted as you ·", object: "posted in #engineering", outcome: "done", why: "Checklist status: 11 of 12 items are marked done", at: "9:38 AM" },
-  { who: "Release Captain", verb: "acted as you ·", object: "commented on a task", outcome: "done", why: "Write the launch announcement: the draft is 380 words, under the 400 asked for", at: "9:12 AM" },
-  { who: "Release Captain", verb: "acted as you ·", object: "created a doc", outcome: "done", why: "Launch day, hour by hour, shared with #launch", at: "8:55 AM" },
+  { who: "Release Captain", verb: "acted as you ·", object: "added to a doc", outcome: "done", why: "Launch sync notes: the rollback steps, once Maya said yes", at: "9:12 AM" },
+  { who: "Release Captain", verb: "acted as you ·", object: "proposed a task", outcome: "done", why: "Book the launch retro, approved by Maya", at: "8:55 AM" },
 ]
 
 /** The result, with when it was checked, as the app writes it. */
