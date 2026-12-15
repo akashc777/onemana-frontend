@@ -12,7 +12,6 @@ import { ProductTabs } from "@/components/site/ProductTabs";
 import { firstTourScene } from "@/components/site/showcase/tour";
 import { FactsStrip } from "@/components/site/FactsStrip";
 import { HomeComparison } from "@/components/site/HomeComparison";
-import { attemptAndRefusal, recordDay, recordTime, shortHash } from "@/lib/recordExcerpt";
 import { getOpenSource } from "@/lib/github";
 
 import { Wall } from "@/components/site/home/Wall";
@@ -72,7 +71,7 @@ function WaysIn() {
         <span className="hidden pl-0.5 text-[12.5px] leading-4 text-muted-foreground sm:block">No sign-up · Opens in seconds</span>
       </div>
       <div className="grid gap-2">
-        <ButtonLink href="/free" variant="ghost" size="xl">
+        <ButtonLink href="/free" variant="ghost" size="xl" className="hm-ink">
           Install free
         </ButtonLink>
         <span className="hidden pl-0.5 text-[12.5px] leading-4 text-muted-foreground sm:block">
@@ -119,25 +118,15 @@ export default async function HomePage() {
             <div className="hm-promise">
               <ul>
                 {governance.points.map((p) => (
-                  <li key={p.title}>{p.title}.</li>
+                  <li key={p.title}>
+                    {p.title}.<span>{p.brief}</span>
+                  </li>
                 ))}
               </ul>
-              <div>
-                <p>
-                  The live demo runs the same check. <Link href={site.demoDrillUrl()}>Run the drill yourself</Link>, then{" "}
-                  <Link href="/verify">check the record it wrote</Link>.
-                </p>
-                <ol className="hm-paper" aria-label="Rows from the record">
-                  {attemptAndRefusal.map((r) => (
-                    <li key={r.seq} data-refused={r.refused ? "" : undefined}>
-                      <b>{r.action}</b> #{r.seq} <time dateTime={r.at}>{recordTime(r.at)} UTC</time>
-                      <span>{r.summary}</span>
-                      <span translate="no">prev {shortHash(r.prev)} → this {shortHash(r.hash)}</span>
-                    </li>
-                  ))}
-                </ol>
-                <p className="hm-small">From the live demo&apos;s record, {recordDay(attemptAndRefusal[1].at)}. Each row carries the hash of the one before it.</p>
-              </div>
+              <p>
+                The live demo runs the same check. <Link href={site.demoDrillUrl()}>Run the drill yourself</Link>, then{" "}
+                <Link href="/verify">check the record it wrote</Link>.
+              </p>
             </div>
           </div>
         </section>
@@ -195,8 +184,10 @@ export default async function HomePage() {
             <p className="hm-sub">
               It can only do what you can. It writes down everything it does. It runs on your own server.
             </p>
-            <WaysIn />
-            <Plug />
+            <div className="hm-ways">
+              <WaysIn />
+              <Plug />
+            </div>
             <div className="hm-news">
               <h3>Release notes by email</h3>
               <SubscribeForm source="pricing" cta="Email me updates" hint="New releases and price changes, a few times a year. Unsubscribe in one click." />

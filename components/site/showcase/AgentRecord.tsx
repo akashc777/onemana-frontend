@@ -146,7 +146,7 @@ export function AgentRecordView({
           </div>
           {/* On a phone the result takes the whole row, and the buttons give way
               to it. While it checks, Prove it is busy (MyAIActivityCard): its
-              spinner and "Checking 4 entries…", drawn as a row of its own over
+              spinner and "Checking 6 entries…", drawn as a row of its own over
               the resting one, so the buttons never move. */}
           <span className="sc-actions" data-sc-item={proving && phone ? "record-actions" : undefined}>
             <span data-sc-item={proving ? "prove-rest" : undefined}>

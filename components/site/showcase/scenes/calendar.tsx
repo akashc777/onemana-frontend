@@ -26,6 +26,16 @@ import { SIZES, type SceneSpec } from "./types"
 /** The time of day the scenes show. */
 const NOW_MIN = 11 * 60 + 40
 
+/** The demo's week, and the afternoons it leaves open: a check on the load test, a booking page's guest, two of the team. */
+const WEEK: TimedItem[] = [
+  ...DEMO_WEEK.timed,
+  { title: "Interview: new customer", day: 0, start: 14 * 60 + 30, end: 15 * 60 + 30, hue: "sky" },
+  { title: "Load test numbers", day: 1, start: 12 * 60 + 30, end: 13 * 60 + 15, hue: "sky" },
+  { title: "Intro call with Sam", day: 1, start: 14 * 60 + 30, end: 15 * 60 + 15, hue: "sky" },
+  { title: "Walkthrough recording", day: 2, start: 12 * 60 + 30, end: 14 * 60, hue: "sky" },
+  { title: "Launch, go or no go", day: 3, start: 12 * 60, end: 12 * 60 + 45, hue: "sky" },
+]
+
 /** Thursday, the day the kickoff is made on. */
 const THURSDAY = 3
 
@@ -172,7 +182,7 @@ export function CalendarTour({ now = new Date(), final = false }: { now?: Date; 
           days={DAYS}
           today={today}
           nowMin={NOW_MIN}
-          timed={DEMO_WEEK.timed}
+          timed={WEEK}
           allDay={DEMO_WEEK.allDay}
           fromHour={TOUR_FROM}
           span={8}
@@ -255,7 +265,7 @@ export function CalendarPhone({ now = new Date(), final = false }: { now?: Date;
           monday={monday}
           today={today}
           nowMin={NOW_MIN}
-          timed={DEMO_WEEK.timed}
+          timed={WEEK}
           allDay={DEMO_WEEK.allDay}
           fromHour={11}
           span={6}

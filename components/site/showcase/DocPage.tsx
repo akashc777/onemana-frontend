@@ -69,9 +69,10 @@ function TitleBlock({ title, meta }: { title: string; meta: string[] }) {
   )
 }
 
-export function DocPage({ title, meta, here, children }: { title: string; meta: string[]; here: Here[]; children: ReactNode }) {
+/** `low` is the page scrolled a little, so a window shorter than the app's holds the whole note. */
+export function DocPage({ title, meta, here, low, children }: { title: string; meta: string[]; here: Here[]; low?: boolean; children: ReactNode }) {
   return (
-    <div className="flex h-full w-full min-w-0 flex-col">
+    <div className="flex h-full w-full min-w-0 flex-col" data-low={low ? "" : undefined}>
       {/* DocHeader (D05). */}
       <div className="doc-head">
         <div className="doc-crumb t-ui">
@@ -111,9 +112,9 @@ export function DocPage({ title, meta, here, children }: { title: string; meta: 
  * More), who else is here sits on a row of its own when anyone is, and the
  * column is 20px in with the phone's title and headings.
  */
-export function PhoneDocPage({ title, meta, here, children }: { title: string; meta: string[]; here: Here[]; children: ReactNode }) {
+export function PhoneDocPage({ title, meta, here, low, children }: { title: string; meta: string[]; here: Here[]; low?: boolean; children: ReactNode }) {
   return (
-    <div className="doc-phone flex h-full w-full min-w-0 flex-col">
+    <div className="doc-phone flex h-full w-full min-w-0 flex-col" data-low={low ? "" : undefined}>
       <div className="doc-pbar">
         <div className="flex min-w-0 items-center justify-start">
           <span className="doc-pbtn">

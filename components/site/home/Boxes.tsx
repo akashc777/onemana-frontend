@@ -31,7 +31,7 @@ export function Boxes({ pricing }: { pricing: Pricing }) {
             <h3>{b.name}</h3>
             {b.price}
             <p className="hm-fits">{b.fits}</p>
-            <ul>{b.list.filter((l) => !l.startsWith(PEOPLE.licence)).map((l) => <li key={l}>{l}</li>)}</ul>
+            <ul>{b.list.map((l) => <li key={l}>{l.replace(`${PEOPLE.licence}, n`, "N")}</li>)}</ul>
             <p className="hm-gets">You get {b.gets}.</p>
             <ButtonLink href={b.href} variant="ghost" size="xl" className="hm-key w-full">{b.cta}</ButtonLink>
           </div>

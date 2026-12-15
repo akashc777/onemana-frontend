@@ -125,11 +125,31 @@ export function PaletteTour({ at = "start" }: { at?: At }) {
   )
 }
 
+/** The phone's keyboard, up because the field has the focus. */
+function Keys() {
+  return (
+    <div className="sc-pal-keys t-base">
+      {["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((row) => (
+        <span key={row}>
+          {[...row].map((k) => (
+            <i key={k}>{k}</i>
+          ))}
+        </span>
+      ))}
+      <span>
+        <i data-wide="">space</i>
+        <i data-go="">ask</i>
+      </span>
+    </div>
+  )
+}
+
 /** The phone: the palette is the whole screen (P4), Search | Ask under the field. */
 export function PalettePhone({ at = "start" }: { at?: At }) {
   return (
     <PhoneFrame>
       <PlayPalette at={at} phone />
+      <Keys />
     </PhoneFrame>
   )
 }

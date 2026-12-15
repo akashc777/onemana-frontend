@@ -21,10 +21,9 @@ import { SIZES, type SceneSpec } from "./types"
  * the caret's element within a block, so its one fold animation is not
  * replayed). Sam's save dot never moves: it follows only his own edits.
  *
- * The new decision is the doc's last block, laid out whole from the start and
- * typed in by paint (motion/engine), so nothing moves while it arrives. The
- * doc's Actions section, which the seed has after Decisions, is not written
- * yet.
+ * The new decision is the list's last line, laid out whole from the start and
+ * typed in by paint (motion/engine), so nothing moves while it arrives, the
+ * Actions under it included.
  */
 const EDITOR = MAYA
 
@@ -91,6 +90,12 @@ function Body({ final }: { final: boolean }) {
           )}
         </DocItem>
       </DocList>
+      <DocH2>Actions</DocH2>
+      <DocList>
+        <DocItem>Sam: announcement draft by Thursday.</DocItem>
+        <DocItem>Maya: SSO tested with two pilot accounts.</DocItem>
+        <DocItem>Jonas: record the walkthrough after the checklist is updated.</DocItem>
+      </DocList>
     </>
   )
 }
@@ -100,7 +105,7 @@ export function DocScene({ phone = false, final = false }: { phone?: boolean; fi
   if (phone) {
     return (
       <PhoneFrame>
-        <PhoneDocPage title={DOC.title} meta={DOC.meta} here={HERE}>
+        <PhoneDocPage title={DOC.title} meta={DOC.meta} here={HERE} low>
           <Body final={final} />
         </PhoneDocPage>
       </PhoneFrame>
@@ -108,7 +113,7 @@ export function DocScene({ phone = false, final = false }: { phone?: boolean; fi
   }
   return (
     <AppFrame>
-      <DocPage title={DOC.title} meta={DOC.meta} here={HERE}>
+      <DocPage title={DOC.title} meta={DOC.meta} here={HERE} low>
         <Body final={final} />
       </DocPage>
     </AppFrame>

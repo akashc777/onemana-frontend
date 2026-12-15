@@ -20,7 +20,7 @@ export function Parts({ facts }: { facts: OpenSourceFacts | null }) {
                 {i === 0 && <span className="hm-mini">{AREAS.map((a) => <i key={a} data-area={a} />)}</span>}
                 {i === 1 && <span className="hm-lines"><i /><i /><i /><i /></span>}
                 {i === 2 && <span className="hm-lines"><i /><i /></span>}
-                {i === 3 && <span className="hm-dots"><i />3 unread<i />1 approval</span>}
+                {i === 3 && <span className="hm-tiled"><b><i />3 unread<i />1 approval</b><i /><i /></span>}
               </span>
               <span className="hm-stamp"><span className="sr-only">Licence: </span>{f?.licence ?? c.licence}</span>
               <h3>{c.role}<NewTabMark /><span className="sr-only">, read the code</span></h3>

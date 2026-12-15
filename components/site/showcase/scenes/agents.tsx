@@ -9,7 +9,7 @@ import { SIZES, type SceneSpec } from "./types"
  * The Agents tab: Jonas's own record on the Inbox's Agents tab, after the
  * hero's story. The hero ends on one refusal; this shows what makes the
  * record evidence rather than a log, as Prove it does it in the app
- * (MyAIActivityCard, proveIt): pressed, it is busy ("Checking 4 entries…")
+ * (MyAIActivityCard, proveIt): pressed, it is busy ("Checking 6 entries…")
  * and a link appears small in each entry's gutter; each is checked against
  * the one before it and ticks to moss, top to bottom 30ms apart; then the
  * result drops in where the record's line was: "Chain intact".
@@ -19,6 +19,8 @@ const ENTRIES: RecordEntry[] = [
   { ...REFUSED, verb: "is about to try", outcome: "attempt", why: "the permission check runs first, and is written down before it" },
   { who: "Release Captain", verb: "acted as you ·", object: "created 2 tasks", outcome: "done", why: "Record the product walkthrough, Update the onboarding checklist", at: "10:15 AM" },
   { who: "Release Captain", verb: "acted as you ·", object: "posted in #engineering", outcome: "done", why: "Checklist status: 11 of 12 items are marked done", at: "9:38 AM" },
+  { who: "Release Captain", verb: "acted as you ·", object: "commented on a task", outcome: "done", why: "Write the launch announcement: the draft is 380 words, under the 400 asked for", at: "9:12 AM" },
+  { who: "Release Captain", verb: "acted as you ·", object: "created a doc", outcome: "done", why: "Launch day, hour by hour, shared with #launch", at: "8:55 AM" },
 ]
 
 /** The result, with when it was checked, as the app writes it. */
@@ -56,7 +58,7 @@ export const agentsScript: Script = {
 const agentsPhoneScript: Script = { delay: 700, plays: 1, stagger: 45, steps: proving(400, true) }
 
 const LABEL =
-  "OneCamp's record of what an agent did for Jonas: the Release Captain's attempt to post in #finance and its refusal, and two actions it completed. Prove it checks each entry against the one before it, and the chain is shown intact."
+  "OneCamp's record of what an agent did for Jonas: the Release Captain's attempt to post in #finance and its refusal, and four actions it completed. Prove it checks each entry against the one before it, and the chain is shown intact."
 
 export const agentsDesktop: SceneSpec = {
   ...SIZES.tour,

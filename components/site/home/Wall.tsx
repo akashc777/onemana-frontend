@@ -10,15 +10,16 @@ import { BOX_AREAS, BOX_ALSO, type BoxArea } from "./features"
 
 /** One painted tile: the area's name, the one thing to do, and where its features are explained. */
 function Tile({ area, children }: { area: BoxArea; children: ReactNode }) {
-  const { features } = BOX_AREAS.find((a) => a.area === area)!
+  const { features, also } = BOX_AREAS.find((a) => a.area === area)!
   return (
     <li id={`box-${area}`} data-area={area} className="hm-tile">
       <h3>{AREA[area].label}</h3>
       <div className="hm-do">{children}</div>
       <p className="hm-links">
         {features.map((f) => (
-          <Link key={f.href} href={f.href} className="tap-target">{f.name}</Link>
+          <Link key={f.href} href={f.href}>{f.name}</Link>
         ))}
+        {also && <span>{also}</span>}
       </p>
     </li>
   )
@@ -97,14 +98,23 @@ function Booking() {
   )
 }
 
-function Toggle() {
-  const [open, setOpen] = useState(false)
+const TOGGLES = [
+  ["If Thursday goes wrong", "Redeploy the last tag, then restore the backup."],
+  ["Who signs it off", "Maya for sign-in, Jonas for the video, then you."],
+] as const
+
+function Toggles() {
+  const [open, setOpen] = useState(-1)
   return (
     <div>
-      <button type="button" aria-expanded={open} className="hm-toggle" onClick={() => setOpen(!open)}>
-        <Icon name="chevron-right" size={20} /> Rollback steps
-      </button>
-      <p className="hm-inner" data-open={open ? "" : undefined} aria-hidden={!open}>1. Put the release tag back.<br />2. Tell #launch.</p>
+      {TOGGLES.map(([title, text], i) => (
+        <div key={title}>
+          <button type="button" aria-expanded={open === i} className="hm-toggle" onClick={() => setOpen(open === i ? -1 : i)}>
+            <Icon name="chevron-right" size={18} /> {title}
+          </button>
+          {open === i && <p className="hm-inner">{text}</p>}
+        </div>
+      ))}
     </div>
   )
 }
@@ -139,7 +149,7 @@ export function Wall() {
       <Tile area="calls"><Talk /></Tile>
       <Tile area="projects"><Goal /></Tile>
       <Tile area="calendar"><Booking /></Tile>
-      <Tile area="docs"><Toggle /></Tile>
+      <Tile area="docs"><Toggles /></Tile>
       <Tile area="tables"><Sum /></Tile>
     </ul>
   )

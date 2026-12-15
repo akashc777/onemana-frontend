@@ -46,8 +46,8 @@ const PROJECT: Project = {
   hue: "sun",
   members: [JONAS, MAYA, SAM],
   glance: {
-    open: <Tick from={6} to={5} item="glance" />,
-    week: <Tick from={5} to={4} item="glance" />,
+    open: <Tick from={7} to={6} item="glance" />,
+    week: <Tick from={6} to={5} item="glance" />,
     done: <Tick from={11} to={12} item="glance" />,
   },
   goal: { title: "Launch the Business tier", percent: 65 },
@@ -82,6 +82,8 @@ const DESKTOP_CARD = 94
 /** On the phone's 328px column its title takes one line. */
 const PHONE_CARD = 74
 const GAP = 8
+/** The card it stands under in QA is one line (74px), so it goes up that much, and the gap, to the top of Done. */
+const UP = 74 + GAP
 
 /**
  * The four columns, To do to Done; the two in view arrive in turn when the
@@ -105,10 +107,11 @@ function columns(card: number, done: Card[]) {
         name="QA"
         kind="review"
         hue="dusk"
-        count={<Tick from={1} to={0} item="qa-n" />}
+        count={<Tick from={2} to={1} item="qa-n" />}
         foot={<ColumnFoot data-sc-item="empty" data-bd="empty" data-sc-state="off" />}
         enter
       >
+        <TaskCard card={{ title: "Run the load test", priority: 3, due: "Today", who: MAYA }} />
         <div className="relative flex-none" data-sc-item="src-press" data-bd="press" data-sc-state="off">
           <span className="bd-slot" data-sc-item="slot" data-bd="slot" data-sc-state="off" />
           <TaskCard card={SSO} data-sc-item="src" data-bd="src" data-sc-state="off" data-sc-target="bd-src" />
@@ -150,7 +153,7 @@ function columns(card: number, done: Card[]) {
  */
 function Fly({ width, phone }: { width: number; phone?: boolean }) {
   return (
-    <div className="bd-fly" style={{ left: 8, top: 40, width }} data-sc-path="bd-fly" data-sc-item="fly" data-bd="fly" data-sc-state="off">
+    <div className="bd-fly" style={{ left: 8, top: 40 + UP, width }} data-sc-path="bd-fly" data-sc-item="fly" data-bd="fly" data-sc-state="off">
       <div className="bd-lift" data-sc-item="lift" data-bd="lift" data-phone={phone ? "" : undefined} data-sc-state="off">
         <TaskCard card={SSO} />
       </div>
@@ -177,8 +180,8 @@ const DROPPED = LET_GO + 200
 const CARRY_KEYS: PathKey[] = [
   { at: PRESS, x: 0, y: 0 },
   { at: PICK, x: 6, y: 1, ease: "linear" },
-  { at: CARRY, x: STEP + 7, y: 5, ease: "move", arc: -14 },
-  { at: SETTLE, x: STEP + 1, y: 2, ease: "move" },
+  { at: CARRY, x: STEP + 7, y: 5 - UP, ease: "move", arc: -14 },
+  { at: SETTLE, x: STEP + 1, y: 2 - UP, ease: "move" },
 ]
 
 /** When the copy is over Done: past the half of the step. */
@@ -207,7 +210,7 @@ export const boardScript: Script = {
     { at: DROPPED + 260, on: ["glance"] },
   ],
   paths: {
-    "bd-fly": [...CARRY_KEYS, { at: LET_GO, x: STEP + 1, y: 2 }, { at: DROPPED, x: STEP, y: 0, ease: "drop" }],
+    "bd-fly": [...CARRY_KEYS, { at: LET_GO, x: STEP + 1, y: 2 - UP }, { at: DROPPED, x: STEP, y: -UP, ease: "drop" }],
     "bd-ptr": [
       { at: 0, x: SIZES.tour.w + 30, y: 420 },
       { at: REACH, ...HOLD, x: 0, y: 0, ease: "move", arc: 26 },
@@ -246,9 +249,9 @@ export const boardPhoneScript: Script = {
       { at: P_HOLD, x: 0, y: 0 },
       { at: P_EDGE, x: 78, y: -4, ease: "move", arc: -6 },
       { at: P_BACK, x: 78, y: -4 },
-      { at: P_LET_GO - 60, x: 8, y: 0, ease: "move" },
-      { at: P_LET_GO, x: 8, y: 0 },
-      { at: P_DROPPED, x: 0, y: 0, ease: "drop" },
+      { at: P_LET_GO - 60, x: 8, y: -UP, ease: "move" },
+      { at: P_LET_GO, x: 8, y: -UP },
+      { at: P_DROPPED, x: 0, y: -UP, ease: "drop" },
     ],
   },
 }
@@ -259,7 +262,7 @@ const DESKTOP_SCROLL = 2 * STEP
 export const boardDesktop: SceneSpec = {
   ...SIZES.tour,
   label:
-    "The Q4 launch project's board in OneCamp, at its QA and Done columns: Maya Chen's task “Set up SSO for the pilot customer” is dragged from QA to Done and checked off, and the project's line changes to 5 open, 4 due this week and 12 done.",
+    "The Q4 launch project's board in OneCamp, at its QA and Done columns: Maya Chen's task “Set up SSO for the pilot customer” is dragged from QA to Done and checked off, and the project's line changes to 6 open, 5 due this week and 12 done.",
   script: boardScript,
   render: () => (
     <>
@@ -274,7 +277,7 @@ export const boardDesktop: SceneSpec = {
 export const boardPhone: SceneSpec = {
   ...SIZES.phone,
   label:
-    "The Q4 launch project's board on a phone, a column at a time: the task “Set up SSO for the pilot customer” is picked up in QA, carried to the edge as the board scrolls to Done under it, and put down there checked off, as the project's line changes to 5 open, 4 due this week and 12 done.",
+    "The Q4 launch project's board on a phone, a column at a time: the task “Set up SSO for the pilot customer” is picked up in QA, carried to the edge as the board scrolls to Done under it, and put down there checked off, as the project's line changes to 6 open, 5 due this week and 12 done.",
   script: boardPhoneScript,
   render: () => (
     <PhoneFrame tab="more">

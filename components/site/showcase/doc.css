@@ -123,6 +123,9 @@
 .doc-titleblock {
   padding: 56px 0 24px;
 }
+[data-low] .doc-titleblock {
+  padding-top: 12px;
+}
 /* .doc-title (D06): 32/38 at 600 is the doc-title role; the display cut and
    balanced lines are the title's own. */
 .doc-title {
@@ -452,6 +455,9 @@
 }
 .doc-phone .doc-titleblock {
   padding: 24px 0;
+}
+.doc-phone[data-low] .doc-titleblock {
+  padding-top: 2px;
 }
 /* .doc-title on a phone (partials/doc.css, max-width 767px): 26/32, opsz 28. */
 .doc-phone .doc-title {

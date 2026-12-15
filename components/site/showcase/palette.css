@@ -796,3 +796,37 @@
 .sc .sc-pal-layer[data-ask-layer] .sc-pal-sources[data-sc-item][data-sc-state="off"] {
   transform: none;
 }
+
+/* The phone's keyboard, under the answer. */
+.sc-phone .sc-pal-keys {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 7px;
+  padding: 8px 4px 12px;
+  background: var(--sc-sunken);
+}
+.sc-pal-keys > span {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.sc-pal-keys i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--sc-raised);
+  color: var(--sc-ink);
+  font-style: normal;
+  box-shadow: 0 1px 0 var(--sc-line);
+}
+.sc-pal-keys [data-wide] {
+  width: 246px;
+}
+.sc-pal-keys [data-go] {
+  width: 76px;
+  background: var(--sc-agent);
+  color: var(--sc-on-brand);
+}

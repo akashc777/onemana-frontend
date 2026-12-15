@@ -45,11 +45,11 @@ import "@/components/site/showcase/palette.css";
  */
 type Tab = {
   id: TourId;
-  /** The area the surface belongs to: its hue and, unless `glyph` says otherwise, its tile's glyph. */
+  /** The area the surface belongs to: its hue, and its drawer's paint. */
   area: Area;
   label: string;
-  /** A glyph of its own, where the tab is one part of its area (Ask, in the agents' indigo). */
-  glyph?: "search";
+  /** Paint of its own, where the tab is one part of its area: Ask takes the box's dark plate. */
+  paint?: "plate";
   title: string;
   text: string;
   place: string;
@@ -100,7 +100,7 @@ export const TABS: Tab[] = [
     id: "ask",
     area: "agents",
     label: "Ask",
-    glyph: "search",
+    paint: "plate",
     title: "Search, or ask",
     text: "One box for every message, doc and task. Ask, and OneCamp AI answers only from what you can open.",
     place: "engineering",
@@ -198,7 +198,7 @@ export function ProductTabs({ first }: { first: ReactNode }) {
   const scene = onStage.id === "docs" ? undefined : later[onStage.id];
 
   return (
-    <div ref={root} className="hm-tour" data-area={tab.area}>
+    <div ref={root} className="hm-tour" data-area={tab.paint ?? tab.area}>
       {/* The band's paint: the new colour is drawn across the old one. */}
       <span key={tab.id} aria-hidden="true" className="hm-wipe pointer-events-none" data-run={chosen ? "" : undefined} />
       <div className="container-x">
@@ -213,7 +213,7 @@ export function ProductTabs({ first }: { first: ReactNode }) {
               id={`tab-${t.id}`}
               role="tab"
               type="button"
-              data-area={t.area}
+              data-area={t.paint ?? t.area}
               aria-selected={i === active}
               aria-controls={`panel-${t.id}`}
               tabIndex={i === active ? 0 : -1}

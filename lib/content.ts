@@ -40,16 +40,19 @@ export const governance = {
     {
       icon: "shield" as FeatureIconKey,
       title: "An agent can only do what you can do",
+      brief: "Checked before every action, against what you're allowed right now.",
       body: "Before every action, OneCamp checks what the person who set up the agent is allowed to do right now. Remove someone from a channel and their agents lose it at once.",
     },
     {
       icon: "audit" as FeatureIconKey,
       title: "Nothing happens off the record",
+      brief: "If it can't be written down, it doesn't run.",
       body: "Every action is written to a log before it runs. If it cannot be written down, it does not run.",
     },
     {
       icon: "lock" as FeatureIconKey,
       title: "You can see what was blocked",
+      brief: "What it tried, why it was stopped, and who it was working for.",
       body: "When an agent is stopped, the log says what it tried, why it was stopped, and who it was working for. Nobody can quietly edit the log afterwards.",
     },
   ],
