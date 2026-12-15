@@ -110,8 +110,7 @@ describe("a phone's targets", () => {
     expect(radios.length, "the plan switch and the billing segments").toBe(2 + cloudChoices(onSale).length)
     expectTall(radios, "the checkout's choices")
     const demo = renderToString(<GovernedDemo />)
-    expectTall(classesOf(demo, /<button[^>]*aria-label="Step[^>]*>/g), "walkthrough steps")
-    expectTall(classesOf(demo, /<button type="button" class="ui-btn [^"]*"[^>]*>/g), "walkthrough replay")
+    expectTall(classesOf(demo, /<button type="button" class="[^"]*"[^>]*>/g), "walkthrough replay")
   })
 
   it("the two Copy buttons, drawn 28 px tall, answer 44", () => {
@@ -125,7 +124,7 @@ describe("a phone's targets", () => {
 
   it("links that stand alone", () => {
     const tabs = renderToString(<ProductTabs first={firstTourScene()} />)
-    expectTall(classesOf(tabs, /<a[^>]*class="go[^"]*"[^>]*>(?=Open it in the live demo)/g), "Open it in the live demo")
+    expectTall(classesOf(tabs, /<a[^>]*>(?=Open it in the live demo)/g), "Open it in the live demo")
     expectTall(classesOf(renderToString(<PlanComparison pricing={defaultPricing} />), /<a[^>]*class="ui-btn[^"]*"[^>]*>/g), "plan table buttons")
     expectTall(classesOf(renderToString(<AudienceView a={alternatives[0]!} pricing={defaultPricing} />), /<a[^>]*href="\/pricing"[^>]*>(?=See every plan)/g), "See every plan")
     const t = renderToString(<TemplateView t={templates[0]!} />)

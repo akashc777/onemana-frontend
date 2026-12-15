@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Cable } from "./Cable"
+import { Cable } from "./drawings"
 
 /** The end of the cable: in its socket, with the light on. Out of view when the page opens, it waits a hand's width away and goes in once you reach it. */
 export function Plug() {

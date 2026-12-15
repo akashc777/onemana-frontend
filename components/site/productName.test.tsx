@@ -12,16 +12,16 @@ import { rivals } from "@/lib/compare"
 import { defaultPricing } from "@/lib/pricing"
 
 /**
- * Products are named with their marks in the comparisons: OneCamp's logo, and
- * each rival's identity square in its product hue, the same on every page.
+ * Products are named with their marks in the comparisons: each rival's
+ * identity square in its product hue, the same on every page. On the home
+ * page OneCamp's column is painted, so it is named in words on its paint.
  */
 describe("names in the comparison table", () => {
     const html = renderToString(<HomeComparison pricing={defaultPricing} />)
     const head = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"))
 
-    it("puts OneCamp's logo on its column and a hued square on each rival's", () => {
-        // The one logo: the ring in the campfire gradient, as in the nav.
-        expect(head).toMatch(/<linearGradient id="ring[^"]*"/)
+    it("names OneCamp's painted column in words and puts a hued square on each rival's", () => {
+        expect(head).toContain('data-col="0">OneCamp</th>')
         expect(head).not.toContain('stroke="#c84f00"')
         // By the name after each mark: the stack and Huly share a hue, so a
         // hue alone would pass with the stack's square missing.
@@ -34,7 +34,7 @@ describe("names in the comparison table", () => {
     // The nav's and the footer's rings are drawn in the campfire gradient
     // (design v3, site.md S1); each gradient's id comes from useId, so two on
     // one page can never share one.
-    it("draws the one mark in the table, and gives every gradient on a page its own id", () => {
+    it("gives every gradient on a page its own id", () => {
         const page = renderToString(
             <>
                 <Nav />
@@ -43,10 +43,9 @@ describe("names in the comparison table", () => {
             </>,
         )
         const ids = [...page.matchAll(/<linearGradient id="([^"]+)"/g)].map((m) => m[1])
+        // The nav's and the footer's: two gradient rings, no flat one.
         expect(ids.length).toBeGreaterThanOrEqual(2)
         expect(new Set(ids).size).toBe(ids.length)
-        // The nav, the table's column and the footer: three gradient rings, no flat one.
-        expect(ids.length).toBeGreaterThanOrEqual(3)
         expect(page).not.toContain('stroke="#c84f00"')
     })
 })

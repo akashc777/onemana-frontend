@@ -9,36 +9,23 @@ import { SEAT_COSTS, SERVER_USD_PER_MONTH, teamCost } from "@/lib/teamCost"
 import { regionFor, type Region } from "@/lib/visitorCurrency"
 
 /**
- * OneCamp's column is lifted (site.md S12): the raised tint between two
- * hairlines (planHues RAISED_COLUMN), under a 2px brand rule, with 16 px
- * inside each edge, and the column after it starts 16 px past it, in every
- * row. On a phone the table is one card per row, so nothing scrolls sideways,
- * and the row OneCamp loses keeps its berry chip.
+ * One table at every width: OneCamp's column is painted (home.css), and on a
+ * phone three radios choose the one rival beside it, so nothing scrolls
+ * sideways and there is no second copy of the rows to keep in step. The row
+ * OneCamp loses says so.
  */
 describe("the home comparison's columns", () => {
   const html = renderToString(<HomeComparison pricing={defaultPricing} />)
   const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"))
   const rows = table.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) ?? []
 
-  it("start the column after OneCamp's lifted column 16 px past it, in every row", () => {
+  it("is one table at every width, the rival chosen on a phone, and says where OneCamp loses", () => {
+    expect(html.match(/<table/g)).toHaveLength(1)
     expect(rows.length).toBe(9)
-    for (const row of rows) {
-      const cells = [...row.matchAll(/<t[hd][^>]*class="([^"]*)"/g)].map((m) => m[1]!)
-      const lifted = cells.findIndex((c) => /\bbg-press\b/.test(c))
-      expect(lifted).toBe(1)
-      expect(cells[lifted]).toMatch(/(^|\s)pl-4(\s|$)/)
-      expect(cells[lifted + 1]).toMatch(/(^|\s)pl-4(\s|$)/)
-    }
-    expect(rows[0]).toMatch(/border-t-2 border-foreground\/70/)
-  })
-
-  it("is one card per row on a phone, and says where OneCamp loses", () => {
-    expect(table).toMatch(/class="[^"]*\bhidden\b[^"]*\bsm:table\b/)
-    const cards = html.slice(html.indexOf("</table>"))
-    expect(cards).toMatch(/<ul class="[^"]*sm:hidden/)
-    expect(cards.match(/<li /g)?.length).toBe(8)
-    expect(html.match(/We lose this one/g)?.length).toBe(2)
-    expect(cards).not.toContain("overflow-x-auto")
+    expect(html.match(/<input type="radio" name="rival"/g)).toHaveLength(3)
+    expect(html.match(/We lose this one/g)?.length).toBe(1)
+    expect(rows.find((r) => r.includes("We lose this one"))).toMatch(/^<tr data-loses=""/)
+    expect(html).not.toContain("overflow-x-auto")
   })
 })
 
@@ -66,13 +53,12 @@ describe("the price row", () => {
       .trim()
   const render = (region: Region | null) =>
     renderToString(region ? <RegionProvider region={region}><HomeComparison pricing={live} /></RegionProvider> : <HomeComparison pricing={live} />)
-  /** The price row's cells on a wide screen, and its card on a phone, as read. */
+  /** The price row's cells, as read: the same cells at every width. */
   const priceRow = (html: string) => {
     const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"))
     const row = (table.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) ?? []).find((r) => r.includes("40 people, first year"))!
     const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => text(m[1]!))
-    const card = (html.slice(html.indexOf("</table>")).match(/<li [\s\S]*?<\/li>/g) ?? []).find((c) => c.includes("40 people, first year"))!
-    return { cells, card: text(card) }
+    return { cells }
   }
   /** The currencies a reader compares in a piece of text: the rupee charge in brackets is what the card is billed, not a figure to compare. */
   const currencies = (s: string) => new Set((s.replace(/\(charged ₹[\d,]+\)/g, "").match(/[A-Z]?\$|₹|€|£/g) ?? []).map((c) => c.replace(/^[A-Z]/, "")))
@@ -89,11 +75,9 @@ describe("the price row", () => {
 
   it("puts one currency in the price row: the reader's money on both sides abroad, rupees on both sides in India", () => {
     for (const [who, region, figure, symbol] of READERS) {
-      const { cells, card } = priceRow(render(region))
+      const { cells } = priceRow(render(region))
       expect(cells[0], who).toContain(figure)
       expect([...currencies(`${cells[0]} ${cells[1]}`)], who).toEqual([symbol])
-      expect(card, who).toContain(figure)
-      expect([...currencies(card.slice(0, card.indexOf("Mattermost")))], who).toEqual([symbol])
     }
   })
 
@@ -101,9 +85,8 @@ describe("the price row", () => {
     const times = Math.round(teamCost(40, false, live.lifetime_usd, SERVER_USD_PER_MONTH, SEAT_COSTS).multiple)
     expect(times).toBeGreaterThanOrEqual(2)
     for (const [who, region] of READERS) {
-      const { cells, card } = priceRow(render(region))
+      const { cells } = priceRow(render(region))
       expect(cells[0], who).toContain(`${times}× less in the first year`)
-      expect(card, who).toContain(`${times}× less in the first year`)
     }
   })
 
@@ -124,7 +107,6 @@ describe("the price row", () => {
     expect(us.cells[0]).toContain(`${usd} once, plus your server`)
     expect(us.cells[0]).not.toContain("≈")
     expect(us.cells[0]).not.toContain("₹")
-    expect(us.card).toContain(`${usd} once, plus your server`)
     const uk = row(regionFor("GB", "en-GB"))
     expect(uk.cells[0]).toContain(`once (charged ${usd}), plus your server`)
     expect(uk.cells[0]).not.toContain("₹")

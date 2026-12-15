@@ -63,23 +63,12 @@ describe("the governed walkthrough", () => {
         expect(html).not.toMatch(/\bfx-(slide|shake|stamp|spring)\b/)
     })
 
-    // WCAG 2.2 target size: each step was an 8 px button. The dot is still
-    // 8 px; the button round it is 24 by 24 (h-6 w-6).
-    it("gives every step a 24 px target", () => {
+    // The steps have no dots to press: Replay plays them, and the line under
+    // it names the step on screen, in a live region, as each one arrives.
+    it("names the step on screen for a screen reader", () => {
         const html = renderToString(<GovernedDemo />)
-        const steps = html.match(/<button[^>]*aria-label="Step \d[^>]*>/g) ?? []
-        expect(steps).toHaveLength(STEPS.length)
-        for (const b of steps) {
-            expect(b).toMatch(/class="[^"]*\bh-6\b/)
-            expect(b).toMatch(/class="[^"]*\bw-6\b/)
-        }
-    })
-
-    it("names every step for a screen reader", () => {
-        const html = renderToString(<GovernedDemo />)
-        for (const [i, s] of STEPS.entries()) {
-            expect(html, `step ${i + 1} has no label`).toContain(`Step ${i + 1}: ${s.label}`)
-        }
+        expect(html).toContain(`<p aria-live="polite">${STEPS[OPEN_STEP].label}</p>`)
+        for (const [i, s] of STEPS.entries()) expect(s.label, `step ${i + 1} has no label`).toMatch(/\w/)
     })
 
     // The permission layer's own sentence, quoted rather than paraphrased.

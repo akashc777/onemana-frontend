@@ -34,6 +34,7 @@
 import React from "react"
 import Link from "next/link"
 import { AgentSquare, Face } from "@/components/ui/v3"
+import { Padlock } from "@/components/site/home/drawings"
 
 interface Step {
     /** What this step is, in the reader's terms. */
@@ -143,7 +144,7 @@ export const GovernedDemo: React.FC = () => {
                     <span data-area="projects">#launch</span>
                     <span data-area="calls" className="hm-locked">
                         #finance
-                        <svg aria-hidden="true" viewBox="0 0 48 60" width="48" height="60" className="hm-lock"><path d="M12 28V18a12 12 0 0 1 24 0v10" /><rect x="4" y="26" width="40" height="32" rx="8" /><circle cx="24" cy="41" r="4.5" /></svg>
+                        <Padlock />
                         <span aria-hidden="true" className="hm-reach"><AgentSquare size={56} /></span>
                     </span>
                 </div>
@@ -174,6 +175,7 @@ export const GovernedDemo: React.FC = () => {
             <div className="hm-play">
                 <button
                     type="button"
+                    className="min-h-12"
                     onClick={() => {
                         if (reduced) {
                             setStep((s) => (s >= STEPS.length - 1 ? 0 : s + 1))

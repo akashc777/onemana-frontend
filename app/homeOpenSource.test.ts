@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest"
 /**
  * The home page says OneCamp is open source (the owner's ask, 15 Oct 2026),
  * in three places and no more: a word of the hero's lead and the close's hint,
- * each opening /open-source, and a compact band of the four repositories' cards
- * after what running it involves, well below the first screen.
+ * each opening /open-source, and a shelf of the four parts (server, web app,
+ * desktop app, Omarchy kit) after what running it involves, well below the
+ * first screen.
  */
 const page = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
 const waysIn = /function WaysIn[\s\S]*?\n}\n/.exec(page)?.[0] ?? ""
@@ -35,21 +36,21 @@ describe("the band", () => {
   const at = (s: string) => page.indexOf(s)
 
   it("sits after what running it involves and before the comparison, far below the first screen", () => {
-    expect(at('<Section id="open-source">')).toBeGreaterThan(at('<Section id="run">'))
-    expect(at('<Section id="open-source">')).toBeLessThan(at('<Section id="compare">'))
-    expect(at('<Section id="open-source">')).toBeGreaterThan(at("<BoxHero"))
+    expect(at('<section id="open-source"')).toBeGreaterThan(at('<section id="run"'))
+    expect(at('<section id="open-source"')).toBeLessThan(at('<section id="compare"'))
+    expect(at('<section id="open-source"')).toBeGreaterThan(at("<BoxHero"))
   })
 
-  it("is the compact cards from the same read, and the way to the page that says more", () => {
-    const band = page.slice(at('<Section id="open-source">'), at('<Section id="compare">'))
-    expect(band).toContain('title="Open source, end to end"')
-    expect(band).toContain("<RepoCards compact copies={REPO_COPY} facts={(repo) => factsFor(openSource, repo)} />")
-    expect(band).toMatch(/<Link href="\/open-source" className="go tap-target">/)
+  it("is the four parts from the same read, and the way to the page that says more", () => {
+    const band = page.slice(at('<section id="open-source"'), at('<section id="compare"'))
+    expect(band).toContain(">Open source, end to end</h2>")
+    expect(band).toContain("<Parts facts={openSource} />")
+    expect(band).toMatch(/<Link href="\/open-source">/)
     expect(page).toMatch(/Promise\.all\(\[getPricing\(\), getReleaseFacts\(\), getOpenSource\(\)\]\)/)
   })
 
-  it("is not a band in the design's sense: the page has no tinted band (the close is neutral since v3.1) and its one night", () => {
-    expect(page.match(/band="/g)).toBeNull()
-    expect(page.match(/<Section [^>]*\bnight\b/g)).toHaveLength(1)
+  it("is not the page's night: that is the walkthrough's alone", () => {
+    expect(page.match(/<section [^>]*className="night\b/g)).toHaveLength(1)
+    expect(page).toMatch(/<section id="demo" className="night\b/)
   })
 })

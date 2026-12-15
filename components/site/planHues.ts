@@ -32,6 +32,3 @@ export const RAISED_TINT = "bg-press";
 
 /** A raised column's cells: the raised tint between two hairlines. */
 export const RAISED_COLUMN = `${RAISED_TINT} shadow-[inset_1px_0_0_var(--line-2-c),inset_-1px_0_0_var(--line-2-c)]`;
-
-/** A raised line inside a card: the raised tint in the same hairline, all round. */
-export const RAISED_ROW = `${RAISED_TINT} shadow-[inset_0_0_0_1px_var(--line-2-c)]`;

@@ -10,9 +10,7 @@ vi.mock("next/navigation", () => ({
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { TopicFilter } from "@/components/blog/TopicFilter"
 import { PlanColumns } from "@/components/site/PlanColumns"
-import { ProductTabs } from "@/components/site/ProductTabs"
 import { ThemeSegments } from "@/components/site/ThemeToggle"
-import { firstTourScene } from "@/components/site/showcase/tour"
 import { Segmented } from "@/components/ui/Segmented"
 import { ALPHA, SHARED } from "@/lib/appSystem"
 import { CLOUD_CHOICE_GROUP } from "@/lib/plans"
@@ -106,12 +104,11 @@ describe("the tabs and the Cloud size", () => {
   })
 
   // H9 and B2: a grey hover, never the tab's own hue.
-  it("the product tabs and the blog's topics hover in their own hue", () => {
-    const tabs = tags(renderToString(<ProductTabs first={firstTourScene()} />), /<button[^>]*role="tab"[^>]*>/g)
-    expect(tabs.map((t) => /data-hue="(\w+)"/.exec(t)?.[1])).toEqual(["dusk", "moss", "sun", "sky", "agent", "agent"])
+  // The home page's product tabs are painted drawers now (components/site/home/home.css).
+  it("the blog's topics hover in their own hue", () => {
     const topics = tags(renderToString(<TopicFilter target="x" />), /<button[^>]*aria-pressed[^>]*>/g)
     expect(topics.length).toBeGreaterThan(3)
-    for (const t of [...tabs, ...topics]) {
+    for (const t of topics) {
       expect(t).toContain('data-interactive="tab"')
       expect(t).not.toMatch(/\b(hover:|bg-card|shadow-e2 )/)
     }

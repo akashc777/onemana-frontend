@@ -22,12 +22,13 @@ import { ICON_NAMES, ICON_STROKE, Icon } from "@/components/ui/icons"
  * draws one. The drawings keep their own weights and live in their own
  * modules: the spots, rings and marks (components/ui/graphics), the logo
  * ring, the spark and the agent's square (components/ui/v3.tsx), and the
- * home page's box, its casing and its cable (components/site/box).
+ * home page's box, its casing and its cable (components/site/box), and the
+ * cable and padlock further down the home page (components/site/home/drawings).
  */
 const ROOT = resolve(__dirname, "..")
 
 /** Files that may contain an <svg>: the icon set and the drawings. */
-const DRAWINGS = ["components/ui/icons.tsx", "components/ui/v3.tsx", "components/ui/graphics/", "components/site/box/Shell.tsx", "components/site/box/BoxHero.tsx"]
+const DRAWINGS = ["components/ui/icons.tsx", "components/ui/v3.tsx", "components/ui/graphics/", "components/site/box/Shell.tsx", "components/site/box/BoxHero.tsx", "components/site/home/drawings.tsx"]
 
 /**
  * The replicas of the app (components/site/showcase): they draw the APP'S

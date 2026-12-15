@@ -4,10 +4,10 @@ import { resolve } from "node:path"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { BOX } from "@/components/site/AlsoInTheBox"
 import CostCalculator from "@/components/site/CostCalculator"
 import { HomeComparison } from "@/components/site/HomeComparison"
-import { RunSpec } from "@/components/site/RunSpec"
+import { Back } from "@/components/site/home/Back"
+import { BOX_ALSO, BOX_AREAS } from "@/components/site/home/features"
 import type { Audience } from "@/lib/audiences"
 import { alternativeBySlug, alternatives } from "@/lib/alternatives"
 import { cancels, rivals } from "@/lib/compare"
@@ -117,7 +117,7 @@ describe("what the alternatives pages say OneCamp matches", () => {
  * 16 Oct 2026, and the guard lives here, on the pages people read.
  */
 describe("how the site offers the Slack importer and the bridge", () => {
-    const runSpec = text(renderToString(<RunSpec />))
+    const runSpec = text(renderToString(<Back />))
     const docsIndex = readFileSync(resolve(__dirname, "..", "app", "docs", "page.tsx"), "utf8")
     const slack = page("slack")
     const lines: [string, string][] = [
@@ -126,7 +126,7 @@ describe("how the site offers the Slack importer and the bridge", () => {
             .filter((s) => !s.endsWith("?"))
             .map((s): [string, string] => ["/alternatives/slack", s]),
         ["/compare, the cancels list", cancels.find((c) => c.tool === "Slack")?.surface ?? ""],
-        ["the home page's also-in-the-box", BOX.find((b) => b.href === "/docs/slack-bridge")?.name ?? ""],
+        ["the home page's also-in-the-box", [...BOX_AREAS.flatMap((a) => a.features), ...BOX_ALSO].find((b) => b.href === "/docs/slack-bridge")?.name ?? ""],
         ["the home page's run spec", runSpec.slice(runSpec.indexOf("Moving from Slack"), runSpec.indexOf("Who runs it"))],
         ["the docs index", docsIndex.split("\n").find((l) => l.includes('slug: "slack-bridge"')) ?? ""],
     ]
@@ -201,7 +201,7 @@ describe("the per-seat stack the site prices OneCamp against", () => {
         const caption = text(home.slice(home.indexOf("<caption"), home.indexOf("</caption>")))
         const basis = text(home).match(/The stack is [^.]*\./)?.[0] ?? ""
         expect(basis).toMatch(/^The stack is Slack Pro/)
-        const heading = readFileSync(resolve(__dirname, "..", "app", "page.tsx"), "utf8").match(/title="(Against [^"]*)"/)?.[1] ?? ""
+        const heading = readFileSync(resolve(__dirname, "..", "app", "page.tsx"), "utf8").match(/>(Against [^<]*)</)?.[1] ?? ""
         expect(heading).toMatch(/Slack/)
         for (const [where, words] of [["the calculator", calc], ["the table's columns", head], ["the table's caption", caption], ["the stack's basis", basis], ["the home page's heading", heading]] as const) {
             for (const tool of NOT_YET) expect(words, `${where} names ${tool}`).not.toContain(tool)

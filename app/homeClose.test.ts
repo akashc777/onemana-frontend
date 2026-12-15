@@ -9,12 +9,13 @@ import { describe, expect, it } from "vitest"
  * strip, the last two blocks of every SaaS template, after a pricing grid and
  * an accordion. The close is now one section on the page's grid: the claim on
  * the left, the two ways in on the right, and the release-notes form under
- * them as the quieter option.
+ * them as the quieter option. The page's orange cable ends there, in the
+ * socket beside the ways in.
  */
 const page = readFileSync(join(process.cwd(), "app/page.tsx"), "utf8")
-const close = page.slice(page.indexOf('<Section id="start"'))
+const close = page.slice(page.indexOf('<section id="start"'))
 // Every section after the hero, the close included.
-const afterHero = page.slice(page.indexOf('<Section id="product"'))
+const afterHero = page.slice(page.indexOf('<section id="product"'))
 
 describe("the close of the home page", () => {
     // The one centred line in the close is the phone's shared hint under
@@ -38,15 +39,13 @@ describe("the close of the home page", () => {
         expect(afterHero).not.toMatch(/text-center|justify-center/)
     })
 
-    it("sits on the neutral muted ground (v3.1: no area's hue) with the 280px welcome spot", () => {
-        expect(page).toMatch(/<Section id="start" tone="muted">/)
-        expect(close.indexOf("<CloseSpot")).toBeGreaterThan(-1)
-        expect(close.indexOf("<CloseSpot")).toBeLessThan(close.indexOf("this is for you."))
+    it("ends the cable in the socket beside the ways in", () => {
+        expect(close).toMatch(/<WaysIn \/>\s*<Plug \/>/)
     })
 
     it("holds the claim, both ways in and the email form, in that order", () => {
         const claim = close.indexOf("this is for you.")
-        const demo = close.indexOf("Try the live demo")
+        const demo = close.indexOf("<WaysIn />")
         const form = close.indexOf("<SubscribeForm")
         expect(claim).toBeGreaterThan(-1)
         expect(demo).toBeGreaterThan(claim)

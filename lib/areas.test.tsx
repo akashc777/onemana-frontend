@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest"
 import { AREA, AREAS, areaHue, isArea } from "./areas"
 import { CAMP_HUES } from "./campHue"
 import { TABS } from "@/components/site/ProductTabs"
-import { AlsoInTheBox, BOX_AREAS } from "@/components/site/AlsoInTheBox"
+import { BOX_AREAS } from "@/components/site/home/features"
+import { Wall } from "@/components/site/home/Wall"
 import { BoxHero } from "@/components/site/box/BoxHero"
 import { FLAG } from "@/components/site/Footer"
 
@@ -18,7 +19,6 @@ import { FLAG } from "@/components/site/Footer"
  * flag. The workspace keeps the same file (onecamp-fe lib/areas.ts).
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8")
-const hueClass = (h: string) => (h === "agent" ? "[--hue:var(--agent)]" : `hue-${h}`)
 
 describe("the areas' table", () => {
   it("names seven areas: the six camp hues one to an area, and the agents in the agent's indigo", () => {
@@ -71,18 +71,20 @@ describe("every mark of an area takes the area's hue", () => {
     expect(src).not.toMatch(/\bhue: "(sky|moss|sun|lake|dusk|berry|agent)"/)
   })
 
-  it("the box's panels, one per area in the areas' order, each in its hue", () => {
+  it("the box's tiles, one per area, each in its paint", () => {
     expect(BOX_AREAS.map((b) => b.area)).toEqual(AREAS.filter((a) => a !== "agents"))
-    const html = renderToString(<AlsoInTheBox />)
-    const panels = [...html.matchAll(/<li id="box-([a-z]+)" class="([^ "]+)/g)].map((m) => [m[1], m[2]])
-    expect(panels).toEqual(BOX_AREAS.map((b) => [b.area, hueClass(AREA[b.area].hue)]))
+    const html = renderToString(<Wall />)
+    const tiles = [...html.matchAll(/<li id="box-([a-z]+)" data-area="([a-z]+)"/g)]
+    for (const [, id, paint] of tiles) expect(paint, id).toBe(id)
+    // The wall is composed, not listed, so its order is its own; every area is on it once.
+    expect(tiles.map((m) => m[1]).sort()).toEqual(BOX_AREAS.map((b) => b.area).sort())
   })
 
   it("the hero's drawers, all seven in order, each in its area's paint", () => {
     const html = renderToString(<BoxHero facts={null} />)
     expect([...html.matchAll(/<div class="hb-bay" data-area="([a-z]+)"/g)].map((m) => m[1])).toEqual([...AREAS])
     const css = read("components/site/box/box.css")
-    for (const a of AREAS) expect(css, a).toMatch(new RegExp(`\\.hb \\[data-area="${a}"\\] \\{ --c: #`))
+    for (const a of AREAS) expect(css, a).toMatch(new RegExp(`\\.hb \\[data-area="${a}"\\][^{]*\\{ --c: #`))
   })
 
   it("the footer's flag", () => {
@@ -96,11 +98,10 @@ describe("no list cycles through the palette where the site says what OneCamp is
   // are a categorical series and keep their own order (productHues.ts).
   const files = [
     "app/page.tsx",
-    "components/site/AlsoInTheBox.tsx",
+    "components/site/home/Wall.tsx",
     "components/site/Areas.tsx",
-    "components/site/AreaMoments.tsx",
     "components/site/FactsStrip.tsx",
-    "components/site/RunSpec.tsx",
+    "components/site/home/Back.tsx",
     "components/site/ProductTabs.tsx",
     "components/site/Footer.tsx",
   ]
@@ -116,7 +117,7 @@ describe("area colours come from the tokens", () => {
   // Raw palette classes and colour literals step around the one table
   // (lib/appSystem.ts), and with it the contrast the guards measure.
   const rawPalette = /\b(?:bg|text|fill|stroke|ring|border|from|via|to|shadow|outline|decoration)-(?:red|blue|green|yellow|purple|pink|indigo|teal|cyan|orange|amber|lime|emerald|violet|fuchsia|rose|sky|slate|gray|zinc|neutral|stone)-\d{2,3}\b/
-  for (const f of ["components/site/AlsoInTheBox.tsx", "components/site/Areas.tsx", "components/site/AreaMoments.tsx", "lib/areas.ts"]) {
+  for (const f of ["components/site/home/Wall.tsx", "components/site/Areas.tsx", "lib/areas.ts"]) {
     it(f, () => {
       const src = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
       expect(src).not.toMatch(rawPalette)

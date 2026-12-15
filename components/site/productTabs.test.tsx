@@ -13,10 +13,10 @@ import { chatDesktop, chatPhone } from "@/components/site/showcase/scenes/chat"
 import { paletteDesktop, palettePhone } from "@/components/site/showcase/scenes/palette"
 
 /**
- * Each surface wears its area's hue from its tab to its stage (site.md H4,
- * design v3.1, lib/areas.ts), in the areas' order: Docs dusk, Projects moss,
- * Calendar sun, Chat sky, then Agents and Ask in the agent's indigo (never
- * dusk; Ask is OneCamp AI answering), side by side as one area. The tabs never
+ * Each surface's drawer is painted in its area's paint (lib/areas.ts), and the
+ * tour around the chosen one takes the same paint, in the areas' order: Docs,
+ * Projects, Calendar, Chat, then Agents in the agent's paint and Ask, one part
+ * of the same area, on the box's dark plate so the two never read as one. The tabs never
  * move on their own, only the chosen panel renders, and the surface is
  * OneCamp drawn by its own components (components/site/showcase), never a
  * screenshot.
@@ -25,17 +25,15 @@ describe("the product tabs", () => {
     const html = renderToString(<ProductTabs first={firstTourScene()} />)
     const panel = html.slice(html.indexOf('role="tabpanel"'))
 
-    it("gives every tab its area's hue and tile, in the areas' order, the agents' two side by side at the end", () => {
-        const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*class="([^"]*)"/g)].map((m) => m[1]!.split(" ")[0])
-        expect(tabs).toEqual(["hue-dusk", "hue-moss", "hue-sun", "hue-sky", "[--hue:var(--agent)]", "[--hue:var(--agent)]"])
+    it("paints every drawer in its area's paint, in the areas' order, Ask on the dark plate", () => {
+        const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*data-area="([^"]*)"/g)].map((m) => m[1])
+        expect(tabs).toEqual(["docs", "projects", "calendar", "chat", "agents", "plate"])
         const labels = [...html.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""))
         expect(labels).toEqual(["Docs", "Projects", "Calendar", "Chat", "Agents", "Ask"])
-        // Each tab's tile is drawn in its hue (Tile), never a bare dot.
-        expect(html.match(/<button[^>]*role="tab"[^>]*>\s*<span aria-hidden="true" class="[^"]*bg-hue-tint text-hue/g)).toHaveLength(6)
     })
 
-    it("sets the chosen surface on that hue's stage", () => {
-        expect(panel).toMatch(/class="hue-dusk relative isolate overflow-hidden rounded-3xl bg-hue-tint/)
+    it("sets the chosen surface in its drawer's paint", () => {
+        expect(html).toMatch(/<div class="hm-tour" data-area="docs">/)
     })
 
     it("draws the surface as a scene, one picture with words for a screen reader, and no image", () => {

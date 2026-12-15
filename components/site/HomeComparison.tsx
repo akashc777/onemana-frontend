@@ -9,10 +9,9 @@ import { SavingChip } from "@/components/site/SavingChip";
 
 /**
  * Facts in rows, four products in columns: the proof that stands in for the
- * customer logos OneCamp does not have yet. OneCamp's answers are raised on the
- * licence's tint, as in the plan table (planHues.ts): its column from sm
- * (RAISED_COLUMN) and its line in each card on a phone (RAISED_ROW), so the
- * eye reads them first; nothing else is tinted.
+ * customer logos OneCamp does not have yet. OneCamp's column is painted
+ * (home.css), so the eye reads it first. One table serves every width: on a
+ * phone the radios above it choose the one rival shown beside OneCamp.
  *
  * It includes a row OneCamp loses (ready-made integrations), on purpose: a
  * table where one column wins everything is an advert, and readers discount it
@@ -25,10 +24,6 @@ import { SavingChip } from "@/components/site/SavingChip";
  * RegionalMoney's StackCost). It read "₹24,999 once" beside "About $8,300",
  * and a dollar reader saw the bigger number on our side. The moss chip under
  * OneCamp's figure is the calculator's own multiple, from the same figures.
- *
- * OneCamp's tinted column keeps 16 px inside its edges, and the column after
- * it starts 16 px past the tint, as every column starts 16 px after the one
- * before: it used to start on the tint's edge, its words touching it.
  */
 // The stack is what a buyer stops paying for (lib/teamCost SEAT_COSTS): Zoom
 // left it on 16 Oct 2026, with Zoom's place in /compare's cancels list.

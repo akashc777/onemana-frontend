@@ -53,7 +53,7 @@ describe("the hero's words", () => {
   it("are on the page as its first section, with the facts on the same floor", () => {
     const body = page.slice(page.indexOf("export default async function HomePage"))
     expect(body.indexOf("<BoxHero facts={<FactsStrip release={release} pricing={pricing} />} />")).toBeGreaterThan(-1)
-    expect(body.indexOf("<BoxHero")).toBeLessThan(body.indexOf('<Section id="product"'))
+    expect(body.indexOf("<BoxHero")).toBeLessThan(body.indexOf('<section id="product"'))
     expect(html.indexOf("FACTS")).toBeGreaterThan(html.indexOf('class="hb-scene"'))
   })
 

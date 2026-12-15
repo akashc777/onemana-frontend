@@ -220,7 +220,7 @@ export function ProductTabs({ first }: { first: ReactNode }) {
               onClick={() => choose(i)}
               onPointerEnter={() => want(t.id)}
               onFocus={() => want(t.id)}
-              className="hm-drawer"
+              className="hm-drawer min-h-12"
             >
               {t.label}
               <span aria-hidden="true" className="hm-hole" />

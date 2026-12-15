@@ -11,7 +11,7 @@ import { FREE_SEATS, PEOPLE } from "@/lib/freePlan"
 import { choicePerPerson, choicePrice, cloudBuyHref, cloudChoices } from "@/lib/paymentTerms"
 import { PLAN } from "@/lib/plans"
 import type { Pricing } from "@/lib/pricing"
-import { Cable } from "./Cable"
+import { Cable } from "./drawings"
 
 /** The three ways to have OneCamp, as three boxes on the floor, the licence the biggest. Every figure is the backend's, as in PlanColumns. */
 export function Boxes({ pricing }: { pricing: Pricing }) {
