@@ -330,11 +330,11 @@ export function appComponents(): Record<string, Record<string, unknown>> {
       ...sizeOf(APP.field.phoneText),
       transitionProperty: "box-shadow, background-color",
       transitionDuration: `${APP.motion.duration}ms`,
-      transitionTimingFunction: APP.motion.ease,
+      transitionTimingFunction: APP.motion.easeStd,
       "&::placeholder": { color: "rgb(var(--faint))" },
-      // THE FIELD KIND's hover (§4): the hairline ring, mixed a quarter
-      // toward the accent.
-      [HOVER]: { "&:hover": { boxShadow: "0 0 0 1px color-mix(in srgb, rgb(var(--brand)) 25%, var(--line-3-c)), 0 1px 2px rgb(16 18 26 / 0.05)" } },
+      // THE FIELD KIND's hover (§4): the hairline ring, with no accent mixed
+      // in, so a form reads calm until a field is in use.
+      [HOVER]: { "&:hover": { boxShadow: "0 0 0 1px var(--line-3-c), 0 1px 2px rgb(16 18 26 / 0.05)" } },
       // Focused, or a select that is open: the spec's D5 halo (fieldHalo).
       "&:focus-visible, &[aria-expanded='true']": { outline: "none", boxShadow: fieldHalo("brand") },
       "&[aria-invalid='true']": { boxShadow: fieldHalo("danger") },

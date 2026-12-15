@@ -39,8 +39,8 @@ interface SelectProps {
  *
  * The keys are lib/selectKeys.ts (a native select's: arrows, Home, End, Page
  * Up and Down, type-ahead, Enter, Escape, and Tab chooses and moves on).
- * A tap or click outside closes the list and keeps the value. Options are 44
- * px tall under a finger.
+ * A tap or click outside closes the list and keeps the value. Options are 48
+ * px tall under a finger, as a phone menu's rows are.
  *
  * ON A PHONE (below 640 px) it opens a sheet from the bottom edge instead, as
  * every overlay there does: the field's name at the top, a search field under
@@ -150,7 +150,7 @@ export function Select({ label, hint, value, onChange, options, placeholder = "S
           hidden={!open}
           // A press on an option must not take focus from the combobox.
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 mt-1 max-h-[min(20rem,50vh)] w-full animate-popover-in overflow-auto overscroll-contain rounded-xl bg-pop p-1 shadow-e3"
+          className="absolute z-50 mt-1 max-h-[min(20rem,50vh)] w-full animate-popover-in overflow-auto overscroll-contain rounded-xl bg-pop p-1.5 shadow-e3"
         >
           {open && (
             <SelectOptions
@@ -428,8 +428,9 @@ export function comboboxAria({
  * The open list's options: each with the id the combobox points at, the
  * chosen one selected and ticked, the one under the keys or the pointer
  * highlighted (data-active). They are the interaction layer's items. In the
- * phone sheet (`touch`) each row is 44 px with 16 px words, the search's size;
- * the list under a field on a computer keeps its 36 px rows.
+ * phone sheet (`touch`) each row is 48 px, a phone menu's, with 16 px words,
+ * the search's size; the list under a field on a computer is a menu, padded
+ * 6 px with 34 px rows.
  */
 export function SelectOptions({
   touch = false,
@@ -465,7 +466,7 @@ export function SelectOptions({
             // The layer's item: the highlight is the accent's press tint
             // and the focus, with no ring.
             {...ix("item")}
-            className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-muted-foreground ${touch ? "min-h-11 text-body" : "min-h-9 text-small"}`}
+            className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-muted-foreground ${touch ? "min-h-12 text-body" : "min-h-[34px] text-small"}`}
           >
             <span className="truncate">{opt.label}</span>
             {isChosen && <Icon name="check" className="shrink-0 text-foreground" />}
