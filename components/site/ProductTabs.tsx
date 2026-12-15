@@ -1,14 +1,8 @@
 "use client";
 
-import { ix } from "@/lib/interactive";
 import { rovingIndex } from "@/lib/roving";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Arrow } from "@/components/ui/v3";
-import { hueOrAgent } from "@/components/ui/graphics/hues";
-import { Tile } from "@/components/ui/graphics/Tile";
-import { Icon } from "@/components/ui/icons";
-import { AREA, type Area, type AreaHue } from "@/lib/areas";
-import { AREA_GLYPH } from "@/components/site/Areas";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import type { Area } from "@/lib/areas";
 import { site } from "@/lib/site";
 import type { LaterTourId, TourId } from "@/components/site/showcase/tour";
 import { TourScene } from "@/components/site/showcase/TourScene";
@@ -113,11 +107,6 @@ export const TABS: Tab[] = [
   },
 ];
 
-/** A tab's hue: always its area's. */
-const hueOf = (t: Tab): AreaHue => AREA[t.area].hue;
-
-const hueClass = hueOrAgent;
-
 // One fetch per surface for the page's life; a failed one (offline) is
 // forgotten, so reaching for the tab again tries again.
 const arriving = new Map<LaterTourId, Promise<ScenePair>>();
@@ -129,24 +118,6 @@ function fetchScene(id: LaterTourId): Promise<ScenePair> {
     scene.catch(() => arriving.delete(id));
   }
   return scene;
-}
-
-/** The tour's ground: the hue's tint with a 22% radial of its strong cut from the top right. Its tint changes over 240ms. */
-function Stage({ children, hue }: { children: ReactNode; hue: AreaHue }) {
-  return (
-    <div
-      className={`${hueClass(hue)} relative isolate overflow-hidden rounded-3xl bg-hue-tint p-2 transition-colors duration-panel ease-out sm:p-8`}
-      style={{ backgroundImage: "radial-gradient(70% 70% at 100% 0%, rgb(var(--hue) / 0.22), transparent 65%)" } as CSSProperties}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** A tab's tile: its area's glyph (or its own) in the area's strong cut on its tint, 28px. */
-function TabTile({ tab }: { tab: Tab }) {
-  const Glyph = AREA_GLYPH[tab.area];
-  return <Tile hue={hueOf(tab)} size="sm">{tab.glyph ? <Icon name={tab.glyph} /> : <Glyph />}</Tile>;
 }
 
 export function ProductTabs({ first }: { first: ReactNode }) {
@@ -227,66 +198,47 @@ export function ProductTabs({ first }: { first: ReactNode }) {
   const scene = onStage.id === "docs" ? undefined : later[onStage.id];
 
   return (
-    <div ref={root}>
-      <div
-        role="tablist"
-        aria-label="Parts of OneCamp"
-        onKeyDown={onKeyDown}
-        className="fade-x -mx-4 flex snap-x gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:[mask-image:none]"
-      >
-        {TABS.map((t, i) => (
-          <button
-            key={t.id}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            id={`tab-${t.id}`}
-            role="tab"
-            type="button"
-            aria-selected={i === active}
-            aria-controls={`panel-${t.id}`}
-            tabIndex={i === active ? 0 : -1}
-            onClick={() => choose(i)}
-            onPointerEnter={() => want(t.id)}
-            onFocus={() => want(t.id)}
-            // A tab of the layer in its area's hue (storefront audit H9: the
-            // hover was grey): its tint under the pointer, the raised knob
-            // at e2 when chosen.
-            {...ix("tab", { hue: hueOf(t) })}
-            className={`${hueClass(hueOf(t))} flex min-h-11 shrink-0 snap-start items-center gap-2.5 rounded-lg pl-1.5 pr-3.5 text-small font-[510] text-muted-foreground [--ix-knob:var(--e-e2)] sm:min-h-10`}
-          >
-            <TabTile tab={t} />
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Only the chosen panel renders, the one at TABS[active]. */}
-      <div
-        id={`panel-${tab.id}`}
-        role="tabpanel"
-        aria-labelledby={`tab-${tab.id}`}
-        aria-busy={shown !== active ? true : undefined}
-        className="mt-7 grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10"
-      >
-        <div key={tab.id} className="fx-fade lg:pt-2">
-          <h3 className="text-h3 text-foreground">{tab.title}</h3>
-          <p className="mt-3 text-body text-muted-foreground">{tab.text}</p>
-          <a href={site.demoUrlTo(tab.place)} target="_blank" rel="noreferrer" className="go tap-target mt-4">
-            Open it in the live demo <Arrow size={14} />
-          </a>
-          <p className={`${hueClass(hueOf(tab))} mt-6 hidden items-center gap-2 border-y border-border py-3 text-caption text-muted-foreground lg:flex`}>
-            <span aria-hidden="true" className="size-[7px] rounded-full bg-hue" />
-            The live demo&apos;s data, in the app&apos;s own design
-          </p>
+    <div ref={root} className="hm-tour" data-area={tab.area}>
+      {/* The band's paint: the new colour is drawn across the old one. */}
+      <span key={tab.id} aria-hidden="true" className="hm-wipe pointer-events-none" data-run={chosen ? "" : undefined} />
+      <div className="container-x">
+        <h2 className="hm-h2">Chat, docs, projects, calendar and agents in one app</h2>
+        <div className="hm-cabinet" role="tablist" aria-label="Parts of OneCamp" aria-orientation="vertical" onKeyDown={onKeyDown}>
+          {TABS.map((t, i) => (
+            <button
+              key={t.id}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              id={`tab-${t.id}`}
+              role="tab"
+              type="button"
+              data-area={t.area}
+              aria-selected={i === active}
+              aria-controls={`panel-${t.id}`}
+              tabIndex={i === active ? 0 : -1}
+              onClick={() => choose(i)}
+              onPointerEnter={() => want(t.id)}
+              onFocus={() => want(t.id)}
+              className="hm-drawer"
+            >
+              {t.label}
+              <span aria-hidden="true" className="hm-hole" />
+            </button>
+          ))}
         </div>
-
-        <Stage hue={hueOf(onStage)}>
-          {/* Keyed by the surface: a new tab's scene cross-fades in, its parts in a stagger. */}
-          <div key={onStage.id} className="sc-swap" data-sc-entering={chosen ? "" : undefined}>
+        {/* Only the chosen panel renders, the one at TABS[active]. */}
+        <div id={`panel-${tab.id}`} role="tabpanel" aria-labelledby={`tab-${tab.id}`} aria-busy={shown !== active ? true : undefined} className="hm-out">
+          <div key={onStage.id} className="hm-slide" data-run={chosen ? "" : undefined} data-sc-entering={chosen ? "" : undefined}>
             {scene ? <TourScene desktop={scene.desktop} phone={scene.phone} /> : first}
           </div>
-        </Stage>
+          <p className="hm-line">
+            {tab.text}{" "}
+            <a href={site.demoUrlTo(tab.place)} target="_blank" rel="noreferrer" className="tap-target whitespace-nowrap">
+              Open it in the live demo
+            </a>
+          </p>
+        </div>
       </div>
     </div>
   );
