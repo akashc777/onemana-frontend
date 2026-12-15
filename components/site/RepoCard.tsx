@@ -3,7 +3,6 @@ import { HUE_CLASS } from "@/components/ui/graphics/hues";
 import { Icon, NewTabMark } from "@/components/ui/icons";
 import { formatDay } from "@/lib/format";
 import { formatStars, type RepoFacts } from "@/lib/github";
-import { ix } from "@/lib/interactive";
 import { repoUrl, type RepoCopy } from "@/lib/openSource";
 
 /** The card's facts: the stars, when there are some, and the newest release, or the last change when there is none. */
@@ -61,41 +60,12 @@ const Said = ({ children }: { children: ReactNode }) => <span className="sr-only
  * card shows everything that does not change, with the licence from the
  * repository's own LICENSE, and no number.
  *
- * Two looks:
- * - the full card holds still (it is not a link) and carries its address on
- *   GitHub and its two ways out, "Read the code" and "Star on GitHub";
- * - `compact`, on the home page, is itself the link to the code and lifts
- *   under the pointer (the card kind). On a phone its line steps aside and
- *   its facts and its link share a row, so four cards stay under a screen.
+ * The card holds still (it is not a link) and carries its address on GitHub
+ * and its two ways out, "Read the code" and "Star on GitHub".
  */
-export function RepoCard({ copy, facts, compact = false }: { copy: RepoCopy; facts?: RepoFacts; compact?: boolean }) {
+export function RepoCard({ copy, facts }: { copy: RepoCopy; facts?: RepoFacts }) {
   const url = facts?.url ?? repoUrl(copy.repo);
   const licence = facts?.licence ?? copy.licence;
-
-  if (compact) {
-    return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        {...ix("card", { hue: copy.hue })}
-        className={`${HUE_CLASS[copy.hue]} flex h-full flex-col rounded-2xl bg-card p-4 shadow-e1 sm:p-5`}
-      >
-        <Head copy={copy} licence={licence} />
-        <p className="m-0 mt-1.5 hidden text-small text-muted-foreground sm:block">{copy.line}</p>
-        {/* Facts over the link, both at the card's foot, so a row of cards
-            lines them up whatever each one's line runs to. */}
-        <div className="mt-3 flex flex-1 flex-wrap items-end justify-between gap-x-3 gap-y-2 sm:mt-4 sm:flex-col sm:flex-nowrap sm:items-start sm:justify-end sm:gap-y-3">
-          <Facts facts={facts} />
-          <span className="ml-auto inline-flex items-center gap-1 text-small font-[510] text-brand-ink sm:ml-0">
-            Read the code
-            <Said> of {copy.called}</Said>
-            <NewTabMark />
-          </span>
-        </div>
-      </a>
-    );
-  }
 
   return (
     <article className={`${HUE_CLASS[copy.hue]} flex h-full flex-col rounded-2xl bg-card p-6 shadow-e1`}>
@@ -125,14 +95,14 @@ export function RepoCard({ copy, facts, compact = false }: { copy: RepoCopy; fac
 
 /**
  * The four cards, in the site's order, each with what the read found for it:
- * two across from sm and, compact, four across from lg.
+ * two across from sm.
  */
-export function RepoCards({ copies, facts, compact = false }: { copies: RepoCopy[]; facts: (repo: string) => RepoFacts | undefined; compact?: boolean }) {
+export function RepoCards({ copies, facts }: { copies: RepoCopy[]; facts: (repo: string) => RepoFacts | undefined }) {
   return (
-    <ul className={`m-0 grid list-none gap-3 p-0 sm:grid-cols-2 sm:gap-4 ${compact ? "lg:grid-cols-4" : "lg:gap-5"}`}>
+    <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 sm:gap-4 lg:gap-5">
       {copies.map((c) => (
         <li key={c.repo} className="min-w-0">
-          <RepoCard copy={c} facts={facts(c.repo)} compact={compact} />
+          <RepoCard copy={c} facts={facts(c.repo)} />
         </li>
       ))}
     </ul>

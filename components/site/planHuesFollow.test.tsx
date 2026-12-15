@@ -4,7 +4,6 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import FreePage from "@/app/free/page"
-import { GuaranteeList } from "@/components/site/GuaranteeList"
 import { PLAN_HUE } from "@/components/site/planHues"
 
 /**
@@ -33,8 +32,4 @@ describe("hues that follow a thing", () => {
         expect(src).not.toContain("✓")
     })
 
-    it("numbers the guarantees in the band's ink when they sit on one", () => {
-        const html = renderToString(<GuaranteeList items={[{ title: "A", body: "B" }]} layout="row" hue="dusk" />)
-        expect(html).toContain("hue-dusk flex size-7 items-center justify-center rounded-md bg-card")
-    })
 })

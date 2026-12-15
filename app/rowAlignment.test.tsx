@@ -13,9 +13,7 @@ vi.mock("next/navigation", () => ({
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { DocsPager } from "@/components/docs/DocsShell"
 import { CompareView } from "@/components/site/CompareView"
-import { GuaranteeList } from "@/components/site/GuaranteeList"
 import { QuestionList } from "@/components/site/marketing"
-import { governance } from "@/lib/content"
 import { defaultPricing } from "@/lib/pricing"
 
 /**
@@ -53,19 +51,6 @@ function childTags(html: string, openAt: number): string[] {
 }
 
 describe("things side by side line up", () => {
-  it("the guarantees in a row: each claim and its explanation are two rows of one subgrid", () => {
-    const html = renderToString(<GuaranteeList items={governance.points} layout="row" hue="dusk" />)
-    expect(html).toMatch(/^<ol class="[^"]*md:grid-cols-3 md:gap-y-0/)
-    const items = [...html.matchAll(/<li class="([^"]*)"/g)]
-    expect(items).toHaveLength(governance.points.length)
-    for (const m of items) {
-      expect(m[1]).toContain("md:row-span-2 md:grid-rows-subgrid md:gap-y-0")
-      // The number, the claim and the explanation, each a cell of the grid.
-      expect(childTags(html, m.index!)).toEqual(["span", "h3", "p"])
-    }
-    expect(html).toMatch(/<p class="col-start-2 /)
-  })
-
   it("questions in two columns: each question and answer are two rows of one subgrid", () => {
     const two = renderToString(<QuestionList items={[{ q: "A?", a: "Yes." }, { q: "B?", a: "No." }]} columns={2} />)
     for (const m of two.matchAll(/<li class="([^"]*)"/g)) expect(m[1]).toContain("md:row-span-2 md:grid md:grid-rows-subgrid md:gap-y-0")

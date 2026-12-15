@@ -7,7 +7,6 @@ import { PostCard } from "@/components/blog/PostCard"
 import { EntryRows } from "@/components/changelog/Entry"
 import { DocsNav } from "@/components/docs/DocsShell"
 import { OnThisPage } from "@/components/reading/OnThisPage"
-import { AlsoInTheBox } from "@/components/site/AlsoInTheBox"
 import { QuestionAccordion } from "@/components/site/marketing"
 import type { ChangelogEntry } from "@/lib/changelog"
 
@@ -23,16 +22,6 @@ const opening = (html: string, re: RegExp) => html.match(re) ?? []
 const ROW = /data-interactive="row"/
 
 describe("the rows", () => {
-  it("Also in the box: every feature is a chip of the layer in its area's hue, 44 px under a finger", () => {
-    const html = renderToString(<AlsoInTheBox />)
-    const chips = opening(html, /<a[^>]*data-interactive="chip"[^>]*>/g)
-    expect(chips.length).toBe(16)
-    for (const c of chips) {
-      expect(c).toMatch(/data-hue="(sky|berry|dusk|moss|sun|lake)"/)
-      expect(c).toContain("min-h-11")
-    }
-  })
-
   it("a post and a changelog entry are rows, with no hover of their own", () => {
     const post = { slug: "a-post", title: "A post", excerpt: "Two sentences. Of excerpt.", tags: [], published_at: "2026-10-10T00:00:00Z", content: "" } as never
     const full = renderToString(<ul><PostCard post={post} /></ul>)
