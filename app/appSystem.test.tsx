@@ -177,6 +177,11 @@ describe("the components are the app's shapes", () => {
     const focus = f["&:focus-visible, &[aria-expanded='true']"] as Record<string, string>
     expect(focus.boxShadow).toBe("0 0 0 1px rgb(var(--brand)), 0 0 0 4px color-mix(in srgb, rgb(var(--brand)) var(--ix-halo-a), transparent)")
     expect(focus.outline).toBe("none")
+    // Its hover is the hairline ring, and its states change over a colour's 150ms on the standard curve.
+    const hover = (f[HOVER] as Record<string, Record<string, string>>)["&:hover"]
+    expect(hover.boxShadow).toBe("0 0 0 1px var(--line-3-c), 0 1px 2px rgb(16 18 26 / 0.05)")
+    expect(f.transitionDuration).toBe("150ms")
+    expect(f.transitionTimingFunction).toBe(APP.motion.easeStd)
     expect((f["&[aria-invalid='true']"] as Record<string, string>).boxShadow).toBe("0 0 0 1px rgb(var(--danger)), 0 0 0 4px color-mix(in srgb, rgb(var(--danger)) var(--ix-halo-a), transparent)")
   })
 

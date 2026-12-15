@@ -195,14 +195,14 @@ describe("the sheet's keys and shape (390 px)", () => {
     expect(document.activeElement).toBe(combobox(host))
   })
 
-  it("its rows are 44 px with 16 px words, and the list lines up with the search", async () => {
+  it("its rows are 48 px, a phone menu's, with 16 px words, and the list lines up with the search", async () => {
     const host = await mount()
     await act(async () => combobox(host).click())
     const dialog = sheet()!
     for (const row of Array.from(dialog.querySelectorAll('[role="option"]'))) {
-      expect(row.className).toMatch(/\bmin-h-11\b/)
+      expect(row.className).toMatch(/\bmin-h-12\b/)
       expect(row.className).toMatch(/\btext-body\b/)
-      expect(row.className).not.toMatch(/\bmin-h-9\b|\btext-small\b/)
+      expect(row.className).not.toMatch(/\bmin-h-\[34px\]|\btext-small\b/)
     }
     // The search's box is px-4; so is the list's, so a row's tint runs as wide as the field.
     expect(dialog.querySelector('input[type="search"]')!.parentElement!.className).toMatch(/\bpx-4\b/)
@@ -251,7 +251,8 @@ describe("the select on a computer (1280 px)", () => {
     const list = host.querySelector('[role="listbox"]') as HTMLElement
     expect(list.hidden).toBe(false)
     expect(optionLabels(list)).toHaveLength(COUNTRIES.length)
-    // The list under the field keeps its own rows.
-    for (const row of Array.from(list.querySelectorAll('[role="option"]'))) expect(row.className).toMatch(/\bmin-h-9\b/)
+    // The list under the field is a menu: padded 6 px, its rows 34 px at least and padded 10 px.
+    expect(list.className).toMatch(/(^|\s)p-1\.5(\s|$)/)
+    for (const row of Array.from(list.querySelectorAll('[role="option"]'))) expect(row.className).toMatch(/(^|\s)min-h-\[34px\](\s|$)/)
   })
 })
