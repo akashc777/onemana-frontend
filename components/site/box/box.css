@@ -14,23 +14,24 @@
 /* THE PAINT: each area's own hue (lib/areas.ts) as solid paint, cut deep
    enough that its drawer's name reads on it at 4.5:1 (app/homeHero.test.tsx).
    --c2 is the same paint in shade; --on is the ink that stands on it. */
-.hb [data-area] { --on: #fff; }
-.hb [data-area="chat"] { --c: #2d6dcc; --c2: #2053a2; }
-.hb [data-area="calls"] { --c: #cb376b; --c2: #a22852; }
-.hb [data-area="docs"] { --c: #7358d6; --c2: #5640ab; }
-.hb [data-area="projects"] { --c: #217f48; --c2: #186037; }
-.hb [data-area="calendar"] { --c: #f4bd2f; --c2: #c8930f; --on: #16171b; }
-.hb [data-area="tables"] { --c: #0a7b87; --c2: #065d67; }
-.hb [data-area="agents"] { --c: #454fc4; --c2: #313a98; }
+.hb [data-area], .hm [data-area] { --on: #fff; }
+.hb [data-area="chat"], .hm [data-area="chat"] { --c: #2d6dcc; --c2: #2053a2; }
+.hb [data-area="calls"], .hm [data-area="calls"] { --c: #cb376b; --c2: #a22852; }
+.hb [data-area="docs"], .hm [data-area="docs"] { --c: #7358d6; --c2: #5640ab; }
+.hb [data-area="projects"], .hm [data-area="projects"] { --c: #217f48; --c2: #186037; }
+.hb [data-area="calendar"], .hm [data-area="calendar"] { --c: #f4bd2f; --c2: #c8930f; --on: #16171b; }
+.hb [data-area="tables"], .hm [data-area="tables"] { --c: #0a7b87; --c2: #065d67; }
+.hb [data-area="agents"], .hm [data-area="agents"] { --c: #454fc4; --c2: #313a98; }
 
-.hb {
+.hb, .hm {
   --hb-floor: #cbdcf8; --hb-floor-far: #bed3f5; --hb-ground: #7f9ed6; --hb-ground-near: #4f6ca6;
   --hb-lid: #fdfcfa; --hb-lid-far: #e9e6df; --hb-edge: #d4d0c6; --hb-shade: #6b5f48;
   --hb-front-hi: #f6f4f0; --hb-front: #f0eee8; --hb-front-lo: #e7e4dc; --hb-lit: #fff; --hb-low: #d3cfc4;
   --hb-gap: #bdb8ac; --hb-gap-top: #a09a8c; --hb-slot: #24211c; --hb-slot-near: #4a463d; --hb-rubber: #57534a;
   --hb-cast: rgb(58 48 30 / 0.42); --hb-print: #625c4f; --hb-bounce: 0.2;
   --hb-plate: #16171b; --hb-plate-ink: #fff;
-
+}
+.hb {
   --w: 784px; --h: 362px; --r: 30px; --vx: 392px; --vy: -600px; --p: 1900px; --out: 102px; --near: 1.0567;
   --bx: 34px; --by: 34px; --bw: 98px; --bh: 206px; --bg: 5px;
   --sx: 48px; --sw: 688px; --sh: 392px; --sy: -34px;
@@ -39,7 +40,7 @@
   --y: calc(var(--rise) + (var(--sh) - var(--sy)) * var(--k));
   position: relative; isolation: isolate; overflow: clip;
 }
-.dark .hb {
+.dark .hb, .dark .hm {
   --hb-floor: #17243f; --hb-floor-far: #1c2c4d; --hb-ground: #080d19; --hb-ground-near: #04060c;
   --hb-lid: #3b3e47; --hb-lid-far: #26282f; --hb-edge: #4a4d57; --hb-shade: #000;
   --hb-front-hi: #30323a; --hb-front: #2a2c33; --hb-front-lo: #222429; --hb-lit: rgb(255 255 255 / 0.26); --hb-low: #17181c;

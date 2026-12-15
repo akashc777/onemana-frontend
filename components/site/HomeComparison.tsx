@@ -6,8 +6,6 @@ import { PRICES_CHECKED, SEAT_COSTS, SEAT_COST_SOURCES, SERVER_USD_PER_MONTH, st
 import { StackBasis, StackCost } from "@/components/site/RegionalMoney";
 import { MoneyText } from "@/components/site/MoneyText";
 import { SavingChip } from "@/components/site/SavingChip";
-import { LogoRing } from "@/components/ui/v3";
-import { RAISED_COLUMN, RAISED_ROW } from "@/components/site/planHues";
 
 /**
  * Facts in rows, four products in columns: the proof that stands in for the
@@ -32,14 +30,6 @@ import { RAISED_COLUMN, RAISED_ROW } from "@/components/site/planHues";
  * it starts 16 px past the tint, as every column starts 16 px after the one
  * before: it used to start on the tint's edge, its words touching it.
  */
-const AFTER_TINT = "pl-4";
-/** The lifted column's cells: the licence's raised column (planHues.ts). */
-const LIFT = RAISED_COLUMN;
-
-/** The row OneCamp loses, said with a berry chip. */
-function LoseChip() {
-  return <span className="mt-1 inline-flex h-[22px] items-center rounded-md bg-hover px-2 text-[12px] font-[510] text-muted-foreground shadow-[inset_0_0_0_1px_var(--line-c)] sm:flex sm:w-fit">We lose this one</span>;
-}
 // The stack is what a buyer stops paying for (lib/teamCost SEAT_COSTS): Zoom
 // left it on 16 Oct 2026, with Zoom's place in /compare's cancels list.
 const COLUMNS = ["OneCamp", "Slack + Notion", "Mattermost", "Huly"] as const;
@@ -97,42 +87,38 @@ export function HomeComparison({ pricing }: { pricing: Pricing }) {
   ];
   const all = rows(pricing);
   return (
-    <div>
-      {/* From sm: the table, with OneCamp's column lifted (site.md S12): the
-          raised surface in a hairline frame, standing 8px above and below
-          the table, under a 2px brand rule, its header carrying the ring. */}
-      <table className="reveal hidden w-full border-collapse text-left text-small sm:table">
+    <div className="hm-vs" data-area="projects">
+      {/* On a phone these choose the one rival beside OneCamp (home.css, :has); wider, all three stand. */}
+      <fieldset className="hm-rivals">
+        <legend className="sr-only">Compare OneCamp with</legend>
+        {COLUMNS.slice(1).map((c, i) => (
+          <label key={c}>
+            <input type="radio" name="rival" value={i + 1} defaultChecked={i === 0} className="sr-only" />
+            {c}
+          </label>
+        ))}
+      </fieldset>
+      <table>
         <caption className="sr-only">OneCamp compared with Slack and Notion together, Mattermost and Huly</caption>
         <thead>
           <tr>
-            <th scope="col" className="w-[22%] pb-3 pr-4 pt-5 font-[510] text-muted-foreground">
-              <span className="sr-only">Fact</span>
-            </th>
+            <th scope="col"><span className="sr-only">Fact</span></th>
             {COLUMNS.map((c, i) => (
-              <th key={c} scope="col" className={`pb-3 pr-4 align-bottom text-caption font-[510] ${i === 0 ? `${LIFT} rounded-t-xl border-t-2 border-foreground/70 pl-4 pt-5 text-foreground` : "pt-5 text-muted-foreground"} ${i === 1 ? AFTER_TINT : ""}`}>
-                {i === 0 ? (
-                  <span className="text-body font-[590]">
-                    <ProductName name={c} />
-                  </span>
-                ) : (
-                  <ProductName name={c} />
-                )}
-              </th>
+              <th key={c} scope="col" data-col={i}>{i === 0 ? c : <ProductName name={c} />}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {all.map((r, ri) => (
-            <tr key={r.label} className="group">
-              <th scope="row" className="min-h-[52px] border-t border-border py-4 pr-4 align-top font-normal text-muted-foreground">
-                {r.label}
-                {r.loses && <LoseChip />}
-              </th>
+          {all.map((r) => (
+            <tr key={r.label} data-loses={r.loses ? "" : undefined}>
+              <th scope="row">{r.label}</th>
               {r.cells.map((cell, i) => (
-                <td
-                  key={i}
-                  className={`py-4 pr-4 align-top ${i === 0 ? `${LIFT} border-t border-border pl-4 font-[510] text-foreground ${ri === all.length - 1 ? "rounded-b-xl pb-6" : ""}` : "border-t border-border text-muted-foreground"} ${i === 1 ? AFTER_TINT : ""}`}
-                >
+                <td key={i} data-col={i}>
+                  {r.loses && i === 0 && (
+                    <b className="hm-lose">
+                      We lose this one, and say so.
+                    </b>
+                  )}
                   {cell}
                 </td>
               ))}
@@ -140,31 +126,6 @@ export function HomeComparison({ pricing }: { pricing: Pricing }) {
           ))}
         </tbody>
       </table>
-
-      {/* A phone: one card per row, OneCamp's answer on the raised line and
-          the others in two columns under it. Nothing scrolls sideways. */}
-      <ul className="m-0 list-none space-y-3 p-0 sm:hidden">
-        {all.map((r) => (
-          <li key={r.label} className="rounded-xl bg-card p-4 shadow-e1">
-            <p className="m-0 flex flex-wrap items-center gap-2 text-caption font-[510] text-foreground">
-              {r.label}
-              {r.loses && <LoseChip />}
-            </p>
-            <p className={`m-0 mt-3 flex gap-2 rounded-lg px-3 py-2 text-small font-[510] text-foreground ${RAISED_ROW}`}>
-              <LogoRing size={16} className="mt-0.5 shrink-0" />
-              <span className="text-balance">{r.cells[0]}</span>
-            </p>
-            <dl className="m-0 mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
-              {r.cells.slice(1).map((cell, i) => (
-                <div key={i}>
-                  <dt className="text-[12px] font-[510] leading-4 text-muted-foreground">{COLUMNS[i + 1]}</dt>
-                  <dd className="m-0 mt-0.5 text-caption text-muted-foreground">{cell}</dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        ))}
-      </ul>
       <p className="mt-4 text-caption text-muted-foreground">
         From each product&apos;s own pages, checked {PRICES_CHECKED}:{" "}
         {sources.map((s, i) => (

@@ -5,27 +5,23 @@ import { site } from "@/lib/site";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { getPricing } from "@/lib/pricing";
 import { getReleaseFacts } from "@/lib/releases";
-import { Margin, MarginHeading, Section, SectionHeading } from "@/components/ui/Section";
 import { ButtonLink } from "@/components/ui/Button";
-import { GuaranteeList } from "@/components/site/GuaranteeList";
 import { GovernedDemo } from "@/components/site/GovernedDemo";
 import { BoxHero } from "@/components/site/box/BoxHero";
 import { ProductTabs } from "@/components/site/ProductTabs";
 import { firstTourScene } from "@/components/site/showcase/tour";
 import { FactsStrip } from "@/components/site/FactsStrip";
-import { RunSpec } from "@/components/site/RunSpec";
 import { HomeComparison } from "@/components/site/HomeComparison";
-import { PlanColumns } from "@/components/site/PlanColumns";
-import { QuestionGroups } from "@/components/site/marketing";
-import { RecordRows } from "@/components/site/RecordRows";
-import { AlsoInTheBox } from "@/components/site/AlsoInTheBox";
-import { CloseSpot } from "@/components/site/CloseSpot";
-import { Arrow } from "@/components/ui/v3";
-import { RepoCards } from "@/components/site/RepoCard";
-import { attemptAndRefusal, recordDay } from "@/lib/recordExcerpt";
-import { factsFor, getOpenSource } from "@/lib/github";
-import { REPO_COPY } from "@/lib/openSource";
-import { ix } from "@/lib/interactive";
+import { attemptAndRefusal, recordDay, recordTime, shortHash } from "@/lib/recordExcerpt";
+import { getOpenSource } from "@/lib/github";
+
+import { Wall } from "@/components/site/home/Wall";
+import { Back } from "@/components/site/home/Back";
+import { Parts } from "@/components/site/home/Parts";
+import { Boxes } from "@/components/site/home/Boxes";
+import { Questions } from "@/components/site/home/Questions";
+import { Plug } from "@/components/site/home/Plug";
+import "@/components/site/home/home.css";
 
 export const revalidate = 300;
 
@@ -100,161 +96,114 @@ export default async function HomePage() {
           facts (H3) on the same floor. */}
       <BoxHero facts={<FactsStrip release={release} pricing={pricing} />} />
 
-      {/* 2. The product, by surface (H4). Old links to #features and #tour land here. */}
-      <Section id="product">
-        <span id="features" aria-hidden />
-        <span id="tour" aria-hidden />
-        <SectionHeading
-          layout="split"
-          eyebrow="One app"
-          title="Chat, docs, projects, calendar and agents in one app"
-          subtitle="Every screen here shows the live demo's own data. Open any of them without an account."
-          className="mb-8 lg:mb-10"
-        />
-        <ProductTabs first={firstTourScene()} />
-      </Section>
+      <div className="hm">
+        {/* 2. The product, a drawer at a time. Old links to #features and #tour land here. */}
+        <section id="product" className="hm-band">
+          <span id="features" aria-hidden />
+          <span id="tour" aria-hidden />
+          <ProductTabs first={firstTourScene()} />
+        </section>
 
-      {/* 3. The breadth (H5). */}
-      <Section id="also">
-        <SectionHeading title="Also in the box" className="mb-10" />
-        <AlsoInTheBox />
-      </Section>
+        {/* 3. The breadth: six painted tiles, each with one thing to do. */}
+        <section id="also" className="hm-sec container-x">
+          <Wall />
+        </section>
 
-      {/* 4. The argument, shown, on the page's one night section (H6). The id
-          is the one the nav's "Safe AI" and old links use. */}
-      <Section id="demo" night>
-        <span id="governance" aria-hidden />
-        <SectionHeading
-          layout="split"
-          eyebrow="Safe AI"
-          eyebrowDot="agent"
-          title="Watch an agent get stopped"
-          subtitle="Priya can't post in #finance. Neither can her AI agent, and the attempt is written down."
-          className="mb-10"
-        />
-        <GovernedDemo />
-        <GuaranteeList items={governance.points} layout="row" night className="mt-16" />
-        <div className="mt-14 grid gap-8 border-t border-border pt-8 grid-cols-1 lg:grid-cols-12 lg:gap-x-8">
-          <p className="m-0 text-body text-muted-foreground lg:col-span-5">
-            The live demo runs the same check.{" "}
-            <Link href={site.demoDrillUrl()} className="link">
-              Run the drill yourself
-            </Link>
-            , then{" "}
-            <Link href="/verify" className="link">
-              check the record it wrote
-            </Link>
-            . No account, nothing to install.
-          </p>
-          <RecordRows
-            tone="night"
-            className="lg:col-span-7"
-            rows={attemptAndRefusal}
-            caption={<>From the live demo&apos;s record, {recordDay(attemptAndRefusal[1].at)}. Each row carries the hash of the one before it.</>}
-          />
-        </div>
-      </Section>
-
-      {/* 5. What running it involves (H7). Old links to #enterprise land here. */}
-      <Section id="run">
-        <span id="enterprise" aria-hidden />
-        <Margin
-          aside={
-            <MarginHeading
-              title="What you are signing up to run"
-              subtitle="Self-hosting means somebody on your team looks after a server. This is what that involves."
-            />
-          }
-        >
-          <RunSpec />
-        </Margin>
-      </Section>
-
-      {/* 6. Open source, end to end (the owner's ask, 15 Oct 2026): the four
-          repositories, each a card with what GitHub says of it now, after
-          what running it involves. Below the fold, drawn on the server with
-          no script, so the first screen weighs what it did. */}
-      <Section id="open-source">
-        <SectionHeading
-          layout="split"
-          title="Open source, end to end"
-          subtitle="The server, the web app, the desktop app and the Omarchy kit are all on GitHub."
-          className="mb-8 lg:mb-10"
-        />
-        <RepoCards compact copies={REPO_COPY} facts={(repo) => factsFor(openSource, repo)} />
-        <p className="mt-6 text-small">
-          <Link href="/open-source" className="go tap-target">
-            How it is licensed, and how to help <Arrow size={14} />
-          </Link>
-        </p>
-      </Section>
-
-      {/* 7. How it compares, including where it loses (H8). */}
-      <Section id="compare">
-        <SectionHeading
-          title="Against a Slack and Notion stack, Mattermost and Huly"
-          subtitle="The last row is the one OneCamp loses."
-          className="mb-10"
-        />
-        <HomeComparison pricing={pricing} />
-      </Section>
-
-      {/* 8. The price (H9). */}
-      <Section id="pricing">
-        <SectionHeading eyebrow="Pricing" title="Free for small teams. Pay once when you grow." className="mb-10" />
-        <PlanColumns pricing={pricing} />
-        <p className="mt-6 text-small">
-          <Link href="/pricing" className="go tap-target">
-            Compare every plan <Arrow size={14} />
-          </Link>
-        </p>
-      </Section>
-
-      {/* 9. Before you pay (H10): three groups, answers open. */}
-      <Section id="faq">
-        <SectionHeading title="Before you pay" className="mb-10" />
-        <QuestionGroups
-          groups={[
-            { label: "Paying", dot: "bg-ink-4", items: [whyRupees, byQ("I pay once. What is included?")] },
-            { label: "Running it", dot: "bg-ink-4", items: [byQ("What if OneMana shuts down?"), byQ("Do you support SSO and SCIM?")] },
-            { label: "AI and data", dot: "bg-agent", items: [byQ("Where does the model run?"), byQ("Can the assistant I already use work in OneCamp?")] },
-          ]}
-        />
-      </Section>
-
-      {/* The close (H11): the page's one band, the welcome spot with the six
-          hues turning round the ring, the claim, both ways in, and a quieter
-          way to keep in touch. The footer's camp flag follows straight on. */}
-      <Section id="start" tone="muted">
-        <div className="grid gap-10 grid-cols-1 lg:grid-cols-12 lg:items-center lg:gap-x-8">
-          <div className="lg:col-span-4">
-            <CloseSpot />
-          </div>
-          <div className="lg:col-span-8">
-            <h2 className="reveal text-balance text-close text-foreground">
-              If you can&apos;t say what your AI is allowed to do, this is for you.
-            </h2>
-            {/* Specified verbatim by the redesign plan's §3.4 (landingDiet.test.ts pins it). */}
-            <p className="mt-5 max-w-[620px] text-lead text-muted-foreground">
-              It can only do what you can. It writes down everything it does. It runs on your own server.
-            </p>
-            <div className="mt-8">
-              {/* Try the live demo, Install free: the two ways in. */}
-              <WaysIn />
-            </div>
-            <div className="mt-10 max-w-[560px] border-t border-border pt-6">
-              <h3 className="font-sans text-caption font-[590] tracking-normal text-foreground">Release notes by email</h3>
-              <div className="mt-3">
-                <SubscribeForm
-                  source="pricing"
-                  cta="Email me updates"
-                  hint="New releases and price changes, a few times a year. Unsubscribe in one click."
-                />
+        {/* 4. The argument, shown, on the page's one night section. */}
+        <section id="demo" className="night hm-night">
+          <span id="governance" aria-hidden />
+          <div className="container-x">
+            <h2 className="hm-h2">Watch an agent get stopped</h2>
+            <p className="hm-sub">Priya can&apos;t post in #finance. Neither can her AI agent, and the attempt is written down.</p>
+            <GovernedDemo />
+            <div className="hm-promise">
+              <ul>
+                {governance.points.map((p) => (
+                  <li key={p.title}>{p.title}.</li>
+                ))}
+              </ul>
+              <div>
+                <p>
+                  The live demo runs the same check. <Link href={site.demoDrillUrl()}>Run the drill yourself</Link>, then{" "}
+                  <Link href="/verify">check the record it wrote</Link>.
+                </p>
+                <ol className="hm-paper" aria-label="Rows from the record">
+                  {attemptAndRefusal.map((r) => (
+                    <li key={r.seq} data-refused={r.refused ? "" : undefined}>
+                      <b>{r.action}</b> #{r.seq} <time dateTime={r.at}>{recordTime(r.at)} UTC</time>
+                      <span>{r.summary}</span>
+                      <span translate="no">prev {shortHash(r.prev)} → this {shortHash(r.hash)}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="hm-small">From the live demo&apos;s record, {recordDay(attemptAndRefusal[1].at)}. Each row carries the hash of the one before it.</p>
               </div>
             </div>
           </div>
-        </div>
-      </Section>
+        </section>
+
+        {/* 5. What running it involves: the back of the box. Old links to #enterprise land here. */}
+        <section id="run" className="hm-floor">
+          <span id="enterprise" aria-hidden />
+          <div className="container-x">
+            <h2 className="hm-h2">What you are signing up to run</h2>
+            <Back />
+          </div>
+        </section>
+
+        {/* 6. Open source: the box taken apart. */}
+        <section id="open-source" className="hm-sec container-x">
+          <h2 className="hm-h2">Open source, end to end</h2>
+          <Parts facts={openSource} />
+          <p className="hm-more"><Link href="/open-source">How it is licensed, and how to help</Link></p>
+        </section>
+
+        {/* 7. How it compares, including where it loses. */}
+        <section id="compare" className="hm-sec container-x">
+          <h2 className="hm-h2">Against Slack and Notion, Mattermost and Huly</h2>
+          <HomeComparison pricing={pricing} />
+        </section>
+
+        {/* 8. The price: three boxes on the floor. */}
+        <section id="pricing" className="hm-prices">
+          <div className="container-x">
+            <h2 className="hm-h2">Free for small teams. Pay once when you grow.</h2>
+            <Boxes pricing={pricing} />
+          </div>
+        </section>
+
+        {/* 9. Before you pay. */}
+        <section id="faq" className="hm-sec container-x">
+          <h2 className="hm-h2">Before you pay</h2>
+          <Questions
+            items={[
+              whyRupees,
+              byQ("I pay once. What is included?"),
+              byQ("What if OneMana shuts down?"),
+              byQ("Do you support SSO and SCIM?"),
+              byQ("Where does the model run?"),
+              byQ("Can the assistant I already use work in OneCamp?"),
+            ]}
+          />
+        </section>
+
+        {/* 10. The close: the cable reaches its socket. */}
+        <section id="start" className="hm-end">
+          <div className="container-x">
+            <h2 className="hm-h1">If you can&apos;t say what your AI is allowed to do, this is for you.</h2>
+            {/* Specified verbatim (landingDiet.test.ts pins it). */}
+            <p className="hm-sub">
+              It can only do what you can. It writes down everything it does. It runs on your own server.
+            </p>
+            <WaysIn />
+            <Plug />
+            <div className="hm-news">
+              <h3>Release notes by email</h3>
+              <SubscribeForm source="pricing" cta="Email me updates" hint="New releases and price changes, a few times a year. Unsubscribe in one click." />
+            </div>
+          </div>
+        </section>
+      </div>
     </>
   );
 }
