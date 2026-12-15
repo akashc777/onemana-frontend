@@ -29,6 +29,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   if (!entry) return { title: "What's new" };
   return pageMetadata({
     title: entry.title,
+    // The blog often has a post of the same name: the share title says this is the release.
+    shareTitle: `${entry.title} · What's new in ${site.name}`,
     description: entryDescription(entry),
     path: `/changelog/${entry.slug}`,
     type: "article",

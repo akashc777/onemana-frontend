@@ -1,19 +1,25 @@
-// Inter weights for next/og ImageResponse cards (edge-safe remote fetch).
+// The cards' faces for next/og ImageResponse (edge-safe remote fetch): Inter
+// for the words, as the site's body, and Figtree for the titles and the words
+// painted on the boxes, as the site's headings.
 const INTER = "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/files";
+const FIGTREE = "https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.1.1/files";
 
 export async function loadOgFonts() {
-  const [regular, semibold, bold, extrabold] = await Promise.all([
-    fetch(`${INTER}/inter-latin-400-normal.woff`).then((r) => r.arrayBuffer()),
-    fetch(`${INTER}/inter-latin-600-normal.woff`).then((r) => r.arrayBuffer()),
-    fetch(`${INTER}/inter-latin-700-normal.woff`).then((r) => r.arrayBuffer()),
-    fetch(`${INTER}/inter-latin-800-normal.woff`).then((r) => r.arrayBuffer()),
+  const get = (url: string) => fetch(url).then((r) => r.arrayBuffer());
+  const [regular, semibold, figSemi, figBold, figHeavy] = await Promise.all([
+    get(`${INTER}/inter-latin-400-normal.woff`),
+    get(`${INTER}/inter-latin-600-normal.woff`),
+    get(`${FIGTREE}/figtree-latin-600-normal.woff`),
+    get(`${FIGTREE}/figtree-latin-700-normal.woff`),
+    get(`${FIGTREE}/figtree-latin-800-normal.woff`),
   ]);
 
   return [
     { name: "Inter", data: regular, weight: 400 as const, style: "normal" as const },
     { name: "Inter", data: semibold, weight: 600 as const, style: "normal" as const },
-    { name: "Inter", data: bold, weight: 700 as const, style: "normal" as const },
-    { name: "Inter", data: extrabold, weight: 800 as const, style: "normal" as const },
+    { name: "Figtree", data: figSemi, weight: 600 as const, style: "normal" as const },
+    { name: "Figtree", data: figBold, weight: 700 as const, style: "normal" as const },
+    { name: "Figtree", data: figHeavy, weight: 800 as const, style: "normal" as const },
   ];
 }
 /**

@@ -1,22 +1,12 @@
-import type { CampHue } from "@/lib/campHue";
-import { OG, OgFace, OgLogo } from "@/lib/og-card";
-import { CAMP } from "@/lib/appSystem";
+import type { ReactNode } from "react";
+import { BASE, OG, OgBox, OgFace, ShareCard, paintFor, PAINT, type Paint } from "@/lib/og-card";
 import { hueFor } from "@/lib/campHue";
-import { site } from "@/lib/site";
 import { iconShapes, type IconName, type IconShape } from "@/components/ui/icons";
 
-// Shared 1200x630 social card for the per-post and per-guide OG images, in the
-// site card's language (lib/og-card.tsx): the page's ground, the logo, the
-// words at weight 600 and the post's topic or the guide's group as a chip in
-// its hue. The right of the card says what the page is about, in a picture:
-// a guide's group mark (the icon the docs index draws for it) large on its
-// hue's gradient, inside the logo's rings, with a small "Docs" label; a post's
-// cover, the screenshot it opens with; or, for a post without one, its topic's
-// mark. It used to be an empty gradient panel, so on X, which shows only the
-// image, every guide's card looked the same.
-//
-// Rendered by the per-slug opengraph-image routes via next/og ImageResponse,
-// so every element uses explicit `display: flex` (a Satori requirement).
+// The card of a guide, a post or a changelog entry, in the one card system
+// (lib/og-card.tsx): its title and, standing on the floor beside it, a box in
+// the paint of the drawer it is filed under, with that drawer's mark and name
+// written on it, or the post's cover inside it as the box's screen.
 
 export const OG_POST_SIZE = { width: 1200, height: 630 };
 
@@ -26,57 +16,12 @@ export const CARD_MAX_BYTES = 290_000;
 /**
  * Bump when the card's design changes, so social caches fetch it again (the
  * pages put it in the image's address, with when the page last changed).
- * 8: the page's mark or cover in the right panel; an agent topic in the
- * agent's indigo and a topic that is no area in ink, not sky.
+ * 9: the site's object world: a box on the floor in its drawer's paint.
  */
-export const POST_CARD_VERSION = "8";
-
-/** A hue a card can wear: a camp hue, the agent's indigo, or neutral ink (design v3.1). */
-export type CardHue = CampHue | "agent" | "ink";
-
-interface CardPalette {
-  /** Dots, rings and the chip's dot. */
-  strong: string;
-  /** The chip and the panel. */
-  tint: string;
-  /** The chip's words. */
-  ink: string;
-  /** The mark's gradient, as the site draws a face or the agent's square. */
-  a1: string;
-  a2: string;
-  /** The icon on the mark. */
-  glyph: string;
-  /** The panel's light, as a hex alpha on `strong`. */
-  glow: string;
-}
-
-export function cardPalette(hue: CardHue): CardPalette {
-  if (hue === "agent") return { strong: OG.agent.a1, tint: OG.agent.tint, ink: OG.agent.ink, a1: OG.agent.a1, a2: OG.agent.a2, glyph: "white", glow: "55" };
-  // Ink lights its paper only faintly: a strong grey glow read as smoke.
-  if (hue === "ink") return { strong: OG.text2, tint: OG.paper, ink: OG.text, a1: OG.text2, a2: OG.text, glyph: "white", glow: "1f" };
-  // Sun's avatar gradient is made for white initials and reads as brown at
-  // this size, so its mark runs from the bright sun to the strong cut, with
-  // the icon in sun's ink: yellow that reads as yellow.
-  if (hue === "sun") return { ...OG.camp.sun, a1: CAMP.dark["camp-sun"]!, a2: OG.camp.sun.strong, glyph: OG.camp.sun.ink, glow: "55" };
-  return { ...OG.camp[hue], glyph: "white", glow: "55" };
-}
-
-/** Trim a title to a sane length for the card (Satori has no real clamp). */
-export function clampTitle(t: string, max = 110): string {
-  const s = (t || "").trim();
-  return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s;
-}
-
-/** Scale the title down as it gets longer so it always fits the card. */
-function titleFontSize(len: number, narrow: boolean): number {
-  if (len <= 36) return narrow ? 62 : 70;
-  if (len <= 60) return narrow ? 52 : 60;
-  if (len <= 84) return narrow ? 44 : 50;
-  return narrow ? 38 : 42;
-}
+export const POST_CARD_VERSION = "9";
 
 /** An icon from the site's set, drawn as the card needs it: a literal colour and a stroke that scales. */
-function CardIcon({ name, size, colour, stroke = 1.6 }: { name: IconName; size: number; colour: string; stroke?: number }) {
+export function CardIcon({ name, size, colour, stroke = 1.7 }: { name: IconName; size: number; colour: string; stroke?: number }) {
   const draw = (s: IconShape, i: number) => {
     switch (s[0]) {
       case "path":
@@ -98,262 +43,85 @@ function CardIcon({ name, size, colour, stroke = 1.6 }: { name: IconName; size: 
   );
 }
 
-/** The panel's centre, in the visible part of it (x 760 to the card's edge). */
-const CX = 984;
-const CY = 292;
-
-/** The logo's rings around the mark, in the mark's hue, with a few dots on them (the site card's orbit). */
-function MarkRings({ c }: { c: CardPalette }) {
-  const ring = (r: number, style: "solid" | "dashed", alpha: string) => (
-    <div
-      key={r}
-      style={{
-        position: "absolute",
-        left: CX - r,
-        top: CY - r,
-        width: r * 2,
-        height: r * 2,
-        borderRadius: 9999,
-        border: `2px ${style} ${c.strong}${alpha}`,
-        display: "flex",
-      }}
-    />
-  );
-  const dot = (x: number, y: number, size: number, colour: string) => (
-    <div key={`${x},${y}`} style={{ position: "absolute", left: CX + x - size / 2, top: CY + y - size / 2, width: size, height: size, borderRadius: 999, background: colour, display: "flex" }} />
-  );
+/** A box with the page's mark large and what it is filed under written on its front. */
+export function MarkBox({ paint, icon, label, note }: { paint: Paint; icon: IconName | null; label: string; note?: string }) {
+  const p = PAINT[paint];
   return (
-    <>
-      {ring(132, "solid", "33")}
-      {ring(192, "dashed", "59")}
-      {ring(252, "solid", "26")}
-      {dot(136, -136, 18, c.strong)}
-      {dot(-178, 72, 12, c.strong)}
-      {dot(60, 245, 14, `${c.strong}99`)}
-      {dot(-96, -165, 10, OG.page)}
-    </>
-  );
-}
-
-/** The page's mark: its icon, white on its hue's gradient, in the rings, and what kind of page it is under it. */
-function Mark({ c, icon, initial, label }: { c: CardPalette; icon: IconName | null; initial?: string; label: string }) {
-  const tile = 184;
-  const plate = tile + 32;
-  return (
-    <>
-      <MarkRings c={c} />
-      {/* A white plate under the mark, with a hairline: lift without a blurred
-          shadow, which tripled the card's render time. */}
-      <div
-        style={{
-          position: "absolute",
-          left: CX - plate / 2,
-          top: CY - plate / 2,
-          width: plate,
-          height: plate,
-          borderRadius: 72,
-          background: OG.page,
-          border: `1.5px solid ${OG.line}`,
-          display: "flex",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          left: CX - tile / 2,
-          top: CY - tile / 2,
-          width: tile,
-          height: tile,
-          borderRadius: 56,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundImage: `linear-gradient(140deg, ${c.a1}, ${c.a2})`,
-          color: c.glyph,
-          fontSize: 96,
-          fontWeight: 600,
-        }}
-      >
-        {icon ? <CardIcon name={icon} size={108} colour={c.glyph} /> : (initial || "·").slice(0, 1).toUpperCase()}
+    <OgBox paint={paint} x={736} w={380} h={330} pad={30}>
+      <div style={{ display: "flex", flexGrow: 1, alignItems: "flex-start" }}>
+        {icon ? <CardIcon name={icon} size={112} colour={p.on} /> : <div style={{ display: "flex", fontFamily: "Figtree", fontSize: 120, fontWeight: 800, lineHeight: 1 }}>{(label || "·").slice(0, 1).toUpperCase()}</div>}
       </div>
-      {/* What the page is ("Docs", "Blog"), small, beside the logo's ring, on a white chip under the mark. */}
-      <div
-        style={{
-          position: "absolute",
-          left: CX - 80,
-          top: CY + plate / 2 + 22,
-          width: 160,
-          display: "flex",
-          justifyContent: "center",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "7px 16px 7px 12px",
-            borderRadius: 999,
-            background: OG.page,
-            border: `1.5px solid ${OG.line}`,
-            fontSize: 20,
-            fontWeight: 600,
-            color: OG.text2,
-          }}
-        >
-          <OgLogo size={20} />
-          {label}
-        </div>
-      </div>
-    </>
+      <div style={{ display: "flex", fontFamily: "Figtree", fontSize: 34, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{label}</div>
+      {note ? <div style={{ display: "flex", marginTop: 6, fontSize: 20, fontWeight: 600, opacity: 0.88 }}>{note}</div> : null}
+    </OgBox>
   );
 }
 
-/** A post's cover, the screenshot it opens with, as a window on the panel, bleeding off the card's edge. */
-function Cover({ src, c }: { src: string; c: CardPalette }) {
-  const w = 560;
-  const h = 350;
+/** A post's cover inside a box in its topic's paint: the box's screen, standing on the floor, never a floating shot. */
+export function CoverBox({ paint, src, label }: { paint: Paint; src: string; label: string }) {
+  const w = 460;
+  const inner = w - 32;
+  const ih = Math.round(inner * 0.625);
   return (
-    <>
-    {/* A second sheet behind it in the topic's hue, offset: depth without a blurred shadow. */}
-    <div style={{ position: "absolute", left: 690 + 18, top: (630 - h) / 2 + 18, width: w, height: h, borderRadius: 18, background: `${c.strong}2e`, display: "flex" }} />
-    <div
-      style={{
-        position: "absolute",
-        left: 690,
-        top: (630 - h) / 2,
-        width: w,
-        height: h,
-        display: "flex",
-        borderRadius: 18,
-        overflow: "hidden",
-        border: `1.5px solid ${OG.lineStrong}`,
-        background: OG.page,
-      }}
-    >
-      {/* Satori draws it into the PNG, so no next/image; the card's words are the page's og:image:alt. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" width={w} height={h} style={{ width: w, height: h, objectFit: "cover", objectPosition: "left top" }} />
-    </div>
-    </>
+    <OgBox paint={paint} x={690} w={w} h={ih + 78} pad={16}>
+      <div style={{ display: "flex", width: inner, height: ih, borderRadius: 12, overflow: "hidden", background: OG.page }}>
+        {/* Satori draws it into the PNG, so no next/image; the page's og:image:alt names it. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" width={inner} height={ih} style={{ width: inner, height: ih, objectFit: "cover", objectPosition: "left top" }} />
+      </div>
+      <div style={{ display: "flex", marginTop: 12, paddingLeft: 6, fontFamily: "Figtree", fontSize: 24, fontWeight: 700 }}>{label}</div>
+    </OgBox>
   );
 }
 
-/** "Akash Hadagali" as "AH": two initials on a 32px face. */
+/** "Akash Hadagali" as "AH". */
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1]![0] : "")).toUpperCase();
 }
 
-export interface PostOgCardProps {
-  eyebrow: string;
-  title: string;
-  meta?: string;
-  hue?: CardHue;
-  author?: string;
-  /** The page's mark for the right of the card: an icon from the site's set (null draws `eyebrow`'s initial) and the kind of page under it ("Docs"). */
-  mark?: { icon: IconName | null; label: string };
-  /** A picture of the page (a post's cover) as a data URL, drawn instead of the mark. */
-  cover?: string | null;
-}
-
-export function PostOgCard({ eyebrow, title, meta, hue = "sky", author, mark, cover }: PostOgCardProps) {
-  const t = clampTitle(title);
-  const narrow = Boolean(cover);
-  const fs = titleFontSize(t.length, narrow);
-  const c = cardPalette(hue);
+/** The author line on the floor: their face and name, and the year. */
+export function AuthorLine({ author, meta }: { author?: string; meta?: string }): ReactNode {
+  if (!author && !meta) return null;
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        position: "relative",
-        overflow: "hidden",
-        background: OG.page,
-        fontFamily: "Inter",
-        color: OG.text,
-      }}
-    >
-      {/* The topic's own canvas on the right (site.md OG3): its tint lit by
-          its strong cut, so each topic has a colour in a feed. */}
-      <div
-        style={{
-          position: "absolute",
-          left: 760,
-          top: 40,
-          width: 500,
-          height: 550,
-          borderRadius: 36,
-          display: "flex",
-          backgroundColor: c.tint,
-          backgroundImage: `radial-gradient(circle at 80% 0%, ${c.strong}${c.glow}, ${c.strong}00 65%)`,
-        }}
-      />
-      {cover ? <Cover src={cover} c={c} /> : <Mark c={c} icon={mark?.icon ?? null} initial={eyebrow} label={mark?.label ?? site.name} />}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          width: narrow ? 640 : 720,
-          height: "100%",
-          padding: "64px 0 60px 72px",
-          position: "relative",
-        }}
-      >
-        {/* Brand row, as on the site card. */}
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <OgLogo size={44} />
-          <span style={{ display: "flex", fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em" }}>{site.name}</span>
-        </div>
-
-        {/* The topic or group as a chip in its hue, then the title. */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "6px 14px",
-              borderRadius: 8,
-              background: c.tint,
-              color: c.ink,
-              fontSize: 22,
-              fontWeight: 600,
-            }}
-          >
-            {/* A dot, the site's identity mark for a topic (site.md G7). */}
-            <div style={{ width: 10, height: 10, borderRadius: 999, background: c.strong, display: "flex" }} />
-            {eyebrow}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              marginTop: 24,
-              fontSize: fs,
-              fontWeight: 600,
-              lineHeight: 1.08,
-              letterSpacing: "-0.03em",
-              color: OG.text,
-              maxWidth: narrow ? 560 : 620,
-            }}
-          >
-            {t}
-          </div>
-        </div>
-
-        {/* Footer: the address and the meta. */}
-        <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-          <span style={{ display: "flex", fontSize: 22, fontWeight: 600, color: OG.link }}>onemana.dev</span>
-          {/* The author's face (site.md OG3): the gradient avatar the site draws them with. */}
-          {author ? <OgFace initials={initialsOf(author)} hue={hueFor(author)} size={32} /> : null}
-          {meta ? <span style={{ display: "flex", fontSize: 22, color: OG.text2 }}>{meta}</span> : null}
-        </div>
-      </div>
+    <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 22, fontWeight: 600, color: OG.text }}>
+      {author ? <OgFace initials={initialsOf(author)} hue={hueFor(author)} size={34} /> : null}
+      {meta}
     </div>
   );
 }
+
+export interface PostOgCardProps {
+  /** What it is filed under: the guide's group, the post's topic. */
+  eyebrow: string;
+  title: string;
+  /** "Docs", "Blog", "Changelog": beside the name at the top. */
+  kind: string;
+  path?: string;
+  meta?: string;
+  /** A camp hue, the agent's indigo, or ink (the dark plate). */
+  hue?: string;
+  author?: string;
+  icon?: IconName | null;
+  /** A picture of the page (a post's cover) as a data URL, drawn inside the box. */
+  cover?: string | null;
+}
+
+export function PostOgCard({ eyebrow, title, kind, path, meta, hue = "ink", author, icon = null, cover }: PostOgCardProps) {
+  const paint = paintFor(hue);
+  return (
+    <ShareCard
+      title={title}
+      kind={kind}
+      path={path}
+      byline={<AuthorLine author={author} meta={meta} />}
+      piece={cover ? <CoverBox paint={paint} src={cover} label={eyebrow} /> : <MarkBox paint={paint} icon={icon} label={eyebrow} />}
+    />
+  );
+}
+
+/** The box's base, for a test that the pieces stand on the floor. */
+export const PIECE_BASE = BASE;
 
 /**
  * A post's cover for the card, as a data URL, or null when it isn't there in

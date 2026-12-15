@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { defaultOgImages, defaultTwitterImages, OG_ALT } from "@/lib/og-card";
+import { pageCard } from "@/lib/og-pages";
 import { site } from "@/lib/site";
 
 // Every page's share metadata, in one place.
@@ -49,7 +50,7 @@ export interface PageMetadataInput {
   publishedTime?: string | null;
   modifiedTime?: string | null;
   authors?: string[];
-  /** The page's own image; the site's card when left out. */
+  /** The page's own image; its card in lib/og-pages.ts, else the site's, when left out. */
   image?: ShareImage;
   keywords?: string[];
   robots?: Metadata["robots"];
@@ -62,11 +63,12 @@ export function pageMetadata(p: PageMetadataInput): Metadata {
   const shareDescription = p.shareDescription ?? p.description;
   const url = `${site.url}${p.path === "/" ? "" : p.path}`;
   const article = p.type === "article";
-  const ogImages = p.image
-    ? [{ url: p.image.url, width: 1200, height: 630, alt: p.image.alt, type: "image/png" }]
+  const image = p.image ?? pageCard(p.path, shareTitle);
+  const ogImages = image
+    ? [{ url: image.url, width: 1200, height: 630, alt: image.alt, type: "image/png" }]
     : defaultOgImages;
-  const twitterImages = p.image
-    ? [{ url: p.image.url, alt: p.image.alt }]
+  const twitterImages = image
+    ? [{ url: image.url, alt: image.alt }]
     : defaultTwitterImages.map((u) => ({ url: u, alt: OG_ALT }));
   return {
     title: p.title,

@@ -24,9 +24,9 @@ const TOPIC_ICON: Record<BlogTopic["key"], IconName> = {
 };
 
 // Per-post share card, the one image a post's page names for every network:
-// its title, its topic as a chip in the topic's hue, and on the right the
-// post's cover (the screenshot it opens with), or its topic's mark when it has
-// none or the cover is slow. Never throws: a missing post or backend error
+// its title, the author line on the floor, and a box in its topic's paint
+// with the post's cover (the screenshot it opens with) as its screen, or its
+// topic's mark when it has none or the cover is slow. Never throws: a missing post or backend error
 // falls back to a branded card so crawlers always get an image.
 export default async function Image({ params }: { params: { slug: string } }) {
   const [post, fonts] = await Promise.all([getPost(params.slug).catch(() => null), loadOgFonts()]);
@@ -37,7 +37,7 @@ export default async function Image({ params }: { params: { slug: string } }) {
   const topic = blogTopic(post?.tags, post?.title);
   const eyebrow = post ? topic.label : "Blog";
   const year = (post?.published_at || post?.created_at || "").slice(0, 4);
-  const meta = [post?.author?.trim(), year].filter(Boolean).join("  ·  ") || "The OneCamp blog";
+  const meta = [post?.author?.trim(), year].filter(Boolean).join(" · ") || "The OneCamp blog";
 
   // A post that couldn't be read, or whose cover was late, is cached for a minute, not a year.
   const headers = cardHeaders(Boolean(post) && (!post?.cover_image || Boolean(cover)));
@@ -46,10 +46,12 @@ export default async function Image({ params }: { params: { slug: string } }) {
       <PostOgCard
         eyebrow={eyebrow}
         title={title}
+        kind="Blog"
+        path="/blog"
         meta={meta}
         hue={topic.hue}
         author={post?.author?.trim() || undefined}
-        mark={{ icon: TOPIC_ICON[topic.key], label: "Blog" }}
+        icon={TOPIC_ICON[topic.key]}
         cover={picture}
       />,
       { ...OG_POST_SIZE, fonts, headers },
