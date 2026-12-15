@@ -246,8 +246,8 @@ export function BuyCheckout({
               options={PLANS}
               value={plan}
               onChange={setPlan}
-              className="relative grid grid-cols-2 gap-1 rounded-ctl bg-muted p-1 text-small ring-1 ring-inset ring-border"
-              itemClass="min-h-11 rounded-sm px-3 py-2 max-sm:px-1.5 font-[510] text-muted-foreground sm:min-h-8 inline-flex items-center justify-center gap-2"
+              className="grid text-small"
+              itemClass="min-h-11 px-3 py-2 max-sm:px-1.5 font-[510] text-muted-foreground sm:min-h-8 inline-flex items-center justify-center gap-2"
               option={(p) => (
                 <>
                   {p === "lifetime" ? (
@@ -329,8 +329,8 @@ export function BuyCheckout({
                   options={choices}
                   value={choice}
                   onChange={setBilling}
-                  className={`mt-4 grid gap-1 rounded-ctl bg-muted p-1 text-caption ring-1 ring-inset ring-border ${choices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
-                  itemClass="flex min-h-11 flex-col items-center justify-center rounded-sm px-0.5 py-1.5 text-[12px] leading-4 text-muted-foreground sm:text-caption"
+                  className="mt-4 grid text-caption"
+                  itemClass="flex min-h-11 flex-col items-center justify-center px-0.5 py-1.5 text-[12px] leading-4 text-muted-foreground sm:text-caption"
                   option={(b) => {
                     const { name, detail } = choiceLabel(b, pricing);
                     return (

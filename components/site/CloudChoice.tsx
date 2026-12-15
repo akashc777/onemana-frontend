@@ -50,7 +50,6 @@ export function CloudChoice({
   const [id, setId] = useState(options[0]!.id);
   const at = Math.max(0, options.findIndex((opt) => opt.id === id));
   const o = options[at]!;
-  const n = options.length;
 
   // One Tab stop; the arrows (all four), Home and End move and choose
   // (components/ui/Segmented). Each segment takes the accent's tint under the
@@ -61,9 +60,8 @@ export function CloudChoice({
       options={options.map((opt) => opt.id)}
       value={o.id}
       onChange={setId}
-      thumb
-      className={`relative mt-3 grid rounded-md bg-muted p-0.5 ring-1 ring-inset ring-border ${n === 3 ? "grid-cols-3" : n === 2 ? "grid-cols-2" : "grid-cols-1"}`}
-      itemClass="relative z-10 flex min-h-11 flex-col items-center justify-center rounded-[6px] px-1 text-[12px] font-[510] leading-4 text-muted-foreground sm:min-h-8"
+      className="mt-3 grid"
+      itemClass="flex min-h-11 flex-col items-center justify-center px-1 text-[12px] font-[510] leading-4 text-muted-foreground sm:min-h-8"
       option={(value) => {
         const opt = options.find((x) => x.id === value)!;
         return (
@@ -73,13 +71,7 @@ export function CloudChoice({
           </>
         );
       }}
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 rounded-[6px] bg-card shadow-e1 transition-transform duration-pop ease-out"
-        style={{ width: `calc((100% - 4px) / ${n})`, transform: `translateX(${at * 100}%)` }}
-      />
-    </Segmented>
+    />
   );
 
   // The rows are the card's subgrid rows (the name, the price with its

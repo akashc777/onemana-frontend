@@ -11,6 +11,7 @@ import { BuyCheckout } from "@/app/buy/BuyCheckout"
 import { TopicFilter } from "@/components/blog/TopicFilter"
 import { PlanColumns } from "@/components/site/PlanColumns"
 import { ProductTabs } from "@/components/site/ProductTabs"
+import { ThemeSegments } from "@/components/site/ThemeToggle"
 import { firstTourScene } from "@/components/site/showcase/tour"
 import { Segmented } from "@/components/ui/Segmented"
 import { CLOUD_CHOICE_GROUP } from "@/lib/plans"
@@ -115,5 +116,67 @@ describe("the tabs and the Cloud size", () => {
     }
     // Each area topic hovers in its area's hue; Security and Running it are no area, so they take the accent.
     expect(topics.slice(1).map((t) => /data-hue="(\w+)"/.exec(t)?.[1] ?? null)).toEqual(["dusk", "sky", "moss", "agent", null, null])
+  })
+})
+
+/**
+ * A segmented choice is one pill on the tray: the track is a step of ground
+ * with no ring round it, each option is a pill, and the chosen one is a
+ * raised pill thumb that slides to it by transform alone, in 280 ms on the
+ * one curve, and not at all under reduced motion. The track is equal
+ * columns, so the thumb is drawn on the server in the right place: no flash,
+ * nothing to measure.
+ */
+describe("a segmented choice's track and thumb", () => {
+  const root = (html: string, label: string) => {
+    const at = html.indexOf(`aria-label="${label}"`)
+    expect(at, `no group "${label}"`).toBeGreaterThan(-1)
+    const open = html.lastIndexOf("<div", at)
+    return html.slice(open, html.indexOf(">", at) + 1)
+  }
+  const thumbOf = (html: string, label: string) => {
+    const at = html.indexOf(`aria-label="${label}"`)
+    const span = /<span[^>]*data-segment-thumb[^>]*>/.exec(html.slice(at))
+    return span?.[0] ?? ""
+  }
+  const render = (value: "s" | "m" | "l", kind: "tab" | "chip" = "tab") =>
+    renderToString(<Segmented label="Size" kind={kind} options={["s", "m", "l"] as const} value={value} onChange={() => {}} option={(o) => o} className="grid" />)
+
+  it("is a pill on the tray with no ring, and its options are pills", () => {
+    const html = render("m")
+    expect(root(html, "Size")).toMatch(/class="[^"]*\bbg-tray\b[^"]*\brounded-pill\b|class="[^"]*\brounded-pill\b[^"]*\bbg-tray\b/)
+    expect(root(html, "Size")).not.toMatch(/\b(ring-1|bg-muted|border)\b/)
+    for (const r of radios(html)) expect(r).toContain("rounded-pill")
+  })
+
+  it("draws one raised thumb under the chosen option, on the server, and slides it by transform", () => {
+    for (const [value, at] of [["s", 0], ["m", 1], ["l", 2]] as const) {
+      const thumb = thumbOf(render(value), "Size")
+      expect(thumb).toContain('aria-hidden="true"')
+      for (const c of ["rounded-pill", "bg-card", "shadow-e1", "transition-transform", "duration-lift", "ease-out", "motion-reduce:transition-none"]) expect(thumb).toContain(c)
+      expect(thumb).toContain(`transform:translateX(${at * 100}%)`)
+      expect(thumb).toContain("width:calc((100% - 4px) / 3)")
+    }
+    // The layer leaves the knob to the thumb.
+    for (const r of radios(render("m"))) expect(r).toContain('data-thumb="true"')
+  })
+
+  it("leaves choice cards as they are: no track, no thumb", () => {
+    const html = render("m", "chip")
+    expect(thumbOf(html, "Size")).toBe("")
+    expect(root(html, "Size")).not.toContain("bg-tray")
+  })
+
+  it("is the one look at every place: the plan switch, the billing, the Cloud size and the theme", () => {
+    const onSale = { ...defaultPricing, cloud_yearly_configured: true, business_configured: true }
+    const checkout = renderToString(<BuyCheckout initialPlan="cloud" initialBilling="monthly" initialPricing={onSale} initialCountry="US" />)
+    const plans = renderToString(<PlanColumns pricing={onSale} detailed />)
+    const theme = renderToString(<ThemeSegments />)
+    const places: [string, string][] = [[checkout, "Licence or Cloud"], [checkout, CLOUD_CHOICE_GROUP], [plans, CLOUD_CHOICE_GROUP], [theme, "Theme"]]
+    for (const [html, label] of places) {
+      expect(root(html, label), label).toContain("bg-tray")
+      expect(root(html, label), label).not.toMatch(/\b(ring-1|bg-muted|rounded-ctl|rounded-md)\b/)
+      expect(thumbOf(html, label), label).toContain("data-segment-thumb")
+    }
   })
 })
