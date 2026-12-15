@@ -3,7 +3,7 @@ import Link from "next/link";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { listPublishedDocs, groupDocs } from "@/lib/docs";
 import { site } from "@/lib/site";
-import { PageHeader } from "@/components/site/PageHeader";
+import { ManualInDrawer, PageTop } from "@/components/site/objects/parts";
 import { SpotDocs, SpotError } from "@/components/ui/graphics/spots";
 import { Tile } from "@/components/ui/graphics/Tile";
 import { Icon } from "@/components/ui/icons";
@@ -40,19 +40,13 @@ export default async function DocsIndexPage() {
 
   return (
     <>
-      <PageHeader
-        title="Docs"
-        subtitle="How to install OneCamp on your server, keep it running, and use what is in it."
-        art={<SpotDocs size={160} />}
-        artOnPhone={false}
-        divider
-      >
+      <PageTop title="The manual" lead="Install OneCamp on your server, keep it running, and use what is in it." object={<ManualInDrawer />}>
         {docs.length > 0 && (
           <div id="search">
-            <DocsSearch className="mt-8 max-w-[560px]" />
+            <DocsSearch className="mt-7 max-w-[480px]" />
           </div>
         )}
-      </PageHeader>
+      </PageTop>
 
       {/* The index IS the navigation, so it has no sidebar repeating it. Each
           guide says what it is in its own words (its description in the CMS),

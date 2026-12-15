@@ -101,7 +101,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
     return (
         <div>
             <div className="flex flex-wrap items-center gap-3">
-                <label htmlFor="team-size" className="text-small text-foreground">
+                <label htmlFor="team-size" className="ob-mid text-[26px]">
                     Our team is
                 </label>
                 {/* A stepper: the number between a step down and a step up,
@@ -131,7 +131,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                             setTyped(n !== null && (numberIn(text) ?? 0) > n ? String(n) : text)
                         }}
                         onBlur={() => setTyped(null)}
-                        className="ui-field w-20 text-center tabular-nums"
+                        className="ui-field !h-14 w-24 text-center !text-[26px] font-[700] tabular-nums"
                     />
                     <button
                         type="button"
@@ -145,7 +145,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                         <Icon name="plus" />
                     </button>
                 </span>
-                <span className="text-small text-foreground">people.</span>
+                <span className="ob-mid text-[26px]">people.</span>
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-small text-foreground sm:min-h-0">
                     <input
                         type="checkbox"
@@ -166,12 +166,12 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                 value={Math.min(200, people)}
                 onChange={(e) => setPeople(Number(e.target.value))}
                 aria-label="Team size"
-                className="ui-range mt-4 w-full max-w-xl"
+                className="ui-range mt-6 w-full"
                 style={{ "--fill": `${((Math.min(200, people) - 1) / 199) * 100}%` } as React.CSSProperties}
             />
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl bg-card p-6 shadow-e1">
+            <div className="calc-bars mt-4">
+                <div data-paint="calls" className="calc-bar" style={{ "--tall": Math.min(1, Math.max(0.12, saasYear / 60000)) } as React.CSSProperties}><div className="calc-foot">
                     <div className="text-small font-[510] text-muted-foreground">Slack + Notion</div>
                     <div key={`s${saasYear}`} className="fx-fade mt-1 font-display text-price tabular-nums">{fmt(saasYear)}</div>
                     <div className="text-caption text-muted-foreground">per year, and it grows with the team</div>
@@ -186,9 +186,9 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                             {region?.inIndia || (region && region.currency !== "USD") ? ", at today's rate" : ""}
                         </li>
                     </ul>
-                </div>
+                </div></div>
 
-                <div className="rounded-2xl bg-card p-6 shadow-e3 ring-1 ring-line-3">
+                <div data-paint="orange" className="calc-bar" style={{ "--tall": Math.min(1, Math.max(0.12, oneCampYear / 60000)) } as React.CSSProperties}><div className="calc-foot">
                     <div className="text-small font-[510] text-foreground">OneCamp, self-hosted</div>
                     <div key={`o${oneCampYear}`} className="fx-fade mt-1 font-display text-price tabular-nums">{fmt(oneCampYear)}</div>
                     <div className="text-caption text-muted-foreground">first year, and it does not grow with the team</div>
@@ -198,7 +198,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                         {withAi && <li>AI included: local models, or your own API key billed at cost</li>}
                         <li>Every year after this one is just the server</li>
                     </ul>
-                </div>
+                </div></div>
             </div>
 
             {/* The chip says the multiple once, and the sentence is one text

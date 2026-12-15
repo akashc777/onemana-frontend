@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { footerLinks, site } from "@/lib/site";
-import { HUE_CLASS } from "@/components/ui/graphics/hues";
+import { Cable } from "@/components/site/objects/parts";
 import { AREA, AREAS, type Area } from "@/lib/areas";
 import type { CampHue } from "@/lib/campHue";
 import { LogoRing } from "@/components/ui/v3";
@@ -69,12 +69,15 @@ function Group({ title, links, children }: { title: string; links: readonly Foot
  */
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden">
-      <div aria-hidden="true" className="flex h-1">
-        {FLAG.map((h) => (
-          <span key={h} className={`${HUE_CLASS[h]} flex-1 bg-hue`} />
-        ))}
-      </div>
+    <footer className="ft">
+      {/* The cable runs along the floor to its end, and plugs in. */}
+      <Cable className="ob-run" viewBox="0 0 1280 150" d="M-500 70 C 60 70 130 30 260 52 C 380 72 350 126 300 118 C 250 110 300 44 430 60 C 620 84 700 110 860 96 C 940 88 980 74 1080 74" />
+      <svg aria-hidden="true" focusable="false" className="ob-run" viewBox="0 0 1280 150" preserveAspectRatio="xMidYMid slice">
+        <rect x="1122" y="26" width="92" height="96" rx="16" style={{ fill: "var(--ob-front)", stroke: "var(--ob-edge)" }} />
+        <rect x="1140" y="48" width="56" height="52" rx="10" style={{ fill: "var(--ob-slot)" }} />
+        <rect x="1070" y="54" width="76" height="40" rx="9" fill="#c2410c" /><rect x="1073" y="55" width="70" height="4" rx="2" fill="#ff9a63" />
+        <circle cx="1168" cy="38" r="4.5" fill="#1f9d57" />
+      </svg>
       <div className="container-x relative">
         <div className="grid grid-cols-1 gap-x-6 gap-y-8 pb-10 pt-12 sm:grid-cols-4 sm:gap-y-10 sm:pb-14 sm:pt-16 lg:grid-cols-12 lg:gap-x-8">
           <div className="sm:col-span-4 lg:col-span-4 lg:pr-8">
@@ -100,7 +103,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-1 border-t border-border py-6 text-[12px] leading-4 text-muted-foreground sm:flex-row sm:justify-between">
+        <div className="flex flex-col gap-1 py-8 text-[12px] leading-4 text-muted-foreground sm:flex-row sm:justify-between">
           <p>
             © {new Date().getFullYear()} {site.company}
           </p>

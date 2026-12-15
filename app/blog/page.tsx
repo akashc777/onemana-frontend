@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { listPublishedPosts } from "@/lib/blog";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
-import { PageHeader } from "@/components/site/PageHeader";
+import { NotesDrawer, PageTop } from "@/components/site/objects/parts";
 import { PostCard } from "@/components/blog/PostCard";
 import { PostCover } from "@/components/blog/PostCover";
 import { TopicChip } from "@/components/blog/Topic";
@@ -52,17 +52,8 @@ export default async function BlogIndexPage() {
 
   return (
     <>
-      <PageHeader
-        title="Notes from building OneCamp"
-        subtitle="What shipped, what broke, and what changed because of it, written by the person who builds it."
-        art={
-          <span className="relative flex size-40 items-center justify-center">
-            <Rings size={160} count={3} core={false} className="absolute inset-0 text-muted-foreground" />
-            <SparkMark size={44} />
-          </span>
-        }
-        artOnPhone={false}
-      />
+      <PageTop title="Notes from building OneCamp" lead="What shipped, what broke, and what changed because of it, written by the person who builds it." object={<NotesDrawer />} />
+      <div className="h-16 sm:h-24" />
 
       <div className="container-x pb-24">
         {posts.length === 0 ? (

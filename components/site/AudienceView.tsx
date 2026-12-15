@@ -1,18 +1,14 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
-import { QuestionAccordion } from "@/components/site/marketing";
 import { ProductName } from "@/components/site/ProductName";
-import { FEATURE_MARK } from "@/components/site/featureMarks";
 import { Scene } from "@/components/site/showcase/Scene";
 import { AUDIENCE_SCENES, type AudienceSceneKind } from "@/components/site/showcase/audience";
 import { ButtonLink } from "@/components/ui/Button";
-import { Tile } from "@/components/ui/graphics/Tile";
-import { hueOrAgent } from "@/components/ui/graphics/hues";
 import { AREA, type Area } from "@/lib/areas";
 import { SpotImported } from "@/components/ui/graphics/spots";
 import { productHue } from "@/components/site/productHues";
-import { Margin, MarginHeading, SECTION_END, Section } from "@/components/ui/Section";
-import { Arrow, CampCanvas, Dot } from "@/components/ui/v3";
+import { Cable, LowBox, Questions } from "@/components/site/objects/parts";
+import { Section } from "@/components/ui/Section";
+import { Arrow, Dot } from "@/components/ui/v3";
 import { site } from "@/lib/site";
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
 import type { Pricing } from "@/lib/pricing";
@@ -69,62 +65,45 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
   const area: Area | undefined = a.rival ? RIVAL_AREA[a.rival.name] : AUDIENCE_AREA[a.slug];
   const areaHue = area ? AREA[area].hue : undefined;
   const hue: CampHue | undefined = areaHue && areaHue !== "agent" ? areaHue : undefined;
-  const pageClass = areaHue ? hueOrAgent(areaHue) : "";
   const scene = AUDIENCE_SCENES[sceneFor(a)];
   return (
     <>
-      {/* AU1: the header on the page's camp canvas, its glow in the page hue. */}
-      <section className="pt-6 sm:pt-10">
-        <div className="container-x">
-          <div className={pageClass} style={areaHue ? ({ "--page-glow": "var(--hue)" } as CSSProperties) : undefined}>
-            <CampCanvas rings="quiet" className="rounded-[20px] px-5 pb-5 pt-10 sm:rounded-4xl sm:px-10 sm:pb-10 sm:pt-14 lg:py-10">
-              <div className="grid h-full gap-8 grid-cols-1 lg:grid-cols-12 lg:items-center lg:gap-x-8">
-                <div className="lg:col-span-7">
-                  <p className={`eyebrow in-lift ${areaHue ? "[--eyebrow-dot:rgb(var(--hue))]" : ""}`}>{a.eyebrow}</p>
-                  <h1 className="in-lift text-balance text-page text-foreground">{a.title}</h1>
-                  <p className="in-lift at-60 mt-5 max-w-[600px] text-lead text-muted-foreground">{a.subtitle}</p>
-                  <div className="in-lift at-120 mt-8 grid gap-2.5 sm:flex sm:gap-3">
-                    <ButtonLink href={a.demo ? site.demoUrlTo(a.demo) : site.demoStartUrl} external variant="brand" size="xl" arrow>
-                      Try the live demo
-                    </ButtonLink>
-                    <ButtonLink href="/free" variant="ghost" size="xl">
-                      {PLAN.free.cta}, up to {FREE_SEATS} people
-                    </ButtonLink>
-                  </div>
-                </div>
-                {/* One window, whole: the phone scene, never cropped. */}
-                <div className="flex justify-center lg:col-span-5 lg:justify-end">
-                  <div className="in-rise w-full max-w-[400px] lg:max-w-[320px]">
-                    <Scene w={scene.w} h={scene.h} label={scene.label} script={scene.script}>
-                      {scene.render()}
-                    </Scene>
-                  </div>
-                </div>
+      {/* The box again, with the screen this page is about standing in its slot. */}
+      <section className="ob-top">
+        <Cable className="ob-run" viewBox="0 0 1280 168" d="M-400 60 C 40 40 120 20 230 46 C 330 70 330 132 270 132 C 210 132 220 62 330 62 C 470 62 520 118 700 112 C 900 106 1000 80 1700 96" />
+        <div className="container-x ob-room">
+          <div className="ob-words">
+            <h1 className="ob-big ob-h1 !text-[clamp(38px,4.6vw,60px)] !leading-none">{a.title}</h1>
+            <p className="ob-lead">{a.subtitle}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <ButtonLink href={a.demo ? site.demoUrlTo(a.demo) : site.demoStartUrl} external variant="brand" size="xl">
+                Try the live demo
+              </ButtonLink>
+              <p className="m-0 text-body text-foreground"><Link href="/free" className="tap-target font-[620] underline decoration-2 underline-offset-4">{PLAN.free.cta}</Link>, up to {FREE_SEATS} people</p>
+            </div>
+          </div>
+          <div className="ob-thing au-thing">
+            <div data-paint={area ?? "plate"} className="au-slab">
+              <div className="au-glass">
+                <Scene w={scene.w} h={scene.h} label={scene.label} script={scene.script}>
+                  {scene.render()}
+                </Scene>
               </div>
-            </CampCanvas>
+            </div>
+            <LowBox />
           </div>
         </div>
       </section>
 
-      {/* AU2: the points, a claim with its mechanism, each with its feature's tile. */}
-      <section className={`pt-16 sm:pt-24 ${SECTION_END}`}>
-        <div className="container-x">
-          <dl className="m-0 border-t border-border">
-            {a.points.map((p) => {
-              const mark = FEATURE_MARK[p.icon];
-              return (
-                <div key={p.title} className="reveal grid min-h-[72px] gap-2 border-b border-border py-6 md:grid-cols-12 md:gap-x-8">
-                  <dt className="flex items-start gap-3.5 md:col-span-4 md:pr-6">
-                    <Tile hue={mark.hue} size="lg" className="mt-0.5">
-                      <mark.Glyph />
-                    </Tile>
-                    <span className="pt-1.5 text-[17px] font-[590] leading-6 tracking-[-0.013em] text-balance text-foreground">{p.title}</span>
-                  </dt>
-                  <dd className="m-0 text-body text-muted-foreground md:col-span-7 md:pt-1.5">{p.body}</dd>
-                </div>
-              );
-            })}
-          </dl>
+      {/* The points: the first on the page's own paint, the rest plain and large. */}
+      <section className="pt-16 sm:pt-24">
+        <div className="container-x au-points">
+          {a.points.map((p, i) => (
+            <div key={p.title} data-paint={i === 0 ? (area ?? "plate") : undefined} className={i === 0 ? "au-lead ob-paint" : ""}>
+              <h2 className={i === 0 ? "ob-big text-[34px] leading-9 sm:text-[46px] sm:leading-[48px]" : "ob-mid text-[25px] leading-[30px]"}>{p.title}</h2>
+              <p className={i === 0 ? "m-0 mt-5 text-[19px] leading-[29px]" : "m-0 mt-3 text-body text-muted-foreground"}>{p.body}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -167,7 +146,7 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
                 <ol className="m-0 mt-5 list-none space-y-4 border-t border-border p-0 pt-5">
                   {a.move.steps.map((step, i) => (
                     <li key={step} className="grid grid-cols-[28px_1fr] gap-3 text-small text-foreground">
-                      <span className="hue-moss flex size-7 items-center justify-center rounded-full bg-hue text-caption font-[590] tabular-nums text-white">{i + 1}</span>
+                      <span className="ob-mid text-[22px] leading-8">{i + 1}</span>
                       <span className="pt-1">{step}</span>
                     </li>
                   ))}
@@ -244,11 +223,7 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
         </p>
 
         {/* AU6: questions as accordions, the plus in the page hue. */}
-        <Margin className="mt-20" aside={<MarginHeading title="Questions" />}>
-          <div className={pageClass}>
-            <QuestionAccordion items={a.faqs} plus={areaHue ? "text-hue" : "text-muted-foreground"} />
-          </div>
-        </Margin>
+        <div className="mt-28"><Questions title="Questions" items={a.faqs} open={[0]} /></div>
 
         {a.proof && (
           <p className="mt-10 text-small text-muted-foreground">

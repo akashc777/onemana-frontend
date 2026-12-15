@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/site/PageHeader";
+import { KeyInBox, PageTop } from "@/components/site/objects/parts";
 import { ButtonLink } from "@/components/ui/Button";
 import { site } from "@/lib/site";
 import { FREE_SEATS, freeIncludes } from "@/lib/freePlan";
@@ -25,14 +25,10 @@ const NEED_MARK: { icon: IconName }[] = [{ icon: "server" }, { icon: "globe" }, 
 export default function FreePage() {
   return (
     <>
-      <PageHeader
-        title={`Install OneCamp free, for up to ${FREE_SEATS} people`}
-        subtitle="Chat, docs, projects, calls and AI teammates on your own server. Paste one command into it. No email, no card."
-        art={<SpotPlug size={160} hue="ink" />}
-      >
+      <PageTop title={`Free, for up to ${FREE_SEATS} people`} lead="Chat, docs, projects, calls and AI teammates on your own server. Paste one command into it. No email, no card." object={<KeyInBox />}>
         {/* THE COMMAND, ON THE FACE OF THE PAGE. */}
         <FreeCommand />
-      </PageHeader>
+      </PageTop>
 
       {/* What it takes and what you get (F2): two raised cards on the page's
           one muted ground; a plan is no area, so it wears no hue (v3.1). */}

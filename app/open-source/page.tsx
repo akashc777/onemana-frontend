@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PageHeader } from "@/components/site/PageHeader";
+import { BoxApart, PageTop } from "@/components/site/objects/parts";
 import { RepoCards } from "@/components/site/RepoCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { HUE_CLASS } from "@/components/ui/graphics/hues";
@@ -88,11 +88,7 @@ export default async function OpenSourcePage() {
   const facts = await getOpenSource();
   return (
     <>
-      <PageHeader
-        title={"OneCamp is open\u00a0source"}
-        subtitle="Every part of it is on GitHub: the server, the web app, the desktop app and the Omarchy kit. Read every line, run it on your own server, and change what you need."
-        art={<OpenSourceMark />}
-      >
+      <PageTop title="OneCamp is open source" lead="The server, the web app, the desktop app and the Omarchy kit are all on GitHub. Read every line, and change what you need." object={<BoxApart />}>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href={site.serverGithubUrl} external variant="brand" size="lg">
             <Icon name="github" size={16} />
@@ -103,7 +99,8 @@ export default async function OpenSourcePage() {
             Install free, up to {FREE_SEATS} people
           </ButtonLink>
         </div>
-      </PageHeader>
+      </PageTop>
+      <div className="h-16 sm:h-24" />
 
       {/* What's open: one card a repository, with what GitHub says of it now. */}
       <section aria-label="The repositories" className={SECTION_END}>

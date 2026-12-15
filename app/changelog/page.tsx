@@ -3,7 +3,7 @@ import { getChangelog } from "@/lib/releases";
 import { pillEntry } from "@/lib/changelog";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { site } from "@/lib/site";
-import { PageHeader } from "@/components/site/PageHeader";
+import { PageTop, PrintedStrip } from "@/components/site/objects/parts";
 import { SubscribeForm } from "@/components/site/SubscribeForm";
 import { SECTION_END } from "@/components/ui/Section";
 import { EntryDigest, EntryRows } from "@/components/changelog/Entry";
@@ -52,12 +52,8 @@ export default async function ChangelogPage() {
 
   return (
     <>
-      <PageHeader
-        title="What's new"
-        subtitle="Everything OneCamp has shipped, newest first. Update when it suits you: it takes one command, and it backs up first."
-        art={<ChangelogMark />}
-        artOnPhone={false}
-      />
+      <PageTop title="What's new" lead="Everything OneCamp has shipped, newest first. One command updates it, and it backs up first." object={<PrintedStrip lines={list.slice(0, 3).map((e) => e.title)} />} />
+      <div className="h-16 sm:h-24" />
 
       <div className={`container-x ${SECTION_END}`}>
         <div className="grid gap-16 grid-cols-1 lg:grid-cols-12 lg:gap-x-8">
