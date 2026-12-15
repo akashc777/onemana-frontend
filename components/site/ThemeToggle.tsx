@@ -82,8 +82,8 @@ export function ThemeSegments() {
       options={MODES}
       value={value}
       onChange={(m) => fadeTo(setTheme, m)}
-      className="inline-flex rounded-ctl bg-muted p-0.5 ring-1 ring-inset ring-border"
-      itemClass="min-h-11 rounded-md px-3 text-caption font-[510] text-muted-foreground"
+      className="inline-grid"
+      itemClass="min-h-11 px-3 text-caption font-[510] text-muted-foreground"
       option={(m) => MODE_LABEL[m]}
     />
   );
