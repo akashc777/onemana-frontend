@@ -1,34 +1,24 @@
 import Link from "next/link";
-import { ProductName } from "@/components/site/ProductName";
 import { Scene } from "@/components/site/showcase/Scene";
 import { AUDIENCE_SCENES, type AudienceSceneKind } from "@/components/site/showcase/audience";
 import { ButtonLink } from "@/components/ui/Button";
-import { AREA, type Area } from "@/lib/areas";
-import { SpotImported } from "@/components/ui/graphics/spots";
-import { productHue } from "@/components/site/productHues";
-import { Cable, LowBox, Questions } from "@/components/site/objects/parts";
+import type { Area } from "@/lib/areas";
+import { Cable, LowBox, Questions, type Paint } from "@/components/site/objects/parts";
+import { SmallBoxes } from "@/components/site/PlanBoxes";
 import { Section } from "@/components/ui/Section";
-import { Arrow, Dot } from "@/components/ui/v3";
 import { site } from "@/lib/site";
-import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
+import { FREE_SEATS } from "@/lib/freePlan";
 import type { Pricing } from "@/lib/pricing";
-import { PlanPrice } from "@/components/site/PlanPrice";
-import { MoneyRule } from "@/components/site/MoneyRule";
 import { PLAN } from "@/lib/plans";
-import type { Audience } from "@/lib/audiences";
-import type { CampHue } from "@/lib/campHue";
+import type { Audience, AudiencePoint } from "@/lib/audiences";
 import { ALTERNATIVES_CHECKED } from "@/lib/alternatives";
 import { RecordRows } from "@/components/site/RecordRows";
 import { attemptAndRefusal } from "@/lib/recordExcerpt";
 
-/** The audiences' own hues (site.md §9): agencies berry, compliance dusk, India sun. */
 /**
- * The area each page is about (design v3.1): a rival's page takes the area
- * of the tool it replaces, an audience's the area it leans on most. The
- * canvas's glow and the band take that area's hue; a page about agents has
- * the agents' indigo glow and a neutral ground (a band is a camp hue), and
- * a page about no one area is neutral throughout. The rival keeps its own
- * square in every comparison (productHues.ts).
+ * The area each page is about: a rival's page takes the paint of the tool it
+ * replaces, an audience's the one it leans on most. A page about no one area
+ * takes the dark plate.
  */
 const RIVAL_AREA: Record<string, Area> = {
   Slack: "chat",
@@ -51,21 +41,38 @@ function sceneFor(a: Audience): AudienceSceneKind {
   return "chat";
 }
 
+/** What each point is about, as the drawer it is in. */
+const POINT_AREA: Record<string, Area> = { chat: "chat", tasks: "projects", board: "projects", calendar: "calendar", docs: "docs", table: "tables", automation: "tables", teams: "calls" };
+/** The points the app has a phone screen for, so the screen says it. */
+const POINT_SCENE: Record<string, AudienceSceneKind> = { tasks: "tasks", board: "tasks", calendar: "calendar", docs: "docs", chat: "chat", ai: "agents", audit: "agents" };
+
+/** Each point's paint: its own area's, or the next one along when a neighbour on the wall already has it. */
+function paints(points: readonly AudiencePoint[], first: Paint): Paint[] {
+  const order: Area[] = ["agents", "tables", "calls", "projects", "docs", "chat", "calendar"];
+  const out: Paint[] = [first];
+  for (const p of points.slice(1)) {
+    const own = POINT_AREA[p.icon];
+    out.push(own && !out.includes(own) ? own : order.find((a) => !out.includes(a)) ?? "plate");
+  }
+  return out;
+}
+
 /**
- * One page for one kind of buyer, or for people leaving one rival (site.md
- * §9): the page's camp canvas with the claim and the product beside it (the
- * app's own phone scene for the subject, components/site/showcase), the
- * points as a specification with a tile in each feature's hue, where the
- * rival is better and how to move (on the rival's own band, in two raised
- * cards), the record on a night card for compliance, the price as two mini
- * plan cards, and questions as accordions. The page hue is the rival's
- * identity colour or the audience's; the canvas's glow takes it.
+ * One page for one kind of buyer, or for people leaving one rival: the claim
+ * beside the box with the app's own screen standing in it, the points as a
+ * wall of painted tiles (one of them the screen itself), where the rival is
+ * better and the packing list for moving, the record on paper for
+ * compliance, the three boxes small, and questions.
  */
 export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) {
   const area: Area | undefined = a.rival ? RIVAL_AREA[a.rival.name] : AUDIENCE_AREA[a.slug];
-  const areaHue = area ? AREA[area].hue : undefined;
-  const hue: CampHue | undefined = areaHue && areaHue !== "agent" ? areaHue : undefined;
-  const scene = AUDIENCE_SCENES[sceneFor(a)];
+  const kind = sceneFor(a);
+  const scene = AUDIENCE_SCENES[kind];
+  const paint = paints(a.points, area ?? "plate");
+  const shown = a.points.findIndex((p, i) => i > 0 && POINT_SCENE[p.icon] && POINT_SCENE[p.icon] !== kind);
+  const screen = shown > 0 ? AUDIENCE_SCENES[POINT_SCENE[a.points[shown]!.icon]!] : undefined;
+  // The wall: the lead, the tile with the screen beside it, then the rest.
+  const wall = [0, ...(shown > 0 ? [shown] : []), ...a.points.map((_, i) => i).filter((i) => i > 0 && i !== shown)];
   return (
     <>
       {/* The box again, with the screen this page is about standing in its slot. */}
@@ -95,40 +102,42 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
         </div>
       </section>
 
-      {/* The points: the first on the page's own paint, the rest plain and large. */}
       <section className="pt-16 sm:pt-24">
-        <div className="container-x au-points">
-          {a.points.map((p, i) => (
-            <div key={p.title} data-paint={i === 0 ? (area ?? "plate") : undefined} className={i === 0 ? "au-lead ob-paint" : ""}>
-              <h2 className={i === 0 ? "ob-big text-[34px] leading-9 sm:text-[46px] sm:leading-[48px]" : "ob-mid text-[25px] leading-[30px]"}>{p.title}</h2>
-              <p className={i === 0 ? "m-0 mt-5 text-[19px] leading-[29px]" : "m-0 mt-3 text-body text-muted-foreground"}>{p.body}</p>
-            </div>
-          ))}
+        <div className="container-x au-wall" data-n={a.points.length}>
+          {wall.map((i) => {
+            const p = a.points[i]!;
+            return (
+              <div key={p.title} data-paint={paint[i]} className={`au-tile ob-paint ${i === 0 ? "au-first" : ""} ${i === shown ? "au-seen" : ""}`}>
+                <h2 className={i === 0 ? "ob-big" : "ob-mid"}>{p.title}</h2>
+                <p>{p.body}</p>
+                {i === shown && screen && (
+                  <div className="au-glass">
+                    <Scene w={screen.w} h={screen.h} label={screen.label}>
+                      {screen.render()}
+                    </Scene>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* AU3: where the rival is better and how to move from it, two raised
-          cards on the rival's own band; the spot for a finished import heads
-          the moving card, where it used to float alone above both. */}
+      {/* Where the rival is better, said large, and the packing list for leaving it. */}
       {(a.rival || a.move) && (
-        <Section band={hue} tone="muted">
-          <div className="grid gap-4 grid-cols-1 lg:grid-cols-12 lg:gap-x-6">
+        <section data-paint={area ?? "plate"} className="ob-paint mt-16 py-16 sm:mt-24 sm:py-24">
+          <div className="container-x au-leave">
             {a.rival && (
-              <section aria-labelledby="they-win" className="reveal rounded-2xl bg-card p-6 shadow-e1 lg:col-span-6">
-                <h2 id="they-win" className="text-h3 text-foreground">
-                  <ProductName name={a.rival.name}>Where {a.rival.name} is better</ProductName>
-                </h2>
-                <ul className="m-0 mt-5 list-none border-t border-border p-0">
-                  {a.rival.theyWin.map((w, i) => (
-                    <li key={w} className="flex items-start justify-between gap-3 border-b border-border py-3 text-small text-foreground last:border-0">
-                      <span>{w}</span>
-                      {i === 0 && <span className="inline-flex h-[22px] shrink-0 items-center rounded-md bg-hover px-2 text-[12px] font-[510] text-muted-foreground shadow-[inset_0_0_0_1px_var(--line-c)]">We lose this one</span>}
-                    </li>
+              <section aria-labelledby="they-win">
+                <h2 id="they-win" className="ob-big ob-h2">Where {a.rival.name} is better</h2>
+                <ul className="au-win">
+                  {a.rival.theyWin.map((w) => (
+                    <li key={w}>{w}</li>
                   ))}
                 </ul>
-                <p className="mt-4 text-small text-muted-foreground">
-                  <span className="font-[510] text-foreground">How it&apos;s billed:</span> {a.rival.billing}{" "}
-                  <a href={a.rival.source} target="_blank" rel="noopener noreferrer" className="link">
+                <p className="m-0 mt-8 max-w-[520px] text-body">
+                  <span className="font-[620]">How it&apos;s billed:</span> {a.rival.billing}{" "}
+                  <a href={a.rival.source} target="_blank" rel="noopener noreferrer" className="au-link">
                     Their pricing
                   </a>
                   , read {ALTERNATIVES_CHECKED}.
@@ -136,43 +145,32 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
               </section>
             )}
             {a.move && (
-              <section aria-labelledby="move" className="reveal rounded-2xl bg-card p-6 shadow-e1 lg:col-span-6">
-                <div className="flex items-start justify-between gap-4">
-                  <h2 id="move" className="text-h3 text-foreground">
-                    {a.move.title}
-                  </h2>
-                  <SpotImported size={64} hue={hue} className="-my-3 -mr-1 shrink-0" />
-                </div>
-                <ol className="m-0 mt-5 list-none space-y-4 border-t border-border p-0 pt-5">
-                  {a.move.steps.map((step, i) => (
-                    <li key={step} className="grid grid-cols-[28px_1fr] gap-3 text-small text-foreground">
-                      <span className="ob-mid text-[22px] leading-8">{i + 1}</span>
-                      <span className="pt-1">{step}</span>
-                    </li>
+              <section aria-labelledby="move" className="strip">
+                <h2 id="move" className="ob-mid text-[30px] leading-9">{a.move.title}</h2>
+                <ol className="au-pack">
+                  {a.move.steps.map((step) => (
+                    <li key={step}>{step}</li>
                   ))}
                 </ol>
-                <Link href="/docs/import-from-other-tools" className="go tap-target mt-5">
-                  Import guide <Arrow size={14} />
-                </Link>
+                <p className="m-0 mt-6"><Link href="/docs/import-from-other-tools" className="au-link">Read the import guide</Link></p>
               </section>
             )}
           </div>
-        </Section>
+        </section>
       )}
 
-      {/* AU4: the evidence, on the page that sells it, as a compact night card. */}
+      {/* The evidence, on the page that sells it: two rows of a real record, on the paper it prints on. */}
       {a.slug === "compliance" && (
-        <Section>
-          <div data-record className="night grid gap-8 rounded-2xl p-6 shadow-e3 sm:p-8 md:grid-cols-12 md:gap-x-8">
-            <h2 className="text-h3 text-foreground md:col-span-4 md:pr-6">What the record looks like</h2>
-            <div className="min-w-0 md:col-span-8">
+        <section data-paint="plate" className="ob-paint mt-16 py-16 sm:mt-24 sm:py-24">
+          <div className="container-x">
+            <h2 className="ob-big ob-h2">What the record looks like</h2>
+            <div data-record className="strip mt-10 max-w-[860px]">
               <RecordRows
-                tone="night"
                 rows={attemptAndRefusal}
                 caption={
                   <>
                     Two rows from the live demo. The second carries the first one&apos;s hash.{" "}
-                    <Link href="/verify" className="link">
+                    <Link href="/verify" className="au-link">
                       Check the file yourself
                     </Link>
                   </>
@@ -180,55 +178,17 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
               />
             </div>
           </div>
-        </Section>
+        </section>
       )}
 
+      <SmallBoxes pricing={pricing} note={a.priceNote} />
+
       <Section>
-        {/* AU5: the price as two mini plan cards, neutral (a plan is no area, v3.1). */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="rounded-xl bg-card p-5 shadow-e1 lg:col-span-5">
-            <p className="m-0 flex items-center gap-2 text-body font-[590] text-foreground">
-              <Dot hue="ink" />
-              {PLAN.licence.name}
-            </p>
-            {/* The price at 28/32 in the reader's money, the rupee charge
-                under it (site.md AU5; components/site/PlanPrice). */}
-            <PlanPrice pricing={pricing} inr={pricing.lifetime_inr} cadence="one-time" licence size="mini" why="/pricing#currency" className="mt-3" />
-            <p className="mt-2 text-small text-muted-foreground">Everyone on your server, for good.</p>
-            <ButtonLink href={PLAN.licence.href} variant="ghost" size="md" className="mt-4">
-              {PLAN.licence.cta}
-            </ButtonLink>
-          </div>
-          {pricing.cloud_configured && (
-            <div className="rounded-xl bg-card p-5 shadow-e1 lg:col-span-5">
-              <p className="m-0 flex items-center gap-2 text-body font-[590] text-foreground">
-                <Dot hue="ink" />
-                {PLAN.cloud.name}
-              </p>
-              <PlanPrice pricing={pricing} inr={pricing.cloud_inr} cadence="/mo" size="mini" why="/pricing#currency" className="mt-3" />
-              <p className="mt-2 text-small text-muted-foreground">We run it for you, on a machine {PEOPLE.cloud(pricing.cloud_seats)}.</p>
-              <ButtonLink href={PLAN.cloud.href} variant="ghost" size="md" className="mt-4">
-                {PLAN.cloud.cta}
-              </ButtonLink>
-            </div>
-          )}
-          <div className="flex items-end sm:col-span-2 lg:col-span-2 lg:justify-end">
-            <Link href="/pricing" className="go tap-target">
-              See every plan <Arrow size={14} />
-            </Link>
-          </div>
-        </div>
-        <p className="mt-5 text-caption text-muted-foreground">
-          {a.priceNote} <MoneyRule />
-        </p>
-
-        {/* AU6: questions as accordions, the plus in the page hue. */}
-        <div className="mt-28"><Questions title="Questions" items={a.faqs} open={[0]} /></div>
-
+        <Questions title="Questions" items={a.faqs} />
         {a.proof && (
-          <p className="mt-10 text-small text-muted-foreground">
+          <p className="mx-auto mt-10 max-w-[860px] text-body text-foreground">
             More detail:{" "}
-            <a href={a.proof.href} className="link">
+            <a href={a.proof.href} className="au-link">
               {a.proof.label}
             </a>
           </p>

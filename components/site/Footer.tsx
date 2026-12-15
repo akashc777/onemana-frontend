@@ -2,17 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { footerLinks, site } from "@/lib/site";
 import { Cable } from "@/components/site/objects/parts";
-import { AREA, AREAS, type Area } from "@/lib/areas";
-import type { CampHue } from "@/lib/campHue";
 import { LogoRing } from "@/components/ui/v3";
 import { Icon } from "@/components/ui/icons";
-
-/**
- * The camp flag's six segments (site.md S16): the six areas' hues, in the
- * areas' order (lib/areas.ts), so the flag is the key the hero opens with:
- * chat, calls, docs, projects, calendar, tables.
- */
-export const FLAG = AREAS.filter((a): a is Exclude<Area, "agents"> => a !== "agents").map((a) => AREA[a].hue as CampHue);
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -28,10 +19,10 @@ function FooterAnchor({ l, className }: { l: FooterLink; className: string }) {
   );
 }
 
-function Group({ title, links, children }: { title: string; links: readonly FooterLink[]; children?: ReactNode }) {
+function Group({ title, links, wide = false, children }: { title: string; links: readonly FooterLink[]; wide?: boolean; children?: ReactNode }) {
   const row = "flex min-h-12 w-full items-center text-body text-muted-foreground transition-colors hover:text-foreground sm:min-h-0 sm:w-fit sm:text-caption";
   const list = (
-    <ul className="m-0 list-none p-0 pb-2 sm:mt-3 sm:space-y-2 sm:pb-0">
+    <ul className={`m-0 list-none p-0 pb-2 sm:mt-3 sm:pb-0 ${wide ? "sm:columns-2 sm:gap-x-6 [&>li]:break-inside-avoid sm:[&>li]:pb-2" : "sm:space-y-2"}`}>
       {links.map((l) => (
         <li key={l.label}>
           <FooterAnchor l={l} className={row} />
@@ -40,7 +31,7 @@ function Group({ title, links, children }: { title: string; links: readonly Foot
     </ul>
   );
   return (
-    <div className="lg:col-span-2">
+    <div className={wide ? "sm:col-span-2" : undefined}>
       {/* A phone folds each group behind its name (48px), so the footer is
           about one screen, not two; from sm the columns stand open. */}
       <details className="group border-b border-border sm:hidden">
@@ -59,28 +50,36 @@ function Group({ title, links, children }: { title: string; links: readonly Foot
   );
 }
 
+/** The last of the cable, and the socket it goes into: one drawing for a wide page and one for a phone, so the plug is always in view. */
+function CableEnd({ w, d, x, className }: { w: number; d: string; x: number; className: string }) {
+  return (
+    <div aria-hidden="true" className={className}>
+      <Cable whole className="ob-run" viewBox={`0 0 ${w} 120`} d={d} />
+      <svg focusable="false" className="ob-run" viewBox={`0 0 ${w} 120`} preserveAspectRatio="xMidYMid meet">
+        <g transform={`translate(${x} 14)`}>
+          <rect width="92" height="92" rx="18" style={{ fill: "var(--ob-front)", stroke: "var(--ob-edge)" }} />
+          <rect x="18" y="20" width="56" height="52" rx="12" style={{ fill: "var(--ob-slot)" }} />
+          <circle cx="46" cy="11" r="4" fill="#1f9d57" />
+          <rect x="-46" y="26" width="72" height="40" rx="10" fill="#c2410c" />
+          <rect x="-43" y="27" width="66" height="4" rx="2" fill="#ff9a63" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 /**
- * The footer (site.md S16): the camp flag across the top, the brand block,
- * four groups of links in ink-2, and the legal line. The flag is the only
- * colour; the close above it hands its hues on. No ring in the corner: a
- * thick grey ring at 10% ink, cropped by the page's edge, was the lone grey
- * ring DESIGN_V3 §3.13 rules out, and read as a loading spinner on every
- * page (design/site-polish/AUDIT.md, D4).
+ * The footer: the box's floor, the orange cable running along it into its
+ * socket, then the brand, four groups of links and the legal line.
  */
 export function Footer() {
   return (
     <footer className="ft">
-      {/* The cable runs along the floor to its end, and plugs in. */}
-      <Cable className="ob-run" viewBox="0 0 1280 150" d="M-500 70 C 60 70 130 30 260 52 C 380 72 350 126 300 118 C 250 110 300 44 430 60 C 620 84 700 110 860 96 C 940 88 980 74 1080 74" />
-      <svg aria-hidden="true" focusable="false" className="ob-run" viewBox="0 0 1280 150" preserveAspectRatio="xMidYMid slice">
-        <rect x="1122" y="26" width="92" height="96" rx="16" style={{ fill: "var(--ob-front)", stroke: "var(--ob-edge)" }} />
-        <rect x="1140" y="48" width="56" height="52" rx="10" style={{ fill: "var(--ob-slot)" }} />
-        <rect x="1070" y="54" width="76" height="40" rx="9" fill="#c2410c" /><rect x="1073" y="55" width="70" height="4" rx="2" fill="#ff9a63" />
-        <circle cx="1168" cy="38" r="4.5" fill="#1f9d57" />
-      </svg>
+      <CableEnd className="ft-end hidden sm:block" w={1280} x={1076} d="M-500 60 C 60 60 130 20 260 42 C 380 62 350 112 300 104 C 250 96 300 34 430 50 C 620 74 700 96 850 82 C 920 74 960 60 1038 60" />
+      <CableEnd className="ft-end sm:hidden" w={390} x={274} d="M-300 70 C -40 84 20 30 92 36 C 150 42 142 98 104 92 C 66 84 104 30 160 44 C 196 54 210 60 236 60" />
       <div className="container-x relative">
-        <div className="grid grid-cols-1 gap-x-6 gap-y-8 pb-10 pt-12 sm:grid-cols-4 sm:gap-y-10 sm:pb-14 sm:pt-16 lg:grid-cols-12 lg:gap-x-8">
-          <div className="sm:col-span-4 lg:col-span-4 lg:pr-8">
+        <div className="grid gap-x-8 gap-y-8 pb-6 pt-8 sm:pb-8 sm:pt-12 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <div>
             <Link href="/" className="flex min-h-11 w-fit items-center gap-2 font-display text-[16px] font-[620] tracking-[-0.015em] text-foreground sm:min-h-0">
               <LogoRing size={22} />
               {site.name}
@@ -96,14 +95,14 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="sm:col-span-4 sm:grid sm:grid-cols-4 sm:gap-x-6 lg:col-span-8 lg:grid-cols-8 lg:gap-x-8">
+          <div className="sm:grid sm:grid-cols-5 sm:gap-x-6 lg:gap-x-8">
             {Object.entries(footerLinks).map(([group, links]) => (
-              <Group key={group} title={group} links={links as readonly FooterLink[]} />
+              <Group key={group} title={group} links={links as readonly FooterLink[]} wide={links.length > 8} />
             ))}
           </div>
         </div>
 
-        <div className="flex flex-col gap-1 py-8 text-[12px] leading-4 text-muted-foreground sm:flex-row sm:justify-between">
+        <div className="flex flex-col gap-1 pb-8 pt-4 text-[12px] leading-4 text-muted-foreground sm:flex-row sm:justify-between">
           <p>
             © {new Date().getFullYear()} {site.company}
           </p>

@@ -331,6 +331,9 @@ export const trustPoints: { icon: TrustIconKey; label: string; detail: string }[
   { icon: "identity", label: "SSO, SCIM, MFA", detail: "No enterprise tier" },
 ];
 
+/** What only Cloud's price adds to the licence's, said once for both lists. */
+export const CLOUD_HAS_LICENCE = "Includes a self-host licence. Switch anytime";
+
 export const cloudBenefits = [
   // "your own subdomain" read as though the customer had to supply one, and the
   // custom-domain move was never mentioned anywhere before purchase even though
@@ -339,7 +342,7 @@ export const cloudBenefits = [
   "Your own server. No database shared with anyone",
   "We handle SSL, monitoring, and uptime",
   "AI teammates with a model on your server: no key needed",
-  "Includes a self-host licence. Switch anytime",
+  CLOUD_HAS_LICENCE,
   // No time here: how long is the backend's one estimate (setupEstimate.go),
   // which /buy shows beside this list and which depends on a free machine.
   "We set everything up for you",

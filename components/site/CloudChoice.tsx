@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ButtonLink } from "@/components/ui/Button";
+import Link from "next/link";
 import { Segmented } from "@/components/ui/Segmented";
 import { PlanPrice } from "@/components/site/PlanPrice";
 import type { Pricing } from "@/lib/pricing";
@@ -10,9 +10,8 @@ import { CLOUD_CHOICE_GROUP, PLAN } from "@/lib/plans";
 /** One Cloud size, every figure worked out on the server from /onecamp/pricing. */
 export interface CloudOption {
   id: string;
-  /** The glossary's name (lib/plans CLOUD_CHOICE), and what the choice adds under it (lib/paymentTerms choiceLabel). */
+  /** The glossary's name (lib/plans CLOUD_CHOICE). */
   name: string;
-  detail: string;
   /** The rupee price, and what it is for. */
   inr: number;
   cadence: "/mo" | "/yr";
@@ -23,27 +22,21 @@ export interface CloudOption {
 }
 
 /**
- * Cloud's sizes on /pricing (site.md P2): a 3-way segmented control under
- * the Cloud card's price, on a sunken track with the raised thumb sliding
- * under the choice; 44px tall on a phone. It swaps the price (cross-faded in place), the "fits"
- * line and the button's link. Team monthly first. The rows are the card's
- * subgrid rows, so the card still lines up with its neighbours.
+ * Cloud's sizes on /pricing: one line of three, on a sunken track with the
+ * raised thumb sliding under the choice, 44px tall on a phone. It swaps the
+ * price (cross-faded in place), the line under it and the button's link.
+ * Team monthly first.
  */
 export function CloudChoice({
   options,
   title,
   pricing,
-  body,
-  areas,
   list,
   gets,
 }: {
   options: CloudOption[];
   title: ReactNode;
   pricing: Pricing;
-  body: string;
-  /** What the plan holds, under its line (AreaRow). */
-  areas?: ReactNode;
   list: ReactNode;
   gets: ReactNode;
 }) {
@@ -60,44 +53,26 @@ export function CloudChoice({
       options={options.map((opt) => opt.id)}
       value={o.id}
       onChange={setId}
-      className="mt-3 grid"
-      itemClass="flex min-h-11 flex-col items-center justify-center px-1 text-[12px] font-[510] leading-4 text-muted-foreground sm:min-h-8"
-      option={(value) => {
-        const opt = options.find((x) => x.id === value)!;
-        return (
-          <>
-            <span>{opt.name}</span>
-            <span className="text-[11px] font-normal leading-3">{opt.detail}</span>
-          </>
-        );
-      }}
+      className="-mx-2 mt-4 grid"
+      itemClass="flex min-h-11 items-center justify-center whitespace-nowrap text-[12.5px] font-[560] tracking-[-0.01em] text-foreground sm:min-h-9"
+      option={(value) => options.find((x) => x.id === value)!.name}
     />
   );
 
-  // The rows are the card's subgrid rows (the name, the price with its
-  // lines, who it is for...). The switch sits under the price it changes, in
-  // the price's row: at the top of the card it made the name's row tall, and
-  // the Free and Licence cards beside it opened an empty band under their
-  // names (design/site-polish/AUDIT.md, L2). The price is said aloud when it
-  // changes; the switch keeps its focus (it is outside the price's fade).
+  // The switch sits under the price it changes and outside the price's fade,
+  // so it keeps its focus. The price is said aloud when it changes.
   return (
     <>
-      <div>{title}</div>
-      <PlanPrice pricing={pricing} inr={o.inr} cadence={o.cadence} perPerson={o.perPerson} live className="mt-5">
+      {title}
+      <PlanPrice pricing={pricing} inr={o.inr} cadence={o.cadence} perPerson={o.perPerson} live className="mt-3">
         {control}
       </PlanPrice>
-      <p className="mt-4 text-small font-[510] text-foreground">{o.fits}</p>
-      <div className="mt-1.5 flex flex-col">
-        <p className="m-0 text-small text-muted-foreground">{body}</p>
-        {areas}
-      </div>
+      <p className="m-0 mt-4 text-body font-[620] text-foreground">{o.fits}</p>
       {list}
       {gets}
-      <div className="pt-5">
-        <ButtonLink href={o.href} variant="ghost" size="lg" className="w-full">
-          {PLAN.cloud.cta}
-        </ButtonLink>
-      </div>
+      <Link href={o.href} className="ob-plate-btn">
+        {PLAN.cloud.cta}
+      </Link>
     </>
   );
 }

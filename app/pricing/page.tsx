@@ -55,7 +55,7 @@ export default async function PricingPage() {
 
       <section className="pb-section sm:pb-section-lg">
         {/* The trial and refund answer opens first; the rupee answer is a link target (#currency), so it opens too. */}
-        <div className="container-x"><Questions title="Before you pay" items={questions} open={[0, 2]} /></div>
+        <div className="container-x"><Questions title="Before you pay" items={questions} open={[2]} /></div>
       </section>
     </>
   );

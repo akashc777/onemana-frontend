@@ -9,10 +9,10 @@ export type Paint = Area | "orange" | "plate"
 export const PAINT = { chat: ["#2d6dcc", "#2053a2"], calls: ["#cb376b", "#a22852"], docs: ["#7358d6", "#5640ab"], projects: ["#217f48", "#186037"], calendar: ["#f4bd2f", "#c8930f"], tables: ["#0a7b87", "#065d67"], agents: ["#454fc4", "#313a98"] } as const
 const SEVEN = Object.values(PAINT)
 
-/** The orange cable: its shadow, the cable, its weave and the light along it. */
-export function Cable({ d, viewBox, className = "" }: { d: string; viewBox?: string; className?: string }) {
+/** The orange cable: its shadow, the cable, its weave and the light along it. `whole` keeps all of it in view (it has an end), where a plain run fills the width. */
+export function Cable({ d, viewBox, whole = false, className = "" }: { d: string; viewBox?: string; whole?: boolean; className?: string }) {
   return (
-    <svg aria-hidden="true" focusable="false" viewBox={viewBox} preserveAspectRatio="xMidYMid slice" className={`ob-cable ${className}`}>
+    <svg aria-hidden="true" focusable="false" viewBox={viewBox} preserveAspectRatio={`xMidYMid ${whole ? "meet" : "slice"}`} className={`ob-cable ${className}`}>
       <path d={d} />
       <path d={d} />
       <path d={d} />
@@ -35,11 +35,13 @@ export function Box({ paint, className = "", front = "", children }: { paint?: P
 /**
  * A page's opening: one line of heading and one of text on the wall, and the
  * page's own object standing on the floor beside them, the cable behind it.
+ * `run={false}` when the object brings its own cable; `small` for a page whose
+ * work starts right under it.
  */
-export function PageTop({ title, lead, object, children }: { title: string; lead: ReactNode; object: ReactNode; children?: ReactNode }) {
+export function PageTop({ title, lead, object, run = true, small = false, children }: { title: string; lead: ReactNode; object: ReactNode; run?: boolean; small?: boolean; children?: ReactNode }) {
   return (
-    <section className="ob-top">
-      <Cable className="ob-run" viewBox="0 0 1280 168" d="M-400 60 C 40 40 120 20 230 46 C 330 70 330 132 270 132 C 210 132 220 62 330 62 C 470 62 520 118 700 112 C 900 106 1000 80 1700 96" />
+    <section className={small ? "ob-top ob-small" : "ob-top"}>
+      {run && <Cable className="ob-run" viewBox="0 0 1280 168" d="M-400 60 C 40 40 120 20 230 46 C 330 70 330 132 270 132 C 210 132 220 62 330 62 C 470 62 520 118 700 112 C 900 106 1000 80 1700 96" />}
       <div className="container-x ob-room">
         <div className="ob-words">
           <h1 className="ob-big ob-h1">{title}</h1>
@@ -52,17 +54,21 @@ export function PageTop({ title, lead, object, children }: { title: string; lead
   )
 }
 
-/** Questions in one column: each opens under the finger. An `id` is a link's target. */
+const QA: Area[] = ["docs", "calls", "chat", "tables", "agents", "projects"]
+
+/** Questions in one column, each a drawer in its own paint. The first is open, and any `open` names: a link's target must not be shut. */
 export function Questions({ title, items, open = [] }: { title: string; items: readonly { id?: string; q: ReactNode; a: ReactNode }[]; open?: number[] }) {
   return (
-    <div className="qa mx-auto max-w-[760px]">
+    <div className="mx-auto max-w-[860px]">
       <h2 className="ob-big ob-h2 mb-8">{title}</h2>
-      {items.map((f, i) => (
-        <details key={i} id={f.id} open={open.includes(i)}>
-          <summary>{f.q}</summary>
-          <p className="qa-a">{f.a}</p>
-        </details>
-      ))}
+      <div className="qa">
+        {items.map((f, i) => (
+          <details key={i} id={f.id} data-paint={QA[i % QA.length]} open={i === 0 || open.includes(i)}>
+            <summary>{f.q}</summary>
+            <p className="qa-a">{f.a}</p>
+          </details>
+        ))}
+      </div>
     </div>
   )
 }
@@ -180,8 +186,38 @@ export function ManualInDrawer() {
   )
 }
 
-/** /changelog: the printed strip coming out of the box. */
-export function PrintedStrip({ lines }: { lines: readonly string[] }) {
+/** /templates: the Projects drawer, pulled out, plans standing in it. */
+export function PlansInDrawer() {
+  const plan = (x: number, y: number, turn: number, done: number) => (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <rect width={128} height={190} rx={10} style={V("paper")} />
+      <rect width={128} height={26} rx={10} fill="#16171b" />
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(16 ${46 + i * 30})`}>
+          <rect width={17} height={17} rx={5} fill={i < done ? "#217f48" : "#d9d3c5"} />
+          {i < done && <path d="M4.5 9l3 3 5.5-6.5" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />}
+          <path d={`M28 8.5h${i === 1 ? 44 : 62}`} stroke="#8d877a" strokeWidth={6} strokeLinecap="round" />
+        </g>
+      ))}
+    </g>
+  )
+  return (
+    <svg viewBox="0 0 520 400" focusable="false">
+      <ellipse cx={262} cy={378} rx={190} ry={16} style={{ ...V("ground"), filter: "blur(10px)" }} />
+      <path d="M96 208 L132 168 H392 L428 208 Z" fill="#0d3a20" />
+      {plan(122, 66, -5, 3)}
+      {plan(212, 40, 1, 2)}
+      {plan(302, 72, 6, 1)}
+      <rect x={84} y={206} width={356} height={168} rx={18} fill="#217f48" />
+      <rect x={87} y={208} width={350} height={3} rx={1.5} fill="#fff" opacity={0.42} />
+      <Word x={116} y={266} size={44}>Projects</Word>
+      <circle cx={262} cy={326} r={22} fill="#186037" /><circle cx={262} cy={323} r={19} fill="#06210f" />
+    </svg>
+  )
+}
+
+/** /changelog and /verify: the printed strip coming out of the box. */
+export function PrintedStrip({ title = "What's new", lines }: { title?: string; lines: readonly string[] }) {
   const shown = lines.slice(0, 3).map((l) => (l.length > 34 ? `${l.slice(0, 32).replace(/[\s,]+\S*$/, "")}…` : l))
   return (
     <svg viewBox="0 0 520 400" focusable="false">
@@ -190,7 +226,7 @@ export function PrintedStrip({ lines }: { lines: readonly string[] }) {
         <circle cx={34} cy={124} r={6} fill="#1f9d57" />
       </Casing>
       <path d="M112 196 V18 l12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 V196 Z" style={V("paper")} />
-      <Word x={132} y={66} size={24} fill="#16171b">What&#39;s new</Word>
+      <Word x={132} y={66} size={24} fill="#16171b">{title}</Word>
       {shown.map((l, i) => <text key={l} x={132} y={100 + i * 30} fontSize={15} fontWeight={560} fill="#46443e">{l}</text>)}
       <path d="M100 196 H404" stroke="#24211c" strokeWidth={12} strokeLinecap="round" />
     </svg>
@@ -234,6 +270,28 @@ export function LowBox() {
         <Seven x={18} y={18} w={444} h={74} />
         <circle cx={32} cy={110} r={5} fill="#1f9d57" />
       </Casing>
+    </svg>
+  )
+}
+
+/** A page that isn't there, or didn't load: the cable out of its socket, and the light off. */
+export function Unplugged() {
+  const d = "M-1500 330 C -700 300 -420 390 -250 342 C -130 306 -60 392 -120 396 C -186 398 -150 300 -20 322 C 30 332 60 344 96 344"
+  return (
+    <svg viewBox="0 0 520 400" focusable="false">
+      <Casing x={290} y={150} w={200} h={204} d={36}>
+        <circle cx={100} cy={112} r={58} style={V("gap")} />
+        <circle cx={100} cy={114} r={52} style={V("slot")} />
+        <rect x={80} y={92} width={10} height={40} rx={5} style={V("gap")} />
+        <rect x={110} y={92} width={10} height={40} rx={5} style={V("gap")} />
+        <circle cx={30} cy={30} r={7} style={V("gap")} />
+      </Casing>
+      <g className="ob-cable">{[0, 1, 2, 3].map((i) => <path key={i} d={d} />)}</g>
+      <ellipse cx={150} cy={374} rx={74} ry={8} style={{ ...V("ground"), filter: "blur(6px)" }} />
+      <rect x={92} y={312} width={96} height={62} rx={14} fill="#c2410c" />
+      <rect x={95} y={313} width={88} height={5} rx={2.5} fill="#ff9a63" />
+      <rect x={188} y={326} width={30} height={8} rx={4} style={V("rubber")} />
+      <rect x={188} y={352} width={30} height={8} rx={4} style={V("rubber")} />
     </svg>
   )
 }

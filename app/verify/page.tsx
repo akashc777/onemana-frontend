@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { VerifyRecord } from "@/components/site/VerifyRecord";
-import { PageHeader } from "@/components/site/PageHeader";
+import { PageTop, PrintedStrip } from "@/components/site/objects/parts";
 import { SECTION_END } from "@/components/ui/Section";
 import { RecordRows } from "@/components/site/RecordRows";
 import { attemptAndRefusal } from "@/lib/recordExcerpt";
@@ -25,12 +25,14 @@ export const metadata: Metadata = pageMetadata({
 export default function VerifyPage() {
   return (
     <>
-      <PageHeader
+      <PageTop
+        small
         title="Verify a record"
-        subtitle="Somebody handed you a file from a OneCamp workspace. Every row in it carries the hash it was written with. This page recomputes them, so you can see whether the file is the one the workspace produced or something edited on the way to you."
+        object={<PrintedStrip title="The record" lines={attemptAndRefusal.map((r) => `#${r.seq} ${r.action}`)} />}
+        lead="Somebody handed you a file from a OneCamp workspace. Every row in it carries the hash it was written with. This page recomputes them, so you can see whether the file is the one the workspace produced or something edited on the way to you."
       />
 
-      <div className={`container-x ${SECTION_END}`}>
+      <div className={`container-x pt-14 ${SECTION_END}`}>
         <div className="max-w-3xl">
           <VerifyRecord />
           <p className="mt-6 text-small text-muted-foreground">
@@ -39,9 +41,9 @@ export default function VerifyPage() {
           </p>
         </div>
 
-        <section className="mt-20 grid gap-8 border-t border-border pt-16 sm:mt-28 sm:pt-24 grid-cols-1 lg:grid-cols-12 lg:gap-x-8">
-          <h2 className="text-h3 text-foreground lg:col-span-4">Where the file comes from</h2>
-          <div className="lg:col-span-8">
+        <section className="mt-20 sm:mt-28">
+          <h2 className="ob-big ob-h2">Where the file comes from</h2>
+          <div className="mt-8 max-w-3xl">
             {/* Side by side, each kind takes two rows of one subgrid, so the
                 second's two-line name moves the first's description down
                 with its own and the two start on one line. */}

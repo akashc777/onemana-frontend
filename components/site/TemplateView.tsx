@@ -38,8 +38,6 @@ export function TemplateView({ t }: { t: ProjectTemplate }) {
       {/* The two ways in sit under the words they answer, 32 px down and
           full width on a phone, as on every other page. */}
       <PageHeader
-        eyebrow="Project template"
-        size="read"
         title={
           <span className="flex items-center gap-4">
             {/* The project tile (site.md T2): the hue's avatar gradient under the template's white glyph. */}
@@ -48,7 +46,6 @@ export function TemplateView({ t }: { t: ProjectTemplate }) {
           </span>
         }
         subtitle={t.description}
-        align="left"
       >
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href={demoTemplateUrl(t.id)} external variant="brand" size="lg">
