@@ -419,11 +419,11 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-/* The times: 450, tabular, at 75%. */
+/* The times: 450, tabular, at 90%. */
 .sc-hb-at {
   font-weight: 450;
   font-variant-numeric: tabular-nums;
-  opacity: 0.75;
+  opacity: 0.9;
 }
 .sc-hb-time {
   font-size: 11px;
@@ -920,7 +920,7 @@
 .sc-ed-body {
   padding: 24px 24px 0;
 }
-/* The title: 20/27 at 590, no box, its example in ink-4. */
+/* The title: 20/27 at 590, no box, its example in ink-3. */
 .sc-ed-title {
   position: relative;
   min-height: 27px;
@@ -935,7 +935,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--sc-ink-4);
+  color: var(--sc-ink-3);
   white-space: nowrap;
 }
 .sc-ed-text {
@@ -983,7 +983,7 @@
   box-shadow: inset 0 0 0 1px var(--sc-line-2);
   font-size: 16px;
   line-height: 24px;
-  color: var(--sc-ink-4);
+  color: var(--sc-ink-3);
 }
 .sc-ed-free {
   display: flex;
@@ -1010,7 +1010,7 @@
   box-shadow: var(--e-e1);
   font-size: 14px;
   line-height: 20px;
-  color: var(--sc-ink-4);
+  color: var(--sc-ink-3);
 }
 .sc-ed-cal {
   display: flex;

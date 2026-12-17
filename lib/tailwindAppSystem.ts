@@ -788,9 +788,22 @@ export function interactionCss(): Record<string, unknown>[] {
   ]
 }
 
+/** The inks words take: links and the status colours. */
+const INKS = ["brand-ink", "agent-ink", "success-ink", "warning-ink", "info-ink", "danger-ink"] as const
+
+/**
+ * PRINTED PAPER (.strip, objects.css) is cream in both themes, so in the dark
+ * one its links and status words keep the light theme's inks: the dark ones
+ * are drawn for a near-black page, and vanish on it.
+ */
+export function printedInks(): Record<string, string> {
+  return Object.fromEntries(INKS.map((name) => [`--${name}`, SHARED.light[name].join(" ")]))
+}
+
 export default plugin(({ addBase, addComponents, addUtilities }) => {
   addBase({ ":root": { ...colourTokens("light"), ...interactionTokens("light") }, ".dark": { ...colourTokens("dark"), ...interactionTokens("dark") } })
   addBase({ ".night": nightTokens("light"), ".dark .night": nightTokens("dark") })
+  addBase({ ".dark .strip": printedInks() })
   addBase(motionCss() as CSSRuleObject)
   addBase(interactionCss() as CSSRuleObject[])
   addComponents(appComponents() as CSSRuleObject)

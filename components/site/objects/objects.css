@@ -30,6 +30,8 @@
 [data-paint="plate"] { --c: #1d1f25; --c2: #0c0d10; }
 [data-paint="calendar"] { --c: #f4bd2f; --c2: #c8930f; --foreground: 22 23 27; --muted-foreground: 22 23 27; --brand-ink: 22 23 27; --on: #16171b; color: #16171b; }
 .ob-paint { background: var(--c); }
+/* The raised button on paint is a white plate with ink words, in both themes: paint sets its own words' colour, the theme the button's ground. */
+.ob-paint .ui-btn-secondary { --card: 255 255 255; --foreground: 22 23 27; }
 .ob-big { font-family: var(--font-figtree), var(--font-sans), sans-serif; font-weight: 760; letter-spacing: -0.042em; text-wrap: balance; color: rgb(var(--foreground)); }
 :where(.ob-big, .ob-mid) { margin: 0; }
 .ob-mid { font-family: var(--font-figtree), var(--font-sans), sans-serif; font-weight: 700; letter-spacing: -0.028em; color: rgb(var(--foreground)); }

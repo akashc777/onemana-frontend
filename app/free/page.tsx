@@ -1,6 +1,5 @@
 import { Box, KeyInBox, PageTop } from "@/components/site/objects/parts";
 import { Drawers } from "@/components/site/objects/Drawers";
-import { ButtonLink } from "@/components/ui/Button";
 import { SECTION_END } from "@/components/ui/Section";
 import { AREA, AREAS } from "@/lib/areas";
 import { site } from "@/lib/site";
@@ -72,9 +71,7 @@ export default function FreePage() {
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
             <a href="/pricing" className="ob-plate-btn ob-ink-btn">See paid plans</a>
-            <ButtonLink href={site.demoStartUrl} external variant="ghost" size="xl">
-              Try the live demo first
-            </ButtonLink>
+            <a href={site.demoStartUrl} target="_blank" rel="noreferrer" className="ob-plate-btn">Try the live demo first</a>
           </div>
         </div>
       </section>

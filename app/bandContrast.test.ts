@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 
 import { CAMP_HUES } from "@/lib/campHue"
 import { CAMP, SHARED, hexToTriple } from "@/lib/palette"
+import { printedInks } from "@/lib/tailwindAppSystem"
 
 type RGB = [number, number, number]
 
@@ -64,6 +65,20 @@ describe("links on a camp band", () => {
     expect(css).toMatch(/\[data-band\] \.link \{\s*@apply text-foreground decoration-brand-ink;/)
     const section = readFileSync(join(process.cwd(), "components/ui/Section.tsx"), "utf8")
     expect(section).toContain("data-band={band}")
+  })
+})
+
+/** The printed record is cream paper in both themes, and so are its words' inks (a link on it was light on cream in dark). */
+describe("words on printed paper", () => {
+  it("every ink reads on the paper of both themes", () => {
+    const css = readFileSync(join(process.cwd(), "components/site/objects/objects.css"), "utf8")
+    const papers = [...css.matchAll(/--ob-paper: (#[0-9a-f]{6});/g)].map((m) => hexToTriple(m[1]))
+    expect(papers).toHaveLength(2)
+    for (const paper of papers)
+      for (const [name, ink] of Object.entries(printedInks())) {
+        const ratio = contrast(ink.split(" ").map(Number) as RGB, paper)
+        expect(ratio, `${name} on paper is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5)
+      }
   })
 })
 
