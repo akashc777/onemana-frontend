@@ -95,7 +95,7 @@ export const alternatives: Audience[] = [
     priceNote: "Free for up to 25 people; one licence after that, paid once.",
     faqs: [
       { q: "Do clients need an account?", a: "No. A client link opens one project (or one channel) and nothing else in the workspace." },
-      { q: "Can we import from Basecamp?", a: "Yes. In Admin → Import → Basecamp, sign in and pick the account. Projects come across with their people, to-dos, card tables, comments and files, along with message boards, documents, check-ins, schedules and Campfire chats. Files uploaded to Docs & Files (other than pictures), files shared in Campfire and Email Forwards stay in Basecamp. It's a one-time move: later changes in Basecamp don't follow." },
+      { q: "Can we import from Basecamp?", a: "Yes. In Admin → Import → Basecamp, sign in and pick the account. Projects come across with their people, to-dos, card tables, steps, comments and files. Message boards, Docs & Files, Campfire chats, schedules, check-ins and Email Forwards stay in Basecamp. It's a one-time move: later changes in Basecamp don't follow." },
     ],
     proof: { label: "Share a project with a client", href: "/docs/share-a-project-with-a-client" },
     rival: {
