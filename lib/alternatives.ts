@@ -140,7 +140,7 @@ export const alternatives: Audience[] = [
     prices: "dual",
     priceNote: "Free for up to 25 people; one licence after that, paid once.",
     faqs: [
-      { q: "Can we import from Notion?", a: "Task databases come across as projects, with each row a task and the database's other properties as custom fields. Pages and wikis are copied over by hand for now." },
+      { q: "Can we import from Notion?", a: "Yes. Admin → Import → Notion brings pages across as docs, in their tree, with their text, tables, pictures, files and comments, and a database inside a page as a table. Task databases come across as projects, each row a task with its comments, and the database's other properties as custom fields; formulas, rollups and relations stay in Notion. The docs arrive private to you, to share or move into a space." },
       { q: "Does the AI need an API key?", a: "No: run a local model on the same server, or bring a key from the provider you prefer." },
     ],
     proof: { label: "Installation guide", href: "/docs/installation" },
@@ -148,7 +148,7 @@ export const alternatives: Audience[] = [
       name: "Notion",
       billing: "Per member, per month. Its full AI is part of the Business plan and above.",
       theyWin: [
-        "A deeper page builder: nested pages, and databases with more views, such as gallery and timeline.",
+        "A deeper page builder, with blocks OneCamp's docs don't have, such as synced blocks.",
         "A huge template gallery and a large community.",
         // Not "on every platform": Notion has no Linux app, and its offline
         // pages are in its apps only, never the web.
@@ -159,9 +159,9 @@ export const alternatives: Audience[] = [
     move: {
       title: "Moving from Notion",
       steps: [
-        "Create a Notion integration and share your task databases with it.",
-        "In OneCamp, Admin → Import → Notion: each database becomes a project.",
-        "Recreate key pages as docs; link them from the project they belong to.",
+        "Create a Notion integration and share your pages and task databases with it.",
+        "In OneCamp, Admin → Import → Notion: pages become docs, and each task database a project.",
+        "Share the imported docs, which arrive private to you, or move them into a space.",
       ],
     },
     // In the demo: the launch plan, open in the editor.
