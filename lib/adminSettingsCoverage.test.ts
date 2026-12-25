@@ -33,6 +33,12 @@ const NOT_IN_FORM = new Set<string>([
   // The latest daily walk through the buyer's path, as JSON. Written by the
   // journey runner on the demo host (POST /onecamp/admin/journey), never by hand.
   "journey_last_report",
+  // The server's latest report on itself, as JSON. Written by the store's own
+  // watch, never by hand. See securityWatch.go.
+  "security_watch_last_report",
+  // When the owner was last mailed about late off-site copies, as JSON.
+  // Written by that mail, never by hand. See backupLate.go.
+  "offsite_late_mailed_at",
 ])
 
 function goFiles(dir: string, out: string[] = []): string[] {

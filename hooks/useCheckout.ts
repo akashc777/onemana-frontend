@@ -6,10 +6,12 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cloudCheckoutDescription, LICENCE_CHECKOUT_DESCRIPTION } from "@/lib/paymentTerms";
 import { savePurchase } from "@/lib/purchaseHandoff";
+import { shut, type StockAnswer } from "@/lib/cloudStock";
 import { checkoutFailure } from "@/lib/checkoutFailure";
 import {
   createCheckoutOrder,
   createCloudSubscription,
+  NoServerError,
   verifyPayment,
   type CheckoutInput,
   QuoteExpired,
@@ -33,10 +35,13 @@ declare global {
 
 export interface CheckoutController {
   busy: boolean;
+  /** The store is being asked for the order, which can take it eight seconds more for Cloud: no window is open yet. */
+  asking: boolean;
   error: string;
   setError: (msg: string) => void;
   start: (input: CheckoutInput, contact?: string) => Promise<void>;
-  startCloud: (input: CheckoutInput, contact?: string, live?: LiveCheckout) => Promise<void>;
+  /** `noServer` gets the store's answer when it refuses because no server can be had. */
+  startCloud: (input: CheckoutInput, contact?: string, noServer?: (a: StockAnswer) => void, live?: LiveCheckout) => Promise<void>;
 }
 
 /** Buying at a live price: what the payment window names, and what to do with a quote the store refused. */
@@ -65,6 +70,7 @@ export function checkoutKind(planCode?: string): string {
 export function useCheckout(): CheckoutController {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
 
   // Razorpay's reason picks the sentence (lib/checkoutFailure), and is counted
@@ -134,19 +140,20 @@ export function useCheckout(): CheckoutController {
   // answers with the new one's id when it is the same deal, and with null when
   // the buyer has to accept a new price first.
   const startCloud = useCallback(
-    async (input: CheckoutInput, contact?: string, live?: LiveCheckout) => {
+    async (input: CheckoutInput, contact?: string, noServer?: (a: StockAnswer) => void, live?: LiveCheckout) => {
       setError("");
       if (typeof window === "undefined" || !window.Razorpay) {
         setError("Payment library is still loading. Please try again in a moment.");
         return;
       }
       setBusy(true);
+      setAsking(true);
       try {
         const sub = await createCloudSubscription(input).catch(async (err: unknown) => {
           if (!live || !(err instanceof QuoteExpired)) throw err;
           const id = await live.renew(err.quote);
           return id ? createCloudSubscription({ ...input, quote_id: id }) : null;
-        });
+        }).finally(() => setAsking(false));
         if (!sub) {
           setBusy(false);
           return;
@@ -173,11 +180,16 @@ export function useCheckout(): CheckoutController {
         trackEvent(`checkout-opened-${checkoutKind(input.plan_code)}`);
       } catch (err) {
         setBusy(false);
+        if (noServer && err instanceof NoServerError && shut(err.stock)) {
+          trackEvent("checkout-no-server");
+          noServer({ ...err.stock, said: err.message });
+          return;
+        }
         setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
       }
     },
     [router, failed],
   );
 
-  return { busy, error, setError, start, startCloud };
+  return { busy, asking, error, setError, start, startCloud };
 }

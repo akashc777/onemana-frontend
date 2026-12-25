@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 
+import { StockNote } from "@/components/site/CloudStock"
 import { CloudChoice, type CloudOption } from "@/components/site/CloudChoice"
 import { CloudFrom } from "@/components/site/CloudPicker"
 import { MoneyRule } from "@/components/site/MoneyRule"
@@ -43,7 +44,7 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
   const sizes: CloudOption[] = cloudChoices(pricing).map((b) => {
     const c = choicePrice(b, pricing)
     const saves = b === "yearly" ? yearlySaving(pricing) : ""
-    return { id: b, name: choiceLabel(b, pricing).name, inr: c.inr, cadence: c.per, perPerson: choicePerPerson(b, pricing), fits: `Run by us, ${PEOPLE.cloud(b === "business" ? pricing.business_seats : pricing.cloud_seats)}${saves && `, ${saves}`}`, href: cloudBuyHref(b) }
+    return { id: b, size: b === "business" ? "business" : "team", name: choiceLabel(b, pricing).name, inr: c.inr, cadence: c.per, perPerson: choicePerPerson(b, pricing), fits: `Run by us, ${PEOPLE.cloud(b === "business" ? pricing.business_seats : pricing.cloud_seats)}${saves && `, ${saves}`}`, href: cloudBuyHref(b) }
   })
   const live = cloudLive(pricing)
   return (
@@ -96,6 +97,7 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
 /** The same three boxes, small: what a page about one team or one rival says about money. */
 export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }) {
   const live = cloudLive(pricing)
+  const start = <Link href={PLAN.cloud.href} className="ob-plate-btn">{PLAN.cloud.cta}</Link>
   return (
     <section className="ob-top !pt-16 sm:!pt-24" style={{ "--floor": "58%" } as React.CSSProperties}>
       <div className="container-x">
@@ -125,7 +127,7 @@ export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }
                 <>
                   <PlanPrice pricing={pricing} inr={pricing.cloud_inr} cadence="/mo" why="/pricing#currency" className="mt-2" />
                   <p className="pb-fits">We run it for you, on a machine {PEOPLE.cloud(pricing.cloud_seats)}.</p>
-                  <Link href={PLAN.cloud.href} className="ob-plate-btn">{PLAN.cloud.cta}</Link>
+                  {pricing.cloud_stock ? <StockNote pricing={pricing} className="mb-4 !text-small">{start}</StockNote> : start}
                 </>
               )}
             </Box>

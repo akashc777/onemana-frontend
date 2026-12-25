@@ -2,7 +2,8 @@
 // Auth is a passwordless email code that mints an httpOnly session cookie, so
 // every request is sent with credentials. There is no token in JS.
 
-import { refuseExpired } from "./api";
+import { NoServerError, refuseExpired } from "./api";
+import type { StockAnswer } from "./cloudStock";
 import { site } from "./site";
 import type { Order, Invoice } from "./adminApi";
 
@@ -142,6 +143,17 @@ export type PortalCheckout = { subscription_id: string; razorpay_key_id: string;
 
 export type PortalBackupLink = { url: string; backup: string; expires_at: string };
 
+/** What became of a request for a new first sign-in link; a refusal is an answer too. */
+export interface NewLinkAnswer {
+  sent: boolean;
+  /** The store's own words, shown as they are. */
+  msg: string;
+  /** Why it was refused, for what the button does next. */
+  code?: string;
+  /** Seconds until the store takes another request; 0 when it may be made at once. */
+  restFor: number;
+}
+
 export interface PortalEdition {
   name: string;
   has_ai: boolean;
@@ -195,8 +207,9 @@ async function call<T>(
   fallback: string | ((status: number) => string),
 ): Promise<Envelope<T>> {
   const res = await send(path, init);
-  const env = (await res.json().catch(() => ({}))) as Envelope<T>;
+  const env = (await res.json().catch(() => ({}))) as Envelope<T> & { stock?: StockAnswer };
   refuseExpired(res.status, env);
+  if (res.status === 409 && env?.stock) throw new NoServerError(env.msg, env.stock);
   if (!res.ok) throw new Error(env?.msg || (typeof fallback === "string" ? fallback : fallback(res.status)));
   return env;
 }
@@ -273,6 +286,15 @@ export const portalApi = {
   async moveNow(id: string): Promise<string> {
     const env = await call(`/instance/${id}/move-now`, post(), "The move could not be started.");
     return env?.msg || "Moving now.";
+  },
+
+  /** Mails the account a new first sign-in link to a workspace. The store asks
+   *  the workspace itself, so the answer can take up to a minute. */
+  async newLink(id: string): Promise<NewLinkAnswer> {
+    const res = await send(`/instance/${id}/new-link`, post());
+    const env = (await res.json()) as Envelope<{ code?: string; retry_after_seconds?: number }>;
+    if (!env?.msg) throw new Error("The link could not be sent.");
+    return { sent: res.ok, msg: env.msg, code: env.data?.code, restFor: env.data?.retry_after_seconds ?? 0 };
   },
 
   /** A short-lived download of the newest off-site backup copy. */

@@ -39,6 +39,7 @@ afterEach(async () => {
   if (root) await act(async () => root?.unmount())
   root = undefined
   document.body.innerHTML = ""
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -63,8 +64,91 @@ function orange(host: HTMLElement): Element[] {
   })
 }
 
+/** The store's answers to a request for a new first link: what the card says to
+ *  each, as a status or an alert, and what its button reads once any wait the
+ *  store names is over (null: no button). */
+const LINK_ANSWERS: [status: number, code: string, wait: number, role: "status" | "alert", then: string | null][] = [
+  [200, "", 300, "status", "Send another link"],
+  [409, "not_running", 0, "status", null],
+  [409, "signed_in", 0, "status", null],
+  [429, "too_soon", 221, "alert", "Send me a new link"],
+  [429, "", 0, "alert", "Send me a new link"],
+  [503, "unreachable", 0, "alert", "Send me a new link"],
+  [503, "no_link", 300, "alert", "Send me a new link"],
+  [503, "not_sent", 300, "alert", "Send me a new link"],
+  [500, "", 0, "alert", "Send me a new link"],
+  // Nothing came back at all.
+  [0, "", 0, "alert", "Send me a new link"],
+]
+
+/** The new link's own part of the card, and its button. */
+const way = (host: HTMLElement) => host.querySelector("[data-new-link]")
+const linkButton = (host: HTMLElement) => way(host)?.querySelector("button") ?? null
+
+async function askForLink([status, code, wait, role, then]: (typeof LINK_ANSWERS)[number]) {
+  const host = await card({ ...live, seats_used: 1 })
+  // Under the way in, and quiet beside it.
+  expect(way(host)!.previousElementSibling!.textContent).toMatch(/Open workspace/)
+  expect(way(host)!.textContent).toBe("Not signed in yet, or has your link run out?Send me a new link")
+  expect(orange(host)).toHaveLength(1)
+  // A finger's height on a phone.
+  expect(linkButton(host)!.className).toMatch(/\bmax-md:min-h-11\b/)
+
+  const said = `The store's words for ${status} ${code}.`
+  let answer = () => {}
+  const asked = vi.fn((_url: string, _init: RequestInit) => new Promise<Response>((resolve, reject) => {
+    answer = () => status
+      ? resolve(new Response(JSON.stringify({ msg: said, data: code || wait ? { code, retry_after_seconds: wait || undefined } : undefined }), { status }))
+      : reject(new TypeError("network down"))
+  }))
+  vi.stubGlobal("fetch", asked)
+  vi.useFakeTimers()
+  await act(async () => linkButton(host)!.click())
+  expect(asked.mock.calls.map(([url]) => url)).toEqual([expect.stringMatching(/\/instance\/i1\/new-link$/)])
+  // It says what it does for as long as the store takes.
+  await act(async () => vi.advanceTimersByTime(59_000))
+  expect(linkButton(host)!.textContent).toBe("Sending your link…")
+  expect(linkButton(host)!.disabled).toBe(true)
+  expect(linkButton(host)!.getAttribute("aria-busy")).toBe("true")
+
+  await act(async () => answer())
+  const row = `${status} ${code}`
+  expect(way(host)!.querySelector(`[role="${role}"]`)?.textContent, row).toBe(
+    status ? said : "We couldn't reach the store. Check your connection and try again.")
+  expect(way(host)!.textContent, row).not.toMatch(/Not signed in yet/)
+  // Only after a link has gone out: where to look, and what an earlier one still does.
+  expect(/Look in your spam folder/.test(way(host)!.textContent!), row).toBe(status === 200)
+  expect(/Your earlier link works until it runs out\./.test(way(host)!.textContent!), row).toBe(status === 200)
+  // Its own wait, said while the button is shut. A refusal says it in the store's words.
+  expect(way(host)!.textContent!.includes(` You can ask for another in ${wait / 60} minutes.`), row).toBe(status === 200)
+  if (wait) {
+    await act(async () => vi.advanceTimersByTime(wait * 1000 - 1))
+    expect(linkButton(host)!.disabled, row).toBe(true)
+    await act(async () => vi.advanceTimersByTime(1))
+  }
+  expect(linkButton(host)?.textContent ?? null, row).toBe(then)
+  expect(linkButton(host)?.disabled ?? false, row).toBe(false)
+  expect(linkButton(host)?.getAttribute("aria-busy") ?? null, row).toBeNull()
+}
+
 describe("a live Cloud workspace's card", () => {
-  it("opens the workspace from one primary button", async () => {
+  it("opens the workspace from one primary button, and mails a new first link from a quiet one under it", async () => {
+    for (const row of LINK_ANSWERS) {
+      await askForLink(row)
+      await act(async () => root!.unmount())
+      root = undefined
+      document.body.innerHTML = ""
+      vi.useRealTimers()
+    }
+    // Not where several people are in already, nor before it runs.
+    for (const other of [{ seats_used: 2 }, { seats_used: undefined, state: "building", working: true }]) {
+      expect(way(await card({ ...live, ...other })), JSON.stringify(other)).toBeNull()
+      await act(async () => root!.unmount())
+    }
+    // Not counted yet: drawn.
+    expect(way(await card({ ...live, seats_used: undefined }))).not.toBeNull()
+    await act(async () => root!.unmount())
+
     const host = await card()
     const open = Array.from(host.querySelectorAll("a")).filter((a) => /Open workspace/.test(a.textContent ?? ""))
     expect(open).toHaveLength(1)

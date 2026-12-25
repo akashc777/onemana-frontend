@@ -1,10 +1,12 @@
 "use client";
 
 import { SettleOrder } from "./SettleOrder";
-import { needsSettling } from "@/lib/adminGaps";
+import { needsSettling, saleLine } from "@/lib/adminGaps";
 
 import { useCallback, useEffect, useState } from "react";
 import { adminApi, type ServerOrderPreview, type ServerOrderRow, type WorkspaceEmailCheck } from "@/lib/adminApi";
+import { livePricing } from "@/hooks/useDayPricing";
+import { defaultPricing } from "@/lib/pricing";
 
 // What a new customer's machine would cost right now, and the margin it leaves.
 //
@@ -66,6 +68,7 @@ function PreviewCard({ p }: { p: ServerOrderPreview }) {
 export function MachinesPanel() {
   const [previews, setPreviews] = useState<ServerOrderPreview[] | null>(null);
   const [orders, setOrders] = useState<ServerOrderRow[]>([]);
+  const [sale, setSale] = useState<ReturnType<typeof saleLine>>(null);
   const [mail, setMail] = useState<WorkspaceEmailCheck | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,6 +76,10 @@ export function MachinesPanel() {
   const load = useCallback(async () => {
     setBusy(true);
     setError("");
+    // Not waited for: pricing the machines takes far longer. A store without this answer leaves the line out.
+    Promise.all([adminApi.serverStock(), livePricing(0)])
+      .then(([s, p]) => setSale(saleLine(s, p === defaultPricing ? null : p)))
+      .catch(() => setSale(null));
     try {
       const [p, o] = await Promise.all([Promise.all(SIZES.map((s) => adminApi.serverOrderPreview(s))), adminApi.serverOrders()]);
       setPreviews(p);
@@ -94,6 +101,14 @@ export function MachinesPanel() {
 
   return (
     <section className="space-y-3">
+      <div role="status">
+        {sale && (
+          <div className="card space-y-1 break-words">
+            <p className={`text-sm font-semibold ${sale.shut ? "text-amber-700 dark:text-amber-300" : "text-foreground"}`}>{sale.line}</p>
+            {sale.more && <p className="text-xs text-muted-foreground">{sale.more}</p>}
+          </div>
+        )}
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-foreground">Machines and margin</h2>
         <button onClick={() => void load()} disabled={busy} className="btn-ghost px-3 py-1.5 text-xs disabled:opacity-40">

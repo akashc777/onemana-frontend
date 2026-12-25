@@ -34,7 +34,7 @@ export function CloudSection({ pricing, live }: { pricing: Pricing; live: CloudL
         <CloudControls pricing={pricing} choice={choice} onChange={setChoice} price={price} />
         <div className="grid content-start gap-5">
           {small && <CloudBeside pricing={pricing} price={price} people={choice.people} />}
-          {shown && (shown.price_paise ? <LivePrice pricing={pricing} price={shown} asking={asking} people={choice.people} /> : <NoPriceNow pricing={pricing} price={shown} choice={choice} onChange={setChoice} />)}
+          {shown && (shown.price_paise ? <LivePrice pricing={pricing} price={shown} asking={asking} people={choice.people} /> : <NoPriceNow pricing={pricing} price={shown} choice={choice} onChange={setChoice} onAgain={retry} />)}
           {failed && (
             <p role="status" className="m-0 text-small text-foreground">
               {failed} <button type="button" onClick={retry} className="link">Try again</button>
@@ -63,7 +63,7 @@ export function CloudSection({ pricing, live }: { pricing: Pricing; live: CloudL
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-body text-foreground">We can&apos;t confirm a price right now.</p>
+            <p className="mt-3 text-body text-foreground">{shown?.reason === "paused" ? "No size has a price while we take no orders." : <>We can&apos;t confirm a price right now.</>}</p>
           )}
           <p className="mt-3 text-small text-muted-foreground">{most ? <><TaxText kind="priceLine" />. More than {most} people?</> : "A larger team?"} <a href="mailto:support@onemana.dev" className="link">Write to us</a></p>
         </div>

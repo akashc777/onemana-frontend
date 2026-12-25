@@ -27,7 +27,7 @@ export function useCloudPrice(choice: CloudChoice, first: CloudPrice | null, on 
     setAsking(true);
     const timer = setTimeout(
       () => {
-        fetchCloudPrice({ people, region, period }, stop.signal)
+        fetchCloudPrice({ people, region, period }, stop.signal, again > 0)
           .then((p) => {
             setPrice(p);
             setFailed("");

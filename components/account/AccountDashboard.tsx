@@ -12,7 +12,11 @@ import { cloudLive, inCountry } from "@/lib/cloudPrice";
 import { openSubscriptionCheckout } from "@/lib/razorpayCheckout";
 import { cloudCheckoutDescription, cloudPlanCode } from "@/lib/paymentTerms";
 import { defaultPricing, type Pricing } from "@/lib/pricing";
+import { NoServerError } from "@/lib/api";
+import { useCloudStock } from "@/hooks/useCloudStock";
 import { livePricing } from "@/hooks/useDayPricing";
+import { shut } from "@/lib/cloudStock";
+import { StockLine } from "@/components/site/CloudStock";
 import { portalApi, type PlanChange, type PortalInstance, type PortalOverview, type PortalSubscription, type Invoice } from "@/lib/portalApi";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { formatINR, formatDate, formatDay } from "@/lib/format";
@@ -135,7 +139,7 @@ export function AccountDashboard({
               onClick={() => choose(t.key)}
               onPointerEnter={t.key === "invoices" ? () => void loadInvoices(c.id).catch(() => {}) : undefined}
               onFocus={t.key === "invoices" ? () => void loadInvoices(c.id).catch(() => {}) : undefined}
-              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 py-2.5 text-small font-medium transition-colors ${
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 py-2.5 text-small max-md:min-h-11 font-medium transition-colors ${
                 selected ? "border-brand text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -427,16 +431,32 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
   const setBusy = (id: string | null, action = "") => setBusyNow(id ? { id, action } : null);
   const waiting = busy !== null;
   const running = (s: PortalSubscription, action: string) => busy?.id === s.id && busy.action === action;
-  const [note, setNote] = useState<Record<string, string>>({});
+  // What is told on a subscription. `none`: a payment was refused for want of
+  // a server; those words take the stock line's place while none can be had.
+  const [note, setNote] = useState<Record<string, { text: string; none?: boolean }>>({});
+  const say = (s: PortalSubscription, text: string, none = false) => setNote((n) => ({ ...n, [s.id]: { text, none } }));
   // The change last made here on each. One that started now has no later date, and one whose answer stands on the card has named its own.
   const [made, setMade] = useState<Record<string, PlanChange>>({});
-  const answered = (s: PortalSubscription) => !!made[s.id] && (made[s.id].at_cycle_end === false || note[s.id] === made[s.id].detail);
+  const answered = (s: PortalSubscription) => !!made[s.id] && (made[s.id].at_cycle_end === false || note[s.id]?.text === made[s.id].detail);
   const [pricing, setPricing] = useState<Pricing>(defaultPricing);
+  // Moving up to Business now is charged now, on a larger machine: not while none can be had.
+  const { stock, ask: askStock, refuse } = useCloudStock(undefined);
+  const told = (s: PortalSubscription) => (note[s.id]?.none && !shut(stock?.business) ? undefined : note[s.id]);
+  /** A payment the store refused: its words, and with no server to be had its answer about that too. */
+  const refused = (s: PortalSubscription, e: unknown, otherwise: string) => {
+    const none = e instanceof NoServerError && shut(e.stock);
+    if (none) refuse("business", e.stock);
+    say(s, e instanceof Error ? e.message : otherwise, none);
+    setBusy(null);
+  };
+  const needsServer = (to: string, s: PortalSubscription) => to === "business" && changesNow(to, s.plan_code);
   const region = useVisitorRegion();
-  const { say } = usePriceWords(pricing);
+  const { say: inMoney } = usePriceWords(pricing);
+  /** Another number of people is offered only while a price can be had for one. */
+  const priced = !!cloudLive(pricing)?.sizes.length;
   /** What the customer pays, before the day of the next payment: beside today's live prices a card must say its own. */
   const pays = (s: PortalSubscription) =>
-    s.price_paise ? `You pay ${say(s.price_paise, paidBy(s.plan_code))}. ` : s.price_paise === null && cloudLive(pricing) ? "You keep the price you bought at. " : "";
+    s.price_paise ? `You pay ${inMoney(s.price_paise, paidBy(s.plan_code))}. ` : s.price_paise === null && cloudLive(pricing) ? "You keep the price you bought at. " : "";
   const [confirm, confirmSheet] = useConfirm();
   // The subscription whose number of people is being changed.
   const [sizing, setSizing] = useState("");
@@ -454,7 +474,11 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
       yes: changesNow(to, s.plan_code) ? "Go ahead" : "Schedule it",
     };
     if (!(await confirm(ask))) return;
-    await change(s, `switch:${to}`, () => portalApi.changePlan(s.id, to), cloudCheckoutDescription(planCodeFor(to)));
+    await change(s, `switch:${to}`, async () => {
+      // Asked anew before anything is charged; the line under the buttons then says why nothing was.
+      if (needsServer(to, s) && shut((await askStock())?.business)) return null;
+      return portalApi.changePlan(s.id, to);
+    }, cloudCheckoutDescription(planCodeFor(to)));
   }
 
   /** To the price a quote holds. A refused quote goes through once more only as the same deal; else the new price is on the card to accept. */
@@ -471,7 +495,7 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
   async function change(s: PortalSubscription, action: string, send: () => Promise<PlanChange | null>, buying: string) {
     setBusy(s.id, action);
     const done = async (detail: string, by: PlanChange) => {
-      setNote((n) => ({ ...n, [s.id]: detail }));
+      say(s, detail);
       setMade((n) => ({ ...n, [s.id]: by }));
       setSizing("");
       setSubs(await portalApi.subscriptions());
@@ -486,7 +510,7 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
       }
       // A UPI or eMandate subscription cannot change in place: the customer
       // confirms the new plan in Razorpay's window.
-      setNote((n) => ({ ...n, [s.id]: res.detail }));
+      say(s, res.detail);
       openSubscriptionCheckout(res.checkout, buying, {
         paid: () => {
           setBusy(null);
@@ -495,12 +519,11 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
         closed: () => setBusy(null),
         failed: (msg) => {
           setBusy(null);
-          setNote((n) => ({ ...n, [s.id]: msg }));
+          say(s, msg);
         },
       });
     } catch (e) {
-      setNote((n) => ({ ...n, [s.id]: e instanceof Error ? e.message : "The change could not be made." }));
-      setBusy(null);
+      refused(s, e, "The change could not be made.");
     }
   }
 
@@ -513,12 +536,9 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
       openSubscriptionCheckout(checkout, cloudCheckoutDescription(s.plan_code), {
         paid: () => {
           setBusy(null);
-          setNote((n) => ({
-            ...n,
-            [s.id]: kind === "keep"
-              ? "Thank you. Your workspace carries on; this page updates within a minute."
-              : "Thank you. The next renewal is charged to the new card; this page updates within a minute.",
-          }));
+          say(s, kind === "keep"
+            ? "Thank you. Your workspace carries on; this page updates within a minute."
+            : "Thank you. The next renewal is charged to the new card; this page updates within a minute.");
           window.setTimeout(() => {
             void portalApi.subscriptions().then(setSubs).then(onChanged).catch(() => {});
           }, 8000);
@@ -526,12 +546,12 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
         closed: () => setBusy(null),
         failed: (msg) => {
           setBusy(null);
-          setNote((n) => ({ ...n, [s.id]: msg }));
+          say(s, msg);
         },
       });
     } catch (e) {
-      setNote((n) => ({ ...n, [s.id]: e instanceof Error ? e.message : "That did not work just now." }));
-      setBusy(null);
+      // A bigger plan asked for earlier and still unpaid is what this would pay for, so it can need a server too.
+      refused(s, e, "That did not work just now.");
     }
   }
 
@@ -552,7 +572,7 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
       onChanged();
     } catch (e) {
       // Said beside the subscription, where the button was, not in a browser alert.
-      setNote((n) => ({ ...n, [s.id]: e instanceof Error ? e.message : "Failed to cancel" }));
+      say(s, e instanceof Error ? e.message : "Failed to cancel");
     } finally {
       setBusy(null);
     }
@@ -598,7 +618,7 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
           </p>
           {s.pending_note ? (
             // The store's whole sentence, unless the answer just given below says it already.
-            !note[s.id]?.includes(s.pending_note) && <p className="mt-1 text-caption text-muted-foreground">{s.pending_note}</p>
+            !note[s.id]?.text.includes(s.pending_note) && <p className="mt-1 text-caption text-muted-foreground">{s.pending_note}</p>
           ) : s.pending_label && !answered(s) && (
             <p className="mt-1 text-caption text-muted-foreground">
               Switches to {s.pending_label.toLowerCase()} on {s.next_due_date ? formatDay(s.next_due_date) : "the next renewal"}.
@@ -611,14 +631,15 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
                 <button
                   key={to}
                   onClick={() => changePlan(s, to)}
-                  disabled={waiting}
+                  disabled={waiting || (needsServer(to, s) && shut(stock?.business))}
+                  aria-describedby={needsServer(to, s) && shut(stock?.business) ? `stock-${s.id}` : undefined}
                   aria-busy={running(s, `switch:${to}`) || undefined}
                   className={`${secondary} ${held(running(s, `switch:${to}`))}`}
                 >
                   <BusyWords on={running(s, `switch:${to}`)} busy="Working…">{switchLabel(to, s.plan_code, pricing)}</BusyWords>
                 </button>
               ))}
-            {s.can_change_size && cloudLive(pricing) && (
+            {s.can_change_size && priced && (
               <button
                 onClick={() => setSizing(sizing === s.id ? "" : s.id)}
                 disabled={waiting}
@@ -653,13 +674,16 @@ function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscri
             ) : null}
           </div>
 
-          {s.can_change_size && sizing === s.id && cloudLive(pricing) && (
-            <ChangeSize id={sizeId} sub={s} email={email} pricing={pricing} onFixed={setPricing} disabled={waiting} confirm={confirm} onOrder={(order) => changeSize(s, order)} />
+          {s.can_change_size && sizing === s.id && priced && (
+            <ChangeSize id={sizeId} sub={s} email={email} pricing={pricing} onFixed={(p) => { setPricing(p); say(s, "The price you saw is no longer on offer. Nothing was changed and nothing was charged."); }} disabled={waiting} confirm={confirm} onOrder={(order) => changeSize(s, order)} />
           )}
 
-          {note[s.id] && (
-            <p role="status" className="mt-3 text-small text-foreground/80">
-              {note[s.id]}
+          {s.can_cancel && s.switch_options?.some((to) => needsServer(to, s)) && !told(s)?.none && (
+            <StockLine id={`stock-${s.id}`} stock={stock} size="business" pricing={pricing} customer className="mt-3 !min-h-10 !text-small" />
+          )}
+          {told(s) && (
+            <p role="status" id={told(s)!.none ? `stock-${s.id}` : undefined} className={`mt-3 text-small ${told(s)!.none ? "min-h-10 text-foreground" : "text-foreground/80"}`}>
+              {told(s)!.text}
             </p>
           )}
           {s.can_keep && (

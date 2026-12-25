@@ -20,6 +20,7 @@ vi.mock("next/script", async () => {
 })
 
 import { BuyCheckout } from "@/app/buy/BuyCheckout"
+import type { CloudStock } from "@/lib/cloudStock"
 import { defaultPricing } from "@/lib/pricing"
 
 /**
@@ -49,6 +50,9 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
+/** The checkout on Cloud at its fixed prices, with the store's answer about servers. */
+const stocked = (cloud_stock: CloudStock) => mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_stock } })
+
 async function mount(props: Partial<ComponentProps<typeof BuyCheckout>> = {}) {
   const host = document.createElement("div")
   document.body.appendChild(host)
@@ -58,6 +62,18 @@ async function mount(props: Partial<ComponentProps<typeof BuyCheckout>> = {}) {
   )
   return host
 }
+
+const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
+const type = (input: HTMLInputElement, value: string) =>
+  act(async () => {
+    setValue.call(input, value)
+    input.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+const submit = (host: HTMLElement) =>
+  act(async () => {
+    ;(host.querySelector("form.pay-form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  })
+const asked = (path: string) => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith(path)).length
 
 const pay = (host: HTMLElement) => host.querySelector('form.pay-form button[type="submit"]') as HTMLButtonElement
 
@@ -85,20 +101,49 @@ describe("the pay button's words", () => {
   it("busy, it says Processing… over its label made invisible, so its height holds", async () => {
     const host = await mount()
     const email = host.querySelector('input[type="email"]') as HTMLInputElement
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
-    await act(async () => {
-      set.call(email, "buyer@example.com")
-      email.dispatchEvent(new Event("input", { bubbles: true }))
-    })
-    await act(async () => {
-      ;(host.querySelector("form.pay-form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
-    })
+    await type(email, "buyer@example.com")
+    await submit(host)
     const button = pay(host)
     expect(button.disabled).toBe(true)
     expect(said(button)).toBe("Processing…")
     const holder = button.querySelector('[aria-hidden="true"]') as HTMLElement
     expect(holder.className).toMatch(/\binvisible\b/)
     expect(holder.textContent).toMatch(/^Pay .* and get your key$/)
+
+    // Cloud: no order is asked for while no server can be had, whatever the state is called.
+    const fill = async (page: HTMLElement) => {
+      await type(page.querySelector("#workspace-address") as HTMLInputElement, "acme")
+      await type(page.querySelector("#buy-email") as HTMLInputElement, "buyer@example.com")
+      await submit(page)
+    }
+    for (const [state, words] of [["none", "No server available right now"], ["paused", "Not taking new Cloud orders now"], ["available", "No server available right now"]]) {
+      await act(async () => root!.unmount())
+      const page = await stocked({ team: { state: state!, can_buy: false } })
+      await fill(page)
+      expect(pay(page).disabled, state).toBe(true)
+      expect(said(pay(page)), state).toBe(words)
+      expect(page.querySelector(`#${pay(page).getAttribute("aria-describedby")}`)!.textContent, state).toContain("we don't take your money.")
+      // The way on stands right under the news, once, before the form.
+      const own = [...page.querySelectorAll("a")].filter((a) => a.textContent!.startsWith("Install it on your own server"))
+      expect(own, state).toHaveLength(1)
+      expect(page.querySelector("#cloud-stock")!.nextElementSibling!.contains(own[0]!), state).toBe(true)
+      expect(own[0]!.compareDocumentPosition(page.querySelector("form")!) & Node.DOCUMENT_POSITION_FOLLOWING, state).toBeTruthy()
+      expect(asked("/onecamp/checkout/cloud"), state).toBe(0)
+    }
+
+    // The store says no as the order is made: its words, the button shut, no payment window.
+    await act(async () => root!.unmount())
+    const page = await stocked({ team: { state: "available", can_buy: true } })
+    let answer = (_: Response) => {}
+    vi.mocked(fetch).mockImplementation((url) => new Promise((done) => { if (String(url).endsWith("/onecamp/checkout/cloud")) answer = done }))
+    await fill(page)
+    expect(said(pay(page))).toBe("Checking for a server…")
+    const msg = "No server of this size is available right now, so we don't take your money."
+    await act(async () => answer(new Response(JSON.stringify({ msg, status: "failed", stock: { state: "none", can_buy: false } }), { status: 409 })))
+    expect(window.Razorpay).not.toHaveBeenCalled()
+    expect(page.querySelector('[role="alert"]')!.textContent).toBe(msg)
+    expect(pay(page).disabled).toBe(true)
+    expect(said(pay(page))).toBe("No server available right now")
 
     // Cloud at a live price the store does not confirm: the button is off, as
     // the words over it say, and no sum is named that can't be paid.
@@ -133,10 +178,10 @@ describe("the pay button's words", () => {
       region: { code: "any", name: "Any country" }, server_region: { code: "ca", name: "Canada" }, regions: [{ code: "ca", name: "Canada", price_paise: paise }],
       price_paise: paise, price_with_gst_paise: Math.round(paise * 1.18), months: 1, per_person_paise: Math.round(paise / 30), read_at: cloud_live.read_at, stale: false, reason: "",
     })
-    const type = async (host: HTMLElement, selector: string, text: string) =>
+    const enter = async (host: HTMLElement, selector: string, text: string) =>
       act(async () => {
         const field = host.querySelector(selector) as HTMLInputElement
-        set.call(field, text)
+        setValue.call(field, text)
         field.dispatchEvent(new Event("input", { bubbles: true }))
         field.dispatchEvent(new Event("focusin", { bubbles: true }))
       })
@@ -169,8 +214,8 @@ describe("the pay button's words", () => {
         return new Promise<Response>(() => {})
       }))
       const buying = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live }, initialChoice: { people: 30, region: "any", period: "month" } })
-      await type(buying, "#workspace-address", "acme")
-      await type(buying, 'input[type="email"]', "buyer@example.com")
+      await enter(buying, "#workspace-address", "acme")
+      await enter(buying, 'input[type="email"]', "buyer@example.com")
       await act(async () => vi.waitFor(() => expect(buying.textContent).toContain(unknown ? "This price is held for you until" : "The time for this price ran out.")))
       // On a phone the bar follows while there is something to press, and stays
       // under a note that has to be read first, which a press brings into view.
@@ -180,6 +225,20 @@ describe("the pay button's words", () => {
       expect(bar()).toMatch(/\bsticky bottom-3\b/)
       await send(buying)
       const refused = unknown ? ["q1"] : []
+      if (fixed) {
+        // It sells at the fixed price in the same form at once, and says so:
+        // nothing typed is lost, and no other quote is asked for or sent.
+        await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("Cloud's prices have changed since you opened this page.")))
+        expect(buying.textContent).not.toContain("The live price did not load.")
+        await act(async () => vi.waitFor(() => expect(pay(buying).disabled).toBe(false)))
+        expect(said(pay(buying))).toMatch(/^Subscribe for ₹9,999/)
+        await send(buying)
+        await act(async () => vi.waitFor(() => expect(paid).toHaveLength(2)))
+        expect(paid[1]).toMatchObject({ slug: "acme", email: "buyer@example.com" })
+        expect(paid[1]).not.toHaveProperty("quote_id")
+        expect(quotes).toBe(1)
+        continue
+      }
       if (!now) {
         // No new price either: the page says so, the button names no sum, and
         // "Try again" brings the button back.
@@ -190,18 +249,7 @@ describe("the pay button's words", () => {
         expect(shown).toHaveBeenCalledTimes(1)
         await act(async () => [...buying.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
         await act(async () => vi.waitFor(() => expect(pay(buying).disabled).toBe(false)))
-        expect(said(pay(buying))).toMatch(fixed ? /^Subscribe for ₹9,999/ : /^Subscribe for ₹22,000/)
-        if (fixed) {
-          // It sells at the fixed price in the same form: nothing typed is
-          // lost, and no quote is asked for or sent.
-          expect(buying.textContent).not.toContain("The live price did not load.")
-          await send(buying)
-          await act(async () => vi.waitFor(() => expect(paid).toHaveLength(2)))
-          expect(paid[1]).toMatchObject({ slug: "acme", email: "buyer@example.com" })
-          expect(paid[1]).not.toHaveProperty("quote_id")
-          expect(quotes).toBe(2)
-          continue
-        }
+        expect(said(pay(buying))).toMatch(/^Subscribe for ₹22,000/)
         await send(buying)
         await act(async () => vi.waitFor(() => expect(paid.map((p) => p.quote_id)).toEqual(["q1", "q3"])))
         continue

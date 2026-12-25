@@ -119,11 +119,20 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     }
   }
 
+  /** Whether the store has gone back to fixed prices; the page then takes them, with everything the buyer typed. */
+  async function backToFixed(): Promise<boolean> {
+    const today = await fetchPricingClient();
+    if (today === defaultPricing || cloudLive(today)) return false;
+    onFixed(today);
+    return true;
+  }
+
   /** The store refused the quote: the same rule for the new one it sent. When it sent none, one is asked for here, for the choice on the page. */
   async function renew(q: CloudQuote | null): Promise<string | null> {
     if (q) return take(q, settled);
     asked.current = key;
     setFailed("");
+    if (await backToFixed()) return null;
     try {
       const id = take(await askQuote(choice), settled);
       setAgain(true);
@@ -143,15 +152,14 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     asking: live.asking && !mine,
     /** Why the price could not be read or held just now, in words; "" when it was. */
     failed: lost,
-    /**
-     * The store may have gone back to fixed prices since the page was opened.
-     * There is no live price to wait for then: the page takes the store's
-     * pricing and sells at the fixed one, with everything the buyer typed.
-     */
+    /** Reads the price again; a store that sells at fixed prices by now has no live one to wait for. */
     retry: async () => {
-      const today = await fetchPricingClient();
-      if (today !== defaultPricing && !cloudLive(today)) return onFixed(today);
+      if (await backToFixed()) return;
       setFailed("");
+      if (gone) {
+        asked.current = "";
+        setGone(null);
+      }
       live.retry();
     },
     /** When the held price ends, and whether it has. */

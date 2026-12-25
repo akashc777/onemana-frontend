@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { ButtonLink } from "@/components/ui/Button"
+import { StockNote } from "@/components/site/CloudStock"
 import { MoneyRule } from "@/components/site/MoneyRule"
 import { PlanPrice } from "@/components/site/PlanPrice"
 import { PricesFootnote } from "@/components/site/RegionalMoney"
@@ -25,6 +26,7 @@ export function Boxes({ pricing }: { pricing: Pricing }) {
     { key: "lifetime", area: "calendar", name: PLAN.licence.name, price: <PlanPrice pricing={pricing} inr={pricing.lifetime_inr} cadence="one-time" licence />, fits: PEOPLE.licence, list: planHighlights.lifetime, gets: <>a key by email, with <TaxText kind="invoice" /></>, href: PLAN.licence.href, cta: PLAN.licence.cta },
     { key: "cloud", area: "chat", name: PLAN.cloud.name, price: live ? <CloudFrom pricing={pricing} live={live} /> : <PlanPrice pricing={pricing} inr={month.inr} cadence={month.per} perPerson={choicePerPerson(cloud, pricing)} />, fits: live ? "Run by us, on a server sized for your team" : `Run by us, ${PEOPLE.cloud(pricing.cloud_seats)}`, list: planHighlights.cloud, gets: "an address on onemana.dev, or your own domain", href: live ? "/pricing#cloud" : cloudBuyHref(cloud), cta: live ? "See your team's price" : PLAN.cloud.cta },
   ]
+  const open = (b: (typeof boxes)[number]) => <ButtonLink href={b.href} variant="ghost" size="xl" className="hm-key w-full">{b.cta}</ButtonLink>
   return (
     <>
       <div className="hm-boxes">
@@ -34,9 +36,9 @@ export function Boxes({ pricing }: { pricing: Pricing }) {
             <h3>{b.name}</h3>
             {b.price}
             <p className="hm-fits">{b.fits}</p>
-            <ul>{b.list.map((l) => <li key={l}>{l.replace(`${PEOPLE.licence}, n`, "N")}</li>)}</ul>
+            <ul className="hm-list">{b.list.map((l) => <li key={l}>{l.replace(`${PEOPLE.licence}, n`, "N")}</li>)}</ul>
             <p className="hm-gets">You get {b.gets}.</p>
-            <ButtonLink href={b.href} variant="ghost" size="xl" className="hm-key w-full">{b.cta}</ButtonLink>
+            {b.key === "cloud" && !live && pricing.cloud_stock ? <StockNote pricing={pricing} className="!mb-4">{open(b)}</StockNote> : open(b)}
           </div>
         ))}
       </div>

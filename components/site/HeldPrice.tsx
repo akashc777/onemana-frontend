@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import type { HeldPrice } from "@/hooks/useHeldPrice";
 import { useDayPricing } from "@/hooks/useDayPricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
-import { chargedOf, chargedPaise, heldWords, inCountry, type CloudChoice, type CloudPrice } from "@/lib/cloudPrice";
+import { chargedOf, chargedPaise, heldWords, inCountry, NOT_TAKING, type CloudChoice, type CloudPrice } from "@/lib/cloudPrice";
 import { priceWithEstimate, type Pricing } from "@/lib/pricing";
 
 /** The checkout's plan card while Cloud's price is live: the price, then what it follows from. */
@@ -13,7 +13,7 @@ export function LiveCloudPlan({ pricing, choice, onChange, held }: { pricing: Pr
   const { price } = held;
   return (
     <div className="mt-4 grid gap-5">
-      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={choice.people} why="/pricing#currency" /> : <NoPriceNow pricing={pricing} price={price} choice={choice} onChange={onChange} />)}
+      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={choice.people} why="/pricing#currency" /> : <NoPriceNow pricing={pricing} price={price} choice={choice} onChange={onChange} onAgain={held.retry} />)}
       <CloudControls pricing={pricing} choice={choice} onChange={onChange} price={price} usual />
       <CloudBeside pricing={pricing} price={price} people={choice.people} />
     </div>
@@ -58,7 +58,7 @@ export function HeldNote({ pricing, held }: { pricing: Pricing; held: HeldPrice 
         {held.failed} Nothing can be paid yet. <button type="button" onClick={held.retry} className="link">Try again</button>
       </p>
     );
-  if (!price?.price_paise) return price ? <p role="status" className="m-0 text-small text-foreground">There is no server for this choice right now, so nothing can be paid.</p> : null;
+  if (!price?.price_paise) return price ? <p role="status" className="m-0 text-small text-foreground">{price.reason === "paused" ? `${NOT_TAKING} Nothing can be paid.` : "There is no server for this choice right now, so nothing can be paid."}</p> : null;
   return (
     <p role="status" className="m-0 min-h-10 text-small text-foreground">
       {again}{heldWords(held.until, held.over, region?.locale)} {price.server_region && `Your server stands ${inCountry(price.server_region.name)}.`}

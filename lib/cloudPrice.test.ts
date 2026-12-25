@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { answers, asPrice, besideTools, WAIT_KEEPS, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, fetchCloudPrice, availableLine, heldWords, joinWait, liveCheckoutDescription, liveOffers, machineLine, noPriceWords, notLoadedWords, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, sizesBeside, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
+import { answers, asPrice, besideTools, WAIT_KEEPS, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, fetchCloudPrice, availableLine, heldWords, joinWait, THERE_NOW, liveCheckoutDescription, liveOffers, machineLine, noPriceWords, notLoadedWords, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, sizesBeside, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
 import { atLivePrices, faqs } from "./content";
 import { planOptions } from "./plans";
 import { defaultPricing } from "./pricing";
@@ -88,6 +88,12 @@ describe("the live Cloud price", () => {
     // What an address is kept for is said once, beside the field.
     expect(WAIT_KEEPS).toMatch(/once.*then delete your address/);
     for (const reason of ["out_of_stock", "not_read"] as const) expect(noPriceWords(reason, choice).text).not.toMatch(/email|write/i);
+    // The shop is shut for a while: no price, no list of sizes, and for a customer nothing changes.
+    expect(noPriceWords("paused", choice)).toMatchObject({ title: "We aren't taking new Cloud orders at the moment.", until: "We don't take your money until we do." })
+    expect(noPriceWords("paused", choice, undefined, true).until).toBe("Your plan stays as it is.")
+    // Such a server is there already: nothing was written down, so the price is read again.
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, in_stock: true }))))
+    expect(await joinWait("kim@example.com", choice)).toBe(THERE_NOW)
     expect(noPriceWords("out_of_stock", choice)).toMatchObject({ title: "No server of this size is available right now.", until: "We don't take your money until one is." });
     expect(noPriceWords("out_of_stock", choice, "United Kingdom", true)).toMatchObject({ title: "No server of this size is available in the United Kingdom right now.", until: "Your plan stays as it is until one is." });
     // No price of today stands there, so none is spoken of.

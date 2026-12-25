@@ -12,7 +12,7 @@ import { site } from "./site";
 import { SEAT_COSTS } from "./teamCost";
 
 export type CloudPeriod = "month" | "year";
-export type NoPrice = "too_many_people" | "out_of_stock" | "not_read";
+export type NoPrice = "too_many_people" | "out_of_stock" | "not_read" | "paused";
 
 export interface CloudSize {
   code: string;
@@ -182,7 +182,7 @@ export function refusedEverywhere(p: CloudPrice | null): boolean {
  * refused it. While nothing can be confirmed there is no list.
  */
 export function sizesBeside(sizes: CloudLive["sizes"], answer: CloudPrice | null): CloudLive["sizes"] {
-  if (answer?.reason === "not_read") return [];
+  if (answer?.reason === "not_read" || (answer?.reason === "paused" && answer.region?.code === "any")) return [];
   const gone = answer?.reason === "out_of_stock" ? answer.size : null;
   if (!answer || !gone) return sizes;
   const [other] = refusedEverywhere(answer) ? [] : [...answer.regions].sort((a, b) => a.price_paise - b.price_paise);
@@ -244,8 +244,9 @@ async function ask<T extends CloudPrice>(path: string, init?: RequestInit): Prom
 
 const post = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-export function fetchCloudPrice(c: CloudChoice, signal?: AbortSignal): Promise<CloudPrice> {
-  return ask(`/price?people=${c.people}&region=${encodeURIComponent(c.region)}&period=${c.period}`, { signal });
+/** `anew`: past what the browser keeps of an answer for a minute. */
+export function fetchCloudPrice(c: CloudChoice, signal?: AbortSignal, anew = false): Promise<CloudPrice> {
+  return ask(`/price?people=${c.people}&region=${encodeURIComponent(c.region)}&period=${c.period}`, { signal, ...(anew && { cache: "no-cache" as const }) });
 }
 
 /** Holds the price for half an hour. Without a price the answer has a reason and no quote_id. */
@@ -261,6 +262,9 @@ export function fetchQuote(id: string): Promise<CloudQuote> {
 /** What the wait list does with an address, said beside the field that takes it. */
 export const WAIT_KEEPS = "We write to you once, when such a server is there, and then delete your address.";
 
+/** What joinWait answers when such a server is there already: nothing was written down, so the price is read again. */
+export const THERE_NOW = "There is a server for you now, so we are reading its price again.";
+
 /**
  * Puts an address on the wait list. Answers "" once it is there, and otherwise
  * what is wrong: the store's own words for an address it refuses or cannot
@@ -268,7 +272,7 @@ export const WAIT_KEEPS = "We write to you once, when such a server is there, an
  */
 export async function joinWait(email: string, c: CloudChoice): Promise<string> {
   const res = await fetch(`${site.backendUrl}${PATH}/wait`, post({ email, people: c.people, region: c.region })).catch(() => null);
-  if (res?.ok) return "";
+  if (res?.ok) return ((await res.json().catch(() => null)) as { in_stock?: boolean } | null)?.in_stock ? THERE_NOW : "";
   if (res?.status === 409) return "This list is closed. Load the page again to see today's price.";
   const said = res && (res.status === 400 || res.status === 503) ? ((await res.json().catch(() => null)) as { msg?: string } | null)?.msg : "";
   return said || "That didn't work just now. Try again in a minute.";
@@ -329,6 +333,9 @@ export function readLine(readAt: string, now: number | null): string {
   return `Read from our supplier ${ago}.`;
 }
 
+/** The shop is shut for a while. */
+export const NOT_TAKING = "We aren't taking new Cloud orders at the moment.";
+
 /** Why there is no price, in the buyer's words; `until`: what happens to their money meanwhile. */
 export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: string, customer = false): { title: string; until?: string; text: string } {
   if (reason === "too_many_people")
@@ -339,6 +346,10 @@ export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: stri
       until: customer ? "Your plan stays as it is until one is." : "We don't take your money until one is.",
       text: `We can't say yet what ${countryName ? `a server ${inCountry(countryName)}` : "one"} will cost.`,
     };
+  if (reason === "paused")
+    return customer
+      ? { title: NOT_TAKING, until: "Your plan stays as it is.", text: "You can change it once we take orders again." }
+      : { title: NOT_TAKING, until: "We don't take your money until we do.", text: "" };
   return { title: "We can't confirm a server right now.", text: "Our supplier has not answered for a while, so there is no price we can promise." };
 }
 

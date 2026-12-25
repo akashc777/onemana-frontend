@@ -5,6 +5,8 @@ import Script from "next/script";
 import { choiceLabel, choicePerPerson, choicePrice, cloudChoices, cloudPlanCode, paymentTerms, yearlySaving, type Billing } from "@/lib/paymentTerms";
 import { useEffect, useRef, useState } from "react";
 import { useCheckout } from "@/hooks/useCheckout";
+import { useCloudStock } from "@/hooks/useCloudStock";
+import { shut, shutButton, type CloudSize } from "@/lib/cloudStock";
 import { indianStates } from "@/lib/states";
 import { checkIndianBilling } from "@/lib/gstin";
 import { countries } from "@/lib/countries";
@@ -22,6 +24,7 @@ import { CLOUD_FACTS, chargedOf, choiceFromParams, cloudLive, liveCheckoutDescri
 import { MoneyRule } from "@/components/site/MoneyRule";
 import { CLOUD_CHOICE_GROUP, CLOUD_SIZE, PLAN } from "@/lib/plans";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { StockLine, StockWaysOn } from "@/components/site/CloudStock";
 import { SubscribeForm } from "@/components/site/SubscribeForm";
 import { site } from "@/lib/site";
 import { PageHeader } from "@/components/site/PageHeader";
@@ -69,7 +72,7 @@ export function BuyCheckout({
   /** The country to open on, instead of guessing it in the browser (tests render each region with it). */
   initialCountry?: string;
 }) {
-  const { busy, error, setError, start, startCloud } = useCheckout();
+  const { busy, asking, error, setError, start, startCloud } = useCheckout();
   const [scriptReady, setScriptReady] = useState(false);
   const [plan, setPlan] = useState<Plan>(initialPlan);
   const [pricing, setPricing] = useState<Pricing>(initialPricing);
@@ -169,14 +172,29 @@ export function BuyCheckout({
   const yearly = choice === "yearly";
   const business = choice === "business";
   const saving = yearlySaving(pricing);
-  const price = choicePrice(choice, pricing);
+  // Whether a server can be had for this size, before any money: while it
+  // can't, the button stays shut. The checkout asks the store once more itself.
+  const { stock, ask: askStock, refuse } = useCloudStock(initialPricing.cloud_stock);
+  const size: CloudSize = business ? "business" : "team";
   // Cloud at a live price: the choice is people, country and period, and what
-  // is paid is a quote. Null while Cloud is sold at its fixed prices.
+  // is paid is a quote, which says by itself whether there is a server. Null
+  // while Cloud is sold at its fixed prices.
   const live = isCloud ? cloudLive(pricing) : null;
+  const mine = isCloud && !live ? stock?.[size] : undefined;
+  const noServer = shut(mine);
+  // How long it takes is said once: by the stock line when it knows, and not at all while there is no server.
+  const saysTime = !noServer && !mine?.ready;
+  const setupShort = saysTime ? setupEstimateFor(pricing, business)?.short : undefined;
+  const setupSentence = saysTime ? setupEstimateFor(pricing, business)?.sentence : undefined;
+  const price = choicePrice(choice, pricing);
   const showChoices = isCloud && !live && choices.length > 1;
   const [wanted, setWanted] = useState<CloudChoice>(initialChoice ?? choiceFromParams({}));
+  // The store went back to its fixed prices while this page was open.
+  const [backToFixed, setBackToFixed] = useState(false);
   const held = useHeldPrice(wanted, setWanted, live && wanted.region === "any" && wanted.period === "month" ? priceFromSizes(live, wanted.people) : null, !!live, (fixed) => {
     setPricing(fixed);
+    setBackToFixed(true);
+    void askStock();
     // Who chose a year keeps it, where a yearly plan is on sale.
     if (wanted.period === "year") setBilling("yearly");
   });
@@ -200,6 +218,7 @@ export function BuyCheckout({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (noServer) return;
     // Every field that needs fixing says so at once, each under itself.
     const errs: FieldErrors = {};
     // A name the check refused is said here, before the payment window opens.
@@ -239,8 +258,8 @@ export function BuyCheckout({
       pressed.current = true;
       const quote_id = await held.ready();
       if (!quote_id) return;
-      await startCloud({ ...input, quote_id, slug, edition }, contactForCheckout(phone), { description: liveCheckoutDescription(held.price), renew: held.renew });
-    } else if (isCloud) await startCloud({ ...input, plan_code: cloudPlanCode(choice), slug, edition }, contactForCheckout(phone));
+      await startCloud({ ...input, quote_id, slug, edition }, contactForCheckout(phone), undefined, { description: liveCheckoutDescription(held.price), renew: held.renew });
+    } else if (isCloud) await startCloud({ ...input, plan_code: cloudPlanCode(choice), slug, edition }, contactForCheckout(phone), (a) => refuse(size, a));
     else await start(input, contactForCheckout(phone));
   }
 
@@ -260,7 +279,7 @@ export function BuyCheckout({
           isCloud
             ? // How long, from the backend's one estimate in its short form
               // (site.md B1); the whole sentence sits under the pay button.
-              `Managed hosting, set up for you. ${setupEstimateFor(pricing, business)?.short ? `Live ${setupEstimateFor(pricing, business)?.short}.` : "We email you the moment it is live."}`
+              `Managed hosting, set up for you. ${setupShort ? `Live ${setupShort}.` : "We email you the moment it is live."}`
             : "A licence for your own server. Pay once, for any number of people."
         }
       />
@@ -379,6 +398,8 @@ export function BuyCheckout({
                   }}
                 />
               )}
+              {isCloud && !live && <StockLine id="cloud-stock" stock={stock} size={size} pricing={pricing} className="mt-4" />}
+              {isCloud && !live && <StockWaysOn stock={stock} size={size} pricing={pricing} onSize={(s) => setBilling(s === "business" ? "business" : "monthly")} />}
               {/* All of OneCamp, in each area's colour (v3.1). */}
               <AreaRow className="mt-5" />
               <ul className="mt-5 space-y-2.5 border-t border-border pt-5 text-small text-foreground">
@@ -540,10 +561,23 @@ export function BuyCheckout({
                 </div>
               </RegionProvider>
             )}
+            {isCloud && !live && backToFixed && (
+              <p role="status" className="flex gap-2.5 rounded-ctl bg-muted px-3.5 py-3 text-small text-foreground ring-1 ring-inset ring-border">
+                <Icon name="info" className="mt-0.5 text-muted-foreground" />
+                <span>Cloud&apos;s prices have changed since you opened this page. Today&apos;s are above, and nothing has been charged.</span>
+              </p>
+            )}
             {error && (
               <p role="alert" className="fx-slide flex gap-2.5 rounded-xl border-l-[3px] border-danger bg-card px-4 py-3 text-small text-foreground shadow-e1">
                 <Icon name="alert" className="mt-0.5 text-danger-ink" />
                 <span>{error}</span>
+              </p>
+            )}
+
+            {mine?.said && (
+              <p role="alert" className="flex gap-2.5 rounded-ctl bg-muted px-3.5 py-3 text-small text-foreground ring-1 ring-inset ring-border">
+                <Icon name="info" className="mt-0.5 text-muted-foreground" />
+                <span>{mine.said}</span>
               </p>
             )}
 
@@ -562,12 +596,16 @@ export function BuyCheckout({
             {/* The lock is part of the words, so wrapped it rides beside the
                 first word and the words centre as one. Busy, "Processing…"
                 sits over the label made invisible: the button keeps its
-                height (two lines stay two lines) and nothing under it jumps. */}
-            <Button type="submit" disabled={paying || (!!live && !held.canPay)} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance">
+                height (two lines stay two lines) and nothing under it jumps.
+                Shut for want of a server, or asking for one, it is drawn solid:
+                its words are read then, and the form scrolls under the bar. */}
+            <Button type="submit" disabled={paying || noServer || (!!live && !held.canPay)} aria-describedby={noServer ? "cloud-stock" : undefined} variant={noServer ? "ghost" : "brand"} size="xl" className={`w-full min-w-0 whitespace-normal text-balance ${noServer ? "!bg-muted !text-muted-foreground !shadow-none disabled:!opacity-100" : asking && mine ? "disabled:!opacity-100" : ""}`}>
               <span className="grid min-w-0 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                 <span aria-hidden={paying || undefined} className={paying ? "invisible" : undefined}>
-                  <PayLock />
-                  {live
+                  {!noServer && <PayLock />}
+                  {noServer
+                    ? shutButton(mine)
+                    : live
                     ? held.price && !nothingToPay
                       ? `Subscribe for ${priceWithEstimate(pricing, chargedOf(held.price, isIndia) / 100, region, held.price.period === "year" ? "/yr" : "/mo")}${isIndia ? " with GST" : ""}`
                       : "Subscribe"
@@ -582,11 +620,12 @@ export function BuyCheckout({
                 {paying && (
                   <span>
                     <PayLock />
-                    Processing…
+                    {asking && mine ? "Checking for a server…" : "Processing…"}
                   </span>
                 )}
               </span>
             </Button>
+            {isCloud && <p role="status" className="sr-only">{asking && mine ? "Checking for a server. This can take a few seconds." : ""}</p>}
             </div>
             {/* The one sentence about money that has to be read before it is
                 spent. The policy says it; here is where the buyer is. */}
@@ -604,7 +643,7 @@ export function BuyCheckout({
                 <Icon name="globe" size={14} className="mt-0.5" />
                 {currencyNote(pricing, { cloud: isCloud, region })}
               </li>
-              {isCloud && setupEstimateFor(pricing, business) && <li className="pl-[22px] text-muted-foreground">{setupEstimateFor(pricing, business)?.sentence}</li>}
+              {isCloud && setupSentence && <li className="pl-[22px] text-muted-foreground">{setupSentence}</li>}
             </ul>
             {/* 13 px, with the site's link: it was 12 px with a third link look (K9). */}
             <p className="text-caption text-muted-foreground">

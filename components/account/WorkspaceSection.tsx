@@ -6,6 +6,7 @@ import { diskLine } from "@/lib/diskLine";
 import { backupLine } from "@/lib/backupLine";
 import { capacityLine } from "@/lib/capacityLine";
 import { moveLine, sizeLabel } from "@/lib/moveLine";
+import { NewLink } from "@/components/account/NewLink";
 import { StorageAddon } from "@/components/account/StorageAddon";
 import {
   portalApi,
@@ -92,8 +93,8 @@ export function WorkspaceSection({
         <div className="min-w-0">
           <h2 className="text-body font-semibold text-foreground">Your workspace is on its way</h2>
           <p className="mt-1 text-small text-muted-foreground">
-            Your payment has reached us and your workspace is being set up. It appears here within a few
-            minutes, and this page checks by itself.
+            Your payment has reached us and we&apos;re setting up your server. We email you when it&apos;s ready, and
+            this page checks by itself.
           </p>
         </div>
       </section>
@@ -279,6 +280,8 @@ function Workspace({
       ) : (
         <p className="text-body text-foreground/80">{inst.address}</p>
       )}
+
+      <NewLink inst={inst} onSignedOut={onChanged} />
 
       {/* Only ever what the backend judged safe to show. */}
       {inst.detail && <p className="text-small text-muted-foreground">{inst.detail}</p>}

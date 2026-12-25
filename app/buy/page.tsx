@@ -1,7 +1,7 @@
 import { BuyCheckout } from "./BuyCheckout";
 import { billingFromParams, planFromParams } from "@/lib/paymentTerms";
 import { choiceFromParams } from "@/lib/cloudPrice";
-import { getPricing } from "@/lib/pricing";
+import { getPricing, pricingForVisit } from "@/lib/pricing";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -21,15 +21,15 @@ function one(v: string | string[] | undefined): string | null {
  * refreshes from, sends the finished page in the first response.
  *
  * Reading the query makes the page dynamic, which is right for a checkout: it
- * is rendered for the link it was opened with, and pricing stays cached for
- * five minutes inside getPricing.
+ * is rendered for the link it was opened with, with the pricing (and whether
+ * a server can be had) asked for this visit.
  *
  * No plan table under the form (9 Nov 2026): it put building from source,
  * free for unlimited people, a scroll below the pay button. A buyer who
  * wants to compare follows the checkout's "Compare plans" to /pricing#plans.
  */
 export default async function BuyPage({ searchParams }: { searchParams: SearchParams }) {
-  const pricing = await getPricing();
+  const pricing = await pricingForVisit(await getPricing());
   return (
     <BuyCheckout
       initialPlan={planFromParams(one(searchParams.plan))}

@@ -158,6 +158,8 @@ describe("the day's mail", FIRST_IMPORT, () => {
       expect(html, key).toMatch(new RegExp(`<input[^>]*id="${key}"[^>]*type="number"|<input[^>]*type="number"[^>]*id="${key}"`))
     }
     expect(html).toContain("Resend&#x27;s free plan allows 100 emails a day")
+    // The money limit says what no limit does.
+    expect(html).toContain("0 or empty: no server is ordered, and Cloud isn&#x27;t sold unless")
   })
 })
 

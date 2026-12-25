@@ -31,7 +31,7 @@ export default function AdminPage() {
             key={t}
             onClick={() => setTab(t)}
             aria-current={tab === t ? "page" : undefined}
-            className={`whitespace-nowrap rounded-lg px-3.5 py-2 font-medium capitalize transition ${
+            className={`whitespace-nowrap rounded-lg px-3.5 py-2 max-md:min-h-11 font-medium capitalize transition ${
               tab === t ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
             }`}
           >

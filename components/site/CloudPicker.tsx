@@ -14,6 +14,8 @@ import { useNow } from "@/hooks/useCloudPrice";
 import {
   MOST_PEOPLE, USUAL_PEOPLE, WAIT_KEEPS, availableLine, besideTools, chargedOf, chargedPaise, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
   type CloudChoice, type CloudLive, type CloudPeriod, type CloudPrice, type NoPrice,
+  NOT_TAKING,
+  THERE_NOW,
 } from "@/lib/cloudPrice";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { ix } from "@/lib/interactive";
@@ -105,7 +107,7 @@ export function CloudControls({ pricing: page, choice, onChange, price, usual }:
 /** "From" and the least a workspace costs now, for the plan boxes. */
 export function CloudFrom({ pricing, live, why, className }: { pricing: Pricing; live: CloudLive; why?: string; className?: string }) {
   const region = useVisitorRegion();
-  if (!live.from_paise) return <p className={`m-0 text-body text-foreground ${className ?? ""}`}>We can&apos;t confirm a price right now.</p>;
+  if (!live.from_paise) return <p className={`m-0 text-body text-foreground ${className ?? ""}`}>{{ paused: NOT_TAKING, none: "No server is available right now." }[pricing.cloud_stock?.team?.state ?? ""] ?? "We can't confirm a price right now."}</p>;
   return (
     <div className={className}>
       <p className="m-0 text-small text-foreground">From</p>
@@ -171,9 +173,9 @@ export function LivePrice({ pricing, price, asking, people, why, customer }: { p
 }
 
 /** No price: why, the countries that do have a server, and the wait list. `customer`: on the account page, where they have a licence and a running workspace already. `email`: the address the wait list starts from, when it is known. */
-export function NoPriceNow({ pricing, price, choice, onChange, customer, email: known = "" }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void; customer?: boolean; email?: string }) {
+export function NoPriceNow({ pricing, price, choice, onChange, onAgain, customer, email: known = "" }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void; onAgain: () => void; customer?: boolean; email?: string }) {
   const [email, setEmail] = useState(known);
-  const [sent, setSent] = useState<"" | "sending" | "yes">("");
+  const [sent, setSent] = useState<"" | "sending" | "yes" | "there">("");
   const [wrong, setWrong] = useState("");
   const words = noPriceWords(price.reason as NoPrice, choice, price.region?.code === "any" ? undefined : price.region?.name, customer);
   const others = price.regions.filter((r) => r.code !== choice.region);
@@ -196,11 +198,11 @@ export function NoPriceNow({ pricing, price, choice, onChange, customer, email: 
       )}
       <p className="mt-3 text-small text-muted-foreground">
         {words.text}
-        {!customer && price.reason === "out_of_stock" && <> Don&apos;t want to wait? Run OneCamp on a server you have: <a href={PLAN.licence.href} className="link">buy the licence</a>.</>}
+        {!customer && (price.reason === "out_of_stock" || price.reason === "paused") && <> Don&apos;t want to wait? Run OneCamp on a server you have: <a href={PLAN.licence.href} className="link">buy the licence</a>.</>}
       </p>
       {price.reason === "too_many_people" ? (
         <a href="mailto:support@onemana.dev" className="link mt-3 inline-flex min-h-11 items-center">support@onemana.dev</a>
-      ) : sent === "yes" ? (
+      ) : price.reason === "paused" ? null : sent === "yes" ? (
         <p role="status" className="mt-3 text-small text-foreground">Thank you. {WAIT_KEEPS}</p>
       ) : (
         <form
@@ -213,6 +215,10 @@ export function NoPriceNow({ pricing, price, choice, onChange, customer, email: 
             setWrong("");
             setSent("sending");
             const words = await joinWait(email.trim(), choice);
+            if (words === THERE_NOW) {
+              setSent("there");
+              return onAgain();
+            }
             setWrong(words);
             setSent(words ? "" : "yes");
           }}
@@ -225,6 +231,7 @@ export function NoPriceNow({ pricing, price, choice, onChange, customer, email: 
             <span id="cloud-wait-keeps" className={FIELD_HINT}>{WAIT_KEEPS}</span>
           </div>
           <Button type="submit" disabled={sent === "sending"} className="justify-self-start max-sm:w-full">Tell me when there is one</Button>
+          {sent === "there" && <p role="status" className="m-0 text-small text-foreground">{THERE_NOW}</p>}
         </form>
       )}
     </div>
