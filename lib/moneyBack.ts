@@ -44,7 +44,17 @@ export const moneyBackAnswer = (days: number) => (days > 0 ? ` There is one exce
 export const termsWithException = (terms: string, days: number) => (days > 0 ? terms.replace(FINAL, `I${exception(days)} ${OTHERWISE}`) : terms);
 
 /** The last sentence of the money rule, under cards that sell Cloud too. */
-export const finalRule = (days: number) => (days > 0 ? `${FINAL}, unless we can't give you a working Cloud server within ${inDays(days)}.` : `${FINAL}.`);
+export const finalRule = (days: number) => (days > 0 ? `${FINAL}, unless we can't give you a working Cloud server within ${inDays(days)} of your payment.` : `${FINAL}.`);
+
+/**
+ * In the owner's question before a workspace is ended by hand: the store pays
+ * back one that was paid and never ran. A workspace with a subscription was
+ * made by its first charge; a test one has none.
+ */
+export const endingPaysBack = (w: { subscription_id?: string | null; live_at?: string | null; state: string }, days: number) =>
+  days > 0 && w.subscription_id && !w.live_at && !["live", "suspended", "terminated"].includes(w.state)
+    ? "This customer paid and never had a working server, so everything they paid goes back to them by itself, and they get a mail about it."
+    : "";
 
 const sumWords = ({ sum, currency = "INR" }: MoneyBack) =>
   !sum

@@ -56,7 +56,7 @@ describe("the money rule", () => {
   it("says the offer before the rule, in one sentence used everywhere", () => {
     // Where Cloud is sold the rule carries its one exception, and only while the store promises it.
     const foot = (days?: number) => renderToStaticMarkup(createElement(PlanBoxes, { pricing: { ...defaultPricing, cloud_configured: true, money_back_days: days } })).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
-    expect(foot(7)).toContain("Payments are final, unless we can't give you a working Cloud server within 7 days.");
+    expect(foot(7)).toContain("Payments are final, unless we can't give you a working Cloud server within 7 days of your payment.");
     for (const none of [undefined, 0]) {
       expect(foot(none)).toContain(MONEY_RULE);
       expect(foot(none)).not.toContain("unless we can't");
