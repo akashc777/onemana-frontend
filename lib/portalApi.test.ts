@@ -69,6 +69,7 @@ describe("one place for every portal request", () => {
   it("signs the customer out when a change is refused for the session", async () => {
     record({}, 401);
     await expect(portalApi.moveNow("i-1")).rejects.toBeInstanceOf(PortalAuthError);
+    await expect(portalApi.newLink("i-1")).rejects.toBeInstanceOf(PortalAuthError);
     await expect(portalApi.cancelSubscription("s-1")).rejects.toBeInstanceOf(PortalAuthError);
     await expect(portalApi.downloadInvoice("inv-1", "a.pdf")).rejects.toBeInstanceOf(PortalAuthError);
   });
@@ -91,6 +92,18 @@ describe("one place for every portal request", () => {
     const stock = { state: "none", can_buy: false };
     record({ msg: "No server of this size is available right now.", status: "failed", stock }, 409);
     await expect(portalApi.changePlan("s-1", "business")).rejects.toMatchObject({ message: "No server of this size is available right now.", stock });
+    // A new first link: a refusal is an answer, with its code and how long to wait.
+    const seen = record({ msg: "Sent to asha@example.com. It works for 7 days.", data: { email: "asha@example.com", retry_after_seconds: 300 } });
+    expect(await portalApi.newLink("i-1")).toEqual({ sent: true, msg: "Sent to asha@example.com. It works for 7 days.", code: undefined, restFor: 300 });
+    expect(seen[0].url).toMatch(/\/onecamp\/portal\/instance\/i-1\/new-link$/);
+    expect(seen[0].init).toMatchObject({ method: "POST", credentials: "include" });
+    expect(seen[0].init.body).toBeUndefined();
+    record({ status: "failed", msg: "A link was asked for a moment ago.", data: { code: "too_soon", retry_after_seconds: 221 } }, 429);
+    expect(await portalApi.newLink("i-1")).toMatchObject({ sent: false, code: "too_soon", restFor: 221 });
+    record({ status: "failed", msg: "too many requests, please slow down" }, 429);
+    expect(await portalApi.newLink("i-1")).toMatchObject({ sent: false, code: undefined, restFor: 0 });
+    record({}, 502);
+    await expect(portalApi.newLink("i-1")).rejects.toThrow("The link could not be sent.");
   });
 
   it("never fails a sign-out", async () => {

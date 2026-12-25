@@ -6,6 +6,7 @@ import { diskLine } from "@/lib/diskLine";
 import { backupLine } from "@/lib/backupLine";
 import { capacityLine } from "@/lib/capacityLine";
 import { moveLine, sizeLabel } from "@/lib/moveLine";
+import { NewLink } from "@/components/account/NewLink";
 import { StorageAddon } from "@/components/account/StorageAddon";
 import {
   portalApi,
@@ -272,6 +273,8 @@ function Workspace({
       ) : (
         <p className="text-body text-foreground/80">{inst.address}</p>
       )}
+
+      <NewLink inst={inst} onSignedOut={onChanged} />
 
       {/* Only ever what the backend judged safe to show. */}
       {inst.detail && <p className="text-small text-muted-foreground">{inst.detail}</p>}
