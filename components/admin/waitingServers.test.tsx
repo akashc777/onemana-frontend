@@ -3,6 +3,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, expect, it, vi } from "vitest"
 import type { CloudWait } from "@/lib/adminApi"
+import { BackupLine, BackupsNote, useBackups } from "./BackupLine"
 import { DisputesPanel } from "./DisputesPanel"
 import { WaitingServers, WaitingServersLine } from "./WaitingServers"
 
@@ -157,7 +158,47 @@ async function disputes() {
   expect(host.querySelector("button")).toBeNull()
 }
 
+/** Whether a workspace could be brought back whole, and from when: the older copy leads. */
+async function backups() {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-25T06:00:00Z") })
+  const Page = () => {
+    const backups = useBackups()
+    return <><BackupsNote backups={backups} /><BackupLine backups={backups} slug="acme" /></>
+  }
+  const show = async (answer: () => Response) => (await draw(answer, undefined, <Page />)).host
+  const files = { files: 1204, size_bytes: 3_100_000_000, missing: 0, as_of: "2026-12-24T21:40:00Z", late: false }
+  const db = { workspace: "acme", newest: "20261224T224000Z", size_bytes: 5, keys_sealed: true, late: false }
+  const both = "Database: today, 04:10. Files: today, 03:10 (1,204 files, 3.1 GB)."
+  const late = (what: string) => ` The copy of its ${what} is late: a newer one should be there by now.`
+  const rows: [string, object, string, boolean][] = [
+    ["good, the files older", { ...db, files }, `Could be brought back as of today, 03:10 (India).${both}`, false],
+    ["the database older", { ...db, newest: "20261223T224000Z", late: true, files }, `Could be brought back as of yesterday, 04:10 (India).Database: yesterday, 04:10. Files: today, 03:10 (1,204 files, 3.1 GB).${late("database")}`, true],
+    ["files late", { ...db, files: { ...files, as_of: "2026-12-20T21:40:00Z", late: true } }, `Could be brought back as of 21 Dec 2026, 03:10 (India).Database: today, 04:10. Files: 21 Dec 2026, 03:10 (1,204 files, 3.1 GB).${late("files")}`, true],
+    ["files missing", { ...db, files: { ...files, missing: 3 } }, `Could be brought back as of today, 03:10 (India), but without 3 of its 1,204 files: they have no good copy.${both}`, true],
+    ["files never copied", { ...db, files: { ...files, as_of: undefined } }, "Couldn’t be brought back whole yet: its files have no good copy.Database: today, 04:10.", true],
+    ["no database copy", { ...db, newest: "", files }, "Couldn’t be brought back yet: there is no off-site copy of its database.Files: today, 03:10 (1,204 files, 3.1 GB).", true],
+    ["no keys", { ...db, keys_sealed: false, files }, `Couldn’t be brought back: the copy of its database has no keys beside it.${both}`, true],
+    ["an older store", db, "Off-site copy of its database: today, 04:10 (India). The store names no second copy of its files.", false],
+    ["the check stopped", { ...db, newest: "", problem: "finding the recorded copy in the store" }, "Whether it could be brought back isn’t known: the store stopped at “finding the recorded copy in the store”.", true],
+  ]
+  try {
+    for (const [name, state, said, warn] of rows) {
+      const host = await show(() => json({ data: [{ ...db, workspace: "other", newest: "" }, state], off: "", note: "" }))
+      expect(host.textContent, name).toBe(said)
+      expect(host.innerHTML.includes("text-amber-"), name).toBe(warn)
+    }
+    // The store's own sentences stand once, above the cards. A store without the list changes nothing.
+    expect((await show(() => json({ data: [], off: "off-site backups are not configured", note: "" }))).textContent).toBe("Off-site backups are not configured.")
+    expect((await show(() => json({ data: [], off: "", note: "The off-site copies stand in the region x." }))).textContent).toBe("The off-site copies stand in the region x.")
+    expect((await show(() => json({ msg: "failed to load backups" }, 500))).textContent).toBe("Failed to load backups.")
+    expect((await show(() => new Response("404 page not found", { status: 404 }))).innerHTML).toBe("")
+  } finally {
+    vi.useRealTimers()
+  }
+}
+
 it.each([
   ["lists paid orders without a server, and says yes once, at the figures shown", paidOrdersWait],
   ["says where each dispute stands, and lets nobody go without a yes", disputes],
+  ["says whether a workspace could be brought back, and from when", backups],
 ])("%s", async (_, run) => run())

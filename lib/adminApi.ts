@@ -128,6 +128,28 @@ export interface AdminDispute {
   held: boolean;
 }
 
+/** What the store holds off-site of one live workspace. */
+export interface WorkspaceBackup {
+  /** The workspace's name (its slug). */
+  workspace: string;
+  /** The newest good copy of the database, named by its time in UTC; empty when there is none. */
+  newest: string;
+  size_bytes: number;
+  keys_sealed?: boolean;
+  late: boolean;
+  /** The step that failed. */
+  problem?: string;
+  /** The uploaded files' copy. Absent on an older store, and while its place isn't made. */
+  files?: { files: number; size_bytes: number; missing: number; as_of?: string; late: boolean };
+}
+
+/** Every live workspace's copies. off: why there are none. note: what the store says about where they stand. */
+export interface WorkspaceBackups {
+  states: WorkspaceBackup[];
+  off: string;
+  note: string;
+}
+
 /** Where our record and the OVH account disagree. */
 /** What one managed-workspace update pass did. */
 export interface InstanceUpdateResult {
@@ -1015,6 +1037,14 @@ export const adminApi = {
   // Says yes to the server shown for one, at exactly these figures; the store buys within them.
   acceptCloudWait: (id: string, rentPaise: number, setupPaise: number) =>
     adminReq<unknown>(`/onecamp/admin/cloud/waiting/${encodeURIComponent(id)}/accept`, { method: "POST", json: { rent_paise: rentPaise, setup_paise: setupPaise } }),
+  // The off-site copies of every live workspace. A store without the list: none.
+  async workspaceBackups(): Promise<WorkspaceBackups> {
+    const res = await adminFetch("/onecamp/admin/backups");
+    if (res.status === 404) return { states: [], off: "", note: "" };
+    if (!res.ok) throw new Error(await refusal(res, "Could not read the backups."));
+    const { data, off, note } = (await res.json()) as { data?: WorkspaceBackup[] | null; off?: string; note?: string };
+    return { states: Array.isArray(data) ? data : [], off: off ?? "", note: note ?? "" };
+  },
   // The payments a bank asked back. null: a store that has no such list yet.
   async disputes(): Promise<AdminDispute[] | null> {
     const res = await adminFetch("/onecamp/admin/disputes");

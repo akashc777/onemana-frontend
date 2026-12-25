@@ -1,5 +1,6 @@
 "use client";
 
+import { BackupLine, BackupsNote, useBackups } from "@/components/admin/BackupLine";
 import { MachinesPanel } from "@/components/admin/MachinesPanel";
 import { WaitingServers } from "@/components/admin/WaitingServers";
 import { TerminateWorkspace } from "@/components/admin/TerminateWorkspace";
@@ -37,6 +38,7 @@ export function WorkspacesPanel() {
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const [paysBackDays, setPaysBackDays] = useState(0);
+  const backups = useBackups();
 
   const load = useCallback(async () => {
     // Asked again with the list: the promise may have been switched a moment ago.
@@ -121,6 +123,7 @@ export function WorkspacesPanel() {
         <p className="text-sm text-muted-foreground">No managed workspaces yet.</p>
       ) : (
         <div className="space-y-3">
+          <BackupsNote backups={backups} />
           {rows.map((r) => (
             <div key={r.id} className="card">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -170,6 +173,8 @@ export function WorkspacesPanel() {
                       {r.seats_counted_at ? ` · counted ${timeAgo(r.seats_counted_at)}` : ""}
                     </p>
                   )}
+
+                  <BackupLine backups={backups} slug={r.slug} />
 
                   <p className="mt-1 text-xs text-muted-foreground">
                     {r.server_ip ? `${r.provider} ${r.provider_ref} (${r.server_ip})` : "no machine yet"}
