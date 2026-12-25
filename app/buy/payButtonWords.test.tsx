@@ -143,13 +143,13 @@ describe("the pay button's words", () => {
       act(async () => {
         ;(host.querySelector("form.pay-form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
       })
-    for (const [now, unknown] of [[2500000, false], [2200000, false], [2500000, true], [2200000, true], [0, true]] as const) {
+    // `fixed`: the store went back to fixed prices while the page was open.
+    for (const [now, unknown, fixed] of [[2500000, false, false], [2200000, false, false], [2500000, true, false], [2200000, true, false], [0, true, false], [0, true, true]] as const) {
       await act(async () => root?.unmount())
       document.body.innerHTML = ""
       sessionStorage.clear()
       const paid: { quote_id?: string }[] = []
       let quotes = 0
-      let fixed = !now
       const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
       vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
         const to = String(url)
@@ -187,20 +187,22 @@ describe("the pay button's words", () => {
         expect(said(pay(buying))).toMatch(/^Subscribe for ₹22,000/)
         expect(bar()).not.toMatch(/\bsticky\b/)
         expect(shown).toHaveBeenCalledTimes(1)
-        const tryAgain = () => act(async () => [...buying.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
-        // The store went back to fixed prices meanwhile: the page is loaded
-        // again, once, and nothing is offered at the live price until then.
-        const reload = vi.fn()
-        vi.stubGlobal("location", { ...window.location, reload })
-        await tryAgain()
-        await act(async () => vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1)))
-        expect(pay(buying).disabled).toBe(true)
-        fixed = false
-        await tryAgain()
+        await act(async () => [...buying.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
         await act(async () => vi.waitFor(() => expect(pay(buying).disabled).toBe(false)))
+        if (fixed) {
+          // It sells at the fixed price in the same form: nothing typed is
+          // lost, and no quote is asked for or sent.
+          expect(said(pay(buying))).toMatch(/^Subscribe for ₹9,999/)
+          expect(buying.textContent).not.toContain("The live price did not load.")
+          await send(buying)
+          await act(async () => vi.waitFor(() => expect(paid).toHaveLength(2)))
+          expect(paid[1]).toMatchObject({ slug: "acme", email: "buyer@example.com" })
+          expect(paid[1]).not.toHaveProperty("quote_id")
+          expect(quotes).toBe(2)
+          continue
+        }
         await send(buying)
         await act(async () => vi.waitFor(() => expect(paid.map((p) => p.quote_id)).toEqual(["q1", "q3"])))
-        expect(reload).toHaveBeenCalledTimes(1)
         continue
       }
       if (unknown) await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The price you saw was no longer held, so we asked for it again.")))

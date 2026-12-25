@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCloudPrice, useNow } from "@/hooks/useCloudPrice";
 import { answers, askQuote, cloudLive, fetchQuote, notLoadedWords, quoteOutcome, type CloudChoice, type CloudPrice, type CloudQuote } from "@/lib/cloudPrice";
-import { defaultPricing, fetchPricingClient } from "@/lib/pricing";
+import { defaultPricing, fetchPricingClient, type Pricing } from "@/lib/pricing";
 
 /** Where a tab keeps its quote, so a reload keeps the price. */
 const KEPT = "cloud-quote";
@@ -19,7 +19,7 @@ const good = (q: CloudQuote | null, c: CloudChoice): q is CloudQuote => !!q && a
  * the new one goes through only if it is the same deal, and is otherwise
  * shown beside the old and waits for the buyer to accept it.
  */
-export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => void, first: CloudPrice | null, on: boolean) {
+export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => void, first: CloudPrice | null, on: boolean, onFixed: (p: Pricing) => void) {
   const live = useCloudPrice(choice, first, on);
   const now = useNow(10000);
   const [begun, setBegun] = useState(false);
@@ -143,12 +143,12 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     failed: lost,
     /**
      * The store may have gone back to fixed prices since the page was opened.
-     * There is no live price to wait for then: the page is loaded again, and
-     * sells at the fixed one.
+     * There is no live price to wait for then: the page takes the store's
+     * pricing and sells at the fixed one, with everything the buyer typed.
      */
     retry: async () => {
       const today = await fetchPricingClient();
-      if (today !== defaultPricing && !cloudLive(today)) return window.location.reload();
+      if (today !== defaultPricing && !cloudLive(today)) return onFixed(today);
       setFailed("");
       live.retry();
     },

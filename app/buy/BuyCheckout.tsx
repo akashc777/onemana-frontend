@@ -175,7 +175,11 @@ export function BuyCheckout({
   const live = isCloud ? cloudLive(pricing) : null;
   const showChoices = isCloud && !live && choices.length > 1;
   const [wanted, setWanted] = useState<CloudChoice>(initialChoice ?? choiceFromParams({}));
-  const held = useHeldPrice(wanted, setWanted, live && wanted.region === "any" && wanted.period === "month" ? priceFromSizes(live, wanted.people) : null, !!live);
+  const held = useHeldPrice(wanted, setWanted, live && wanted.region === "any" && wanted.period === "month" ? priceFromSizes(live, wanted.people) : null, !!live, (fixed) => {
+    setPricing(fixed);
+    // Who chose a year keeps it, where a yearly plan is on sale.
+    if (wanted.period === "year") setBilling("yearly");
+  });
 
   // Asking the store to hold or confirm the price is part of paying: the button says so.
   const paying = busy || (!!live && held.checking);
