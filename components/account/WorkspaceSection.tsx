@@ -88,9 +88,10 @@ export function WorkspaceSection({
   }
   if (!instances) return <div role="status" aria-label="Loading your workspace…" className="mb-10 h-40 rounded-lg bg-muted" />;
   // Paid for and without a server yet: the day the money goes back. None in time: that it has.
-  const due = subscriptions.filter((s) => s.money_back?.state === "due").map((s) => moneyBackLine(s.money_back));
-  const back = subscriptions.filter((s) => s.money_back?.state !== "due" && moneyBackLine(s.money_back));
+  const due = subscriptions.filter((s) => s.money_back?.state === "due" && s.money_back.by).map((s) => moneyBackLine(s.money_back));
   const waiting = instances.filter((i) => !i.terminal && i.state !== "live");
+  // Past its day, a set-up that is running may still finish: nothing is said until it has, or has been ended.
+  const back = subscriptions.filter(({ money_back: m }) => moneyBackLine(m) && (m?.state !== "due" || (!m.by && waiting.length === 0)));
   if (onItsWay) {
     return (
       <section className="mb-10 flex items-center gap-5 rounded-2xl bg-card shadow-e1 p-5 sm:p-6">

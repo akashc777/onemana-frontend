@@ -14,7 +14,7 @@ import type { Pricing } from "./pricing";
 export interface MoneyBack {
   /** due: the workspace waits for its server; sent: the money is on its way; done: it has gone back. */
   state: string;
-  /** The day it goes back if no server has come. */
+  /** The day it goes back if no server has come; none once that day is over. */
   by?: string;
   /** In the smallest unit of the currency that was charged. */
   sum?: number;
@@ -64,6 +64,7 @@ const sumWords = ({ sum, currency = "INR" }: MoneyBack) =>
 /** What the account says of it; nothing for a state this page doesn't know. */
 export function moneyBackLine(m: MoneyBack | undefined): string {
   if (m?.state === "due" && m.by) return `If your server isn't ready by ${formatDay(m.by)}, we send back everything you paid. You don't have to ask.`;
+  if (m?.state === "due") return "No working server came in time, so we're sending back everything you paid. You don't have to ask.";
   const sent = m?.state === "done" && m.at ? `we sent back ${sumWords(m)} on ${formatDay(m.at)}` : m?.state === "sent" || m?.state === "done" ? `we've sent back ${sumWords(m)}` : "";
   return sent && `No working server came in time, so ${sent}. Your bank usually shows it within 5 to 7 working days. Your subscription has ended and nothing more is charged.`;
 }

@@ -147,12 +147,14 @@ describe("the workspace card past the number its plan is sized for", () => {
     const due = says({ ...back, state: "due" }, waiting);
     expect(due).toContain("If your server isn't ready by 1 Jan 2027, we send back everything you paid. You don't have to ask.");
     expect(due).not.toContain("Order again");
+    // The day is over and it has been ended, but the money hasn't left yet.
+    expect(says({ state: "due" }, ended)).toContain("No working server came in time, so we're sending back everything you paid. You don't have to ask.");
     const sent = says({ ...back, state: "sent" }, ended, "onecamp_cloud_team_yearly");
     expect(sent).toContain(`No working server came in time, so we've sent back ₹9,999. ${after}`);
     expect(sent).toMatch(/<a [^>]*href="\/buy\?plan=cloud&amp;billing=yearly"[^>]*>Order again<\/a>/);
     expect(says({ ...back, sum: 10950, currency: "USD", state: "done", at: "2027-01-01T06:30:00Z" }, ended)).toContain(`No working server came in time, so we sent back $109.50 on 1 Jan 2027. ${after}`);
     for (const [m, inst] of [[undefined, waiting], [undefined, ended], [{ ...back, state: "later" }, ended], [{ state: "due" }, waiting]] as const) {
-      expect(says(m, inst)).not.toMatch(/sen[dt] back|Order again/);
+      expect(says(m, inst)).not.toMatch(/sen(d|t|ding) back|Order again/);
     }
   });
 });
