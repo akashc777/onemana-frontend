@@ -25,9 +25,11 @@ export interface SizeOrder {
  * live price: the checkout's own picker, price and rule. Nothing is changed at
  * a price the customer has not seen.
  */
-export function ChangeSize({ id, sub, pricing, onFixed, disabled, confirm, onOrder }: {
+export function ChangeSize({ id, sub, email, pricing, onFixed, disabled, confirm, onOrder }: {
   id: string;
   sub: PortalSubscription;
+  /** The signed-in customer's address. */
+  email: string;
   pricing: Pricing;
   onFixed: (p: Pricing) => void;
   /** While any money action runs on the page. */
@@ -53,7 +55,7 @@ export function ChangeSize({ id, sub, pricing, onFixed, disabled, confirm, onOrd
   return (
     <div id={id} className="mt-4 grid gap-5 border-t border-border pt-4">
       <CloudControls pricing={pricing} choice={wanted} onChange={setWanted} price={price} />
-      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={wanted.people} customer /> : <NoPriceNow pricing={pricing} price={price} choice={wanted} onChange={setWanted} customer />)}
+      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={wanted.people} customer /> : <NoPriceNow pricing={pricing} price={price} choice={wanted} onChange={setWanted} customer email={email} />)}
       {(held.changed || held.failed) && <HeldNote pricing={pricing} held={held} />}
       {same ? (
         <p className="m-0 text-small text-muted-foreground">You have this size already, at the price you bought it for. Choose another number of people, or another period.</p>

@@ -219,7 +219,10 @@ export function asPrice<T extends CloudPrice>(json: unknown): T | null {
   const sold = typeof body.price_paise === "number" && body.price_paise > 0 && !!body.size && !!body.server_region;
   if (!sold && !body.reason) return null;
   // The store names every country it sells in, with no sum where it has no machine now: those can't be bought.
-  return { ...body, regions: body.regions.filter((r) => typeof r.price_paise === "number") };
+  const regions = body.regions.filter((r) => typeof r.price_paise === "number");
+  if (!sold) return { ...body, regions };
+  // The price's own country costs what the price says, also where the list beside it was read earlier.
+  return { ...body, regions: regions.map((r) => (r.code === body.server_region!.code ? { ...r, price_paise: body.price_paise! } : r)) };
 }
 
 /** The store takes so many questions a minute from one place. */
@@ -304,9 +307,9 @@ export function peopleWords(n: number): string {
  * `customer`: their workspace runs already, so a change orders one only when
  * it needs another machine, and that isn't always today.
  */
-export function freeLine(p: CloudPrice, customer = false): string {
+export function availableLine(p: CloudPrice, customer = false): string {
   if (!p.server_region) return "";
-  return `A server for ${peopleWords(p.people)} is free ${inCountry(p.server_region.name)}.${customer ? "" : " We order it the moment you pay."}`;
+  return `A server for ${peopleWords(p.people)} is available ${inCountry(p.server_region.name)}.${customer ? "" : " We order it the moment you pay."}`;
 }
 
 /** What that server is made of. */
@@ -332,7 +335,7 @@ export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: stri
     return { title: "Write to us", text: `We size a workspace for ${c.people.toLocaleString("en-US")} people by hand. Tell us about your team and we answer with a price.` };
   if (reason === "out_of_stock")
     return {
-      title: `No server of this size is free ${countryName ? `${inCountry(countryName)} ` : ""}right now.`,
+      title: `No server of this size is available ${countryName ? `${inCountry(countryName)} ` : ""}right now.`,
       until: customer ? "Your plan stays as it is until one is." : "We don't take your money until one is.",
       text: `We can't say yet what ${countryName ? `a server ${inCountry(countryName)}` : "one"} will cost.`,
     };

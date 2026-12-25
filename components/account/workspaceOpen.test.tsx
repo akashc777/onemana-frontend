@@ -127,9 +127,13 @@ it("offers another country only while the store says that is open, and says its 
   expect(host.textContent).not.toContain("We will email you when it is ready")
 
   await choose("United Kingdom")
+  // Switched on it stands out in the dark too, and only then.
+  expect([go().disabled, go().className.includes("dark:enabled:bg-line-3")]).toEqual([false, true])
   await act(async () => go().click())
   expect(asked).toEqual([["/instance/i1/country", JSON.stringify({ region: "gb" })]])
   expect(host.querySelector("form [role=status]")?.textContent).toBe("Saved. We look for a server there now.")
+  const mail = () => host.querySelector('form a[href="mailto:support@onemana.dev"]')
+  expect(mail()).toBeNull()
 
   // Settled meanwhile: the choice goes, the reason stays.
   open = waiting
@@ -138,5 +142,6 @@ it("offers another country only while the store says that is open, and says its 
   await act(async () => go().click())
   expect(asked[1]).toEqual(["/instance/i1/country", JSON.stringify({ region: "any" })])
   expect(host.querySelector("form [role=alert]")?.textContent).toBe("You can choose another country here only while a person is preparing your server.")
+  expect(mail()?.textContent).toBe("support@onemana.dev")
   expect(host.querySelector("[role=combobox]")).toBeNull()
 })

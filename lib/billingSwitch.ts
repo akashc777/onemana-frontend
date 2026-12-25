@@ -89,7 +89,7 @@ export function sizeConfirm(q: CloudPrice, from: SizedFrom, say: Say, now = Date
     q.people === from.seats
       ? ` Your workspace stays on the server it has${here ? `, ${inCountry(here.name)}` : ""}.`
       : here && there?.code === here.code
-        ? ` Your server stays ${inCountry(here.name)}, also when it has to be another machine.`
+        ? ` Your server stays ${inCountry(here.name)}. If you need a bigger machine, we move your workspace to one there.`
         : there
           ? `${here ? ` Your server stands ${inCountry(here.name)} now.` : ""} If your workspace needs another server, that one stands ${inCountry(there.name)}.`
           : "";

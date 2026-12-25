@@ -152,7 +152,7 @@ export function AccountDashboard({
         {tab === "overview" && <WorkspaceSection onReload={onReload} onUpgrade={() => choose("subscription")} subscriptions={overview.subscriptions} initial={instances} />}
         {tab === "overview" && <OverviewTab overview={overview} onOpen={choose} />}
         {tab === "invoices" && <InvoicesTab customer={c.id} />}
-        {tab === "subscription" && <SubscriptionTab initial={overview.subscriptions} onChanged={onReload} />}
+        {tab === "subscription" && <SubscriptionTab initial={overview.subscriptions} email={c.email} onChanged={onReload} />}
         {tab === "billing" && <BillingTab overview={overview} onChanged={onReload} />}
       </div>
     </div>
@@ -416,7 +416,7 @@ function planCodeFor(to: string): string | undefined {
   return cloudPlanCode(to === "business" ? "business" : to === "yearly" ? "yearly" : "monthly");
 }
 
-function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]; onChanged: () => void }) {
+function SubscriptionTab({ initial, email, onChanged }: { initial: PortalSubscription[]; email: string; onChanged: () => void }) {
   const [subs, setSubs] = useState<PortalSubscription[]>(initial);
   // The one action running on the page, and on which subscription. Its own
   // button says so; every other money button, on every subscription, waits,
@@ -654,7 +654,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
           </div>
 
           {s.can_change_size && sizing === s.id && cloudLive(pricing) && (
-            <ChangeSize id={sizeId} sub={s} pricing={pricing} onFixed={setPricing} disabled={waiting} confirm={confirm} onOrder={(order) => changeSize(s, order)} />
+            <ChangeSize id={sizeId} sub={s} email={email} pricing={pricing} onFixed={setPricing} disabled={waiting} confirm={confirm} onOrder={(order) => changeSize(s, order)} />
           )}
 
           {note[s.id] && (

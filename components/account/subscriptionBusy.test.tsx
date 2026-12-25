@@ -170,9 +170,10 @@ describe("a subscription's buttons while one action runs", () => {
       price_paise: paise, price_with_gst_paise: Math.round(paise * 1.18), months: 1, per_person_paise: Math.round(paise / people), read_at, stale: false, reason: "",
       quote_id: `q-${paise}`, held_until: new Date(Date.now() + 1800000).toISOString(),
     })
+    let none = {}
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
       const people = Number(new URL(url, "http://x").searchParams.get("people")) || (JSON.parse(String(init?.body ?? "{}")) as { people?: number }).people || 30
-      return new Response(JSON.stringify(priced(people, 2550000)), { status: 200 })
+      return new Response(JSON.stringify({ ...priced(people, 2550000), ...none }), { status: 200 })
     }))
     const sent: unknown[] = []
     const sized = { ...sub("s9"), plan_code: "onecamp_cloud_team", switch_options: undefined, can_change_size: true, price_paise: 2200000 }
@@ -232,6 +233,12 @@ describe("a subscription's buttons while one action runs", () => {
       await until(() => expect(again.textContent).toContain(detail))
       expect(again.textContent).not.toContain("Switches to")
     }
+    // No server of the size: the countries that have one, and the wait list starts from the customer's own address.
+    none = { region: { code: "ca", name: "Canada" }, server_region: null, regions: [{ code: "fr", name: "France", price_paise: 2550000 }], price_paise: null, price_with_gst_paise: null, reason: "out_of_stock" }
+    const out = await mount([{ ...sized, server_region: { code: "ca", name: "Canada" } }])
+    await ready(/Change the number of people/, out)
+    await until(() => expect(out.textContent).toContain("No server of this size is available in Canada right now.Your plan stays as it is until one is.Available now in:France"))
+    expect(out.querySelector<HTMLInputElement>("input[type=email]")?.value).toBe("meera@example.com")
     // Read again later, the card says it; a price of the plan's own is said in words.
     const later = await mount([{ ...sized, pending_label: "35 people", price_paise: null, server_region: { code: "ca", name: "Canada" } }])
     await until(() => expect(later.textContent).toContain("You keep the price you bought at. Next payment on"))

@@ -12,7 +12,7 @@ import { useDayPricing } from "@/hooks/useDayPricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { useNow } from "@/hooks/useCloudPrice";
 import {
-  MOST_PEOPLE, USUAL_PEOPLE, WAIT_KEEPS, besideTools, chargedOf, chargedPaise, freeLine, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
+  MOST_PEOPLE, USUAL_PEOPLE, WAIT_KEEPS, availableLine, besideTools, chargedOf, chargedPaise, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
   type CloudChoice, type CloudLive, type CloudPeriod, type CloudPrice, type NoPrice,
 } from "@/lib/cloudPrice";
 import { FREE_SEATS } from "@/lib/freePlan";
@@ -161,7 +161,7 @@ export function LivePrice({ pricing, price, asking, people, why, customer }: { p
           </p>
         )}
       </div>
-      <p className="mt-4 min-h-5 text-body font-[560] text-foreground">{freeLine(price, customer)}</p>
+      <p className="mt-4 min-h-5 text-body font-[560] text-foreground">{availableLine(price, customer)}</p>
       <p className="mt-1 text-small text-muted-foreground">
         {machineLine(price)} {price.size && `This size carries up to ${price.size.people_to} people. `}
         {asking ? `Checking the price for ${people.toLocaleString("en-US")}…` : readLine(price.read_at, now)}
@@ -170,9 +170,9 @@ export function LivePrice({ pricing, price, asking, people, why, customer }: { p
   );
 }
 
-/** No price: why, the countries that do have a server, and the wait list. `customer`: on the account page, where they have a licence and a running workspace already. */
-export function NoPriceNow({ pricing, price, choice, onChange, customer }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void; customer?: boolean }) {
-  const [email, setEmail] = useState("");
+/** No price: why, the countries that do have a server, and the wait list. `customer`: on the account page, where they have a licence and a running workspace already. `email`: the address the wait list starts from, when it is known. */
+export function NoPriceNow({ pricing, price, choice, onChange, customer, email: known = "" }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void; customer?: boolean; email?: string }) {
+  const [email, setEmail] = useState(known);
   const [sent, setSent] = useState<"" | "sending" | "yes">("");
   const [wrong, setWrong] = useState("");
   const words = noPriceWords(price.reason as NoPrice, choice, price.region?.code === "any" ? undefined : price.region?.name, customer);
@@ -181,7 +181,7 @@ export function NoPriceNow({ pricing, price, choice, onChange, customer }: { pri
     <div aria-live="polite" className="min-w-0">
       <p className="text-body-lg font-[620] text-foreground">{words.title}</p>
       {words.until && <p className="mt-1 text-body text-foreground">{words.until}</p>}
-      {others.length > 0 && <p className="mt-3 text-small text-foreground">There is one in {others.length === 1 ? "another country" : "other countries"}:</p>}
+      {others.length > 0 && <p className="mt-3 text-small text-foreground">Available now in:</p>}
       {others.length > 0 && (
         <ul className="mt-1 grid gap-1">
           {others.map((r) => (

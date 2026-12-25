@@ -55,7 +55,7 @@ describe("plan change words", () => {
     expect(bigger).toContain("It starts now: Razorpay charges the difference for the rest of this month today, about ₹1,694.");
     expect(bigger).toContain("we do not offer refunds");
     expect(bigger).not.toMatch(/If that is|Nothing is charged/);
-    expect(sizeConfirm({ ...q, server_region: ca }, { ...month, next_due_date: null }, say, at)).toMatch(/stays in Canada, also when it has to be another machine\..*this month today\. Payments/);
+    expect(sizeConfirm({ ...q, server_region: ca }, { ...month, next_due_date: null }, say, at)).toMatch(/stays in Canada\. If you need a bigger machine, we move your workspace to one there\..*this month today\. Payments/);
     // No dearer, or another period: nothing leaves today, and the day it starts is named.
     for (const [to, from] of [[{ ...q, price_paise: 2200000 }, month], [{ ...q, people: 30, period: "year" as const, price_paise: 28050000 }, month]] as const) {
       expect(sizeStartsNow(to, from)).toBe(false);

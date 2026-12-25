@@ -396,7 +396,7 @@ function OtherCountry({ inst, onChanged }: { inst: PortalInstance; onChanged: ()
             onChange={setRegion}
             options={(inst.regions ? [CLOUD_COUNTRIES[0], ...inst.regions] : CLOUD_COUNTRIES).map((c) => ({ value: c.code, label: c.name }))}
           />
-          <button type="submit" disabled={busy || !region || region === asked} className={buttonClasses("ghost", "md", "max-sm:w-full")}>
+          <button type="submit" disabled={busy || !region || region === asked} className={buttonClasses("ghost", "md", "max-sm:w-full dark:enabled:bg-line-3")}>
             {busy ? "Saving…" : "Look for a server there"}
           </button>
         </div>
@@ -406,6 +406,11 @@ function OtherCountry({ inst, onChanged }: { inst: PortalInstance; onChanged: ()
         <p role={said.refused ? "alert" : "status"} className={`text-small ${said.refused ? "text-warning-ink" : "text-foreground"}`}>
           {sentence(said.text)}
         </p>
+      )}
+      {said?.refused && (
+        <a href={`mailto:${SUPPORT}`} className="link inline-flex min-h-11 items-center text-small">
+          {SUPPORT}
+        </a>
       )}
     </form>
   );
