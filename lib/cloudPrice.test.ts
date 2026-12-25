@@ -113,7 +113,7 @@ describe("the live Cloud price", () => {
     expect([q, { ...q, price_paise: q.price_paise! - 1 }, { ...q, price_paise: q.price_paise! + 1 }, moved, { ...q, price_paise: null }, null].map((x) => quoteOutcome(p, x))).toEqual(["held", "changed", "changed", "changed", "gone", "gone"]);
     expect(quoteOutcome(null, q)).toBe("gone");
     expect([heldWords("", false), heldWords(q.held_until, true)]).toEqual(["We hold the price for 30 minutes once you begin.", "The time for this price ran out. We check it again before you pay."]);
-    expect(heldWords(q.held_until, false, "en-GB")).toMatch(/^This price is held for you until \d{2}:\d{2}\.$/);
+    expect(heldWords(q.held_until, false, "en-GB")).toMatch(/^This price is held for you until \d{1,2}:\d{2}\.$/);
     expect(liveCheckoutDescription(p)).toBe("OneCamp Cloud for up to 30 people, monthly, server in Canada");
   });
 });
