@@ -98,7 +98,7 @@ const RIVAL_PAINT: Record<string, Paint> = { slack: "chat", notion: "docs" };
 /** The drawer each audience's sheet is painted in. */
 const AUDIENCE_PAINT: Record<string, Paint> = { agencies: "chat", india: "calendar", compliance: "agents" };
 
-const LEGAL_ICON: Record<string, "doc" | "receipt" | "shield" | "key"> = { "privacy-policy": "shield", "terms-of-service": "doc", "refund-policy": "receipt", "taxes-on-services": "receipt", "account-ownership-policy": "key" };
+const LEGAL_ICON: Record<string, "doc" | "receipt" | "shield" | "key"> = { "privacy-policy": "shield", security: "shield", "terms-of-service": "doc", "refund-policy": "receipt", "taxes-on-services": "receipt", "account-ownership-policy": "key" };
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 

@@ -125,6 +125,7 @@ export const footerLinks = {
     { label: "Your account", href: "/account" },
     { label: "Terms of service", href: "/terms-of-service" },
     { label: "Privacy policy", href: "/privacy-policy" },
+    { label: "Security", href: "/security" },
     { label: "Refund policy", href: "/refund-policy" },
     { label: "Account ownership policy", href: "/account-ownership-policy" },
     { label: "Tax and invoices", href: "/taxes-on-services" },

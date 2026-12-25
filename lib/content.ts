@@ -393,5 +393,5 @@ export const lifetimeBenefits = [
 export const planHighlights = {
   free: ["Chat, docs, projects, calls and agents", "Your server, one command", "Updates within your major version"],
   lifetime: [`${PEOPLE.licence}, no per-seat fees`, "SSO, LDAP, SCIM and audit export", "Commercial licence, no AGPL duties", "Email support from the person who builds it"],
-  cloud: ["Your own machine, no shared database", "SSL, monitoring and backups handled", "A model on your server, no key needed"],
+  cloud: ["Your own machine, no shared database", "SSL and monitoring handled, nightly backups on your machine", "A model on your server, no key needed"],
 } as const;

@@ -1,4 +1,4 @@
-**Effective 16 October 2026.** This policy covers onemana.dev, the OneCamp demo, the account page and OneCamp Cloud. It is run by OneMana Solutions (OPC) Private Limited, Bengaluru, India (“we”). Questions or requests: [support@onemana.dev](mailto:support@onemana.dev).
+**Effective 25 December 2026.** This policy covers onemana.dev, the OneCamp demo, the account page and OneCamp Cloud. It is run by OneMana Solutions (OPC) Private Limited, Bengaluru, India (“we”). Questions or requests: [support@onemana.dev](mailto:support@onemana.dev).
 
 ### The short version
 
@@ -40,7 +40,7 @@ You sign in with a one-time code sent to your email. Signing in sets one cookie 
 
 ### OneCamp Cloud
 
-If we host a workspace for you, its content belongs to you and we process it only to run the service. It is stored on servers rented from OVHcloud, and we do not read it, except when you ask for help or to keep the service running and secure.
+If we host a workspace for you, its content belongs to you and we process it only to run the service. It is stored on servers rented from OVHcloud, and we do not read it, except when you ask for help or to keep the service running and secure. What is backed up, and what we do not do, is on the page called [Security](/security).
 
 ### Self-hosted OneCamp
 
@@ -50,9 +50,9 @@ A OneCamp server you run yourself does not contact us on its own. It checks for 
 
 - **Razorpay** processes payments.
 - **Resend** delivers our emails, and those of Cloud workspaces.
-- **Vercel** hosts this website, and the web app of Cloud workspaces.
+- **Vercel** hosts the web app of Cloud workspaces.
 - **Cloudflare** protects and routes traffic to our servers.
-- **OVHcloud** provides our servers, and the servers for Cloud workspaces.
+- **OVHcloud** provides our servers, including the one this website runs on, and the servers for Cloud workspaces.
 
 Each receives only what it needs for that job.
 

@@ -191,6 +191,14 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
             <a href={a.proof.href} className="au-link">
               {a.proof.label}
             </a>
+            {a.slug === "compliance" && (
+              <>
+                {", "}
+                <a href="/security" className="au-link">
+                  Security
+                </a>
+              </>
+            )}
           </p>
         )}
       </Section>

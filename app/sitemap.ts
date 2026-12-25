@@ -25,6 +25,7 @@ const STATIC_ROUTES = [
   "/about",
   "/terms-of-service",
   "/privacy-policy",
+  "/security",
   "/refund-policy",
   "/account-ownership-policy",
   "/taxes-on-services",

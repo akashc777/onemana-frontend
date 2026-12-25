@@ -3,6 +3,7 @@ import termsOfService from "@/content/legal/terms-of-service.md?raw";
 import refundPolicy from "@/content/legal/refund-policy.md?raw";
 import taxesOnServices from "@/content/legal/taxes-on-services.md?raw";
 import accountOwnershipPolicy from "@/content/legal/account-ownership-policy.md?raw";
+import security from "@/content/legal/security.md?raw";
 import type { Metadata } from "next";
 import { renderMarkdown } from "./markdown";
 import { pageMetadata } from "./pageMetadata";
@@ -39,18 +40,20 @@ export interface LegalPage {
   updated: string;
 }
 
-const NOTE = 'If you have any questions about this policy, please contact us at <a href="mailto:support@onemana.dev" class="link">support@onemana.dev</a>.';
+const note = (kind: string) => `If you have any questions about this ${kind}, please contact us at <a href="mailto:support@onemana.dev" class="link">support@onemana.dev</a>.`;
 
-function legalPage(title: string, subtitle: string, source: string, updated: string): LegalPage {
-  return { title, subtitle, source, bodyHtml: renderMarkdown(source), note: NOTE, updated };
+function legalPage(title: string, subtitle: string, source: string, updated: string, kind = "policy"): LegalPage {
+  return { title, subtitle, source, bodyHtml: renderMarkdown(source), note: note(kind), updated };
 }
 
 export const legalPages: Record<string, LegalPage> = {
-  "privacy-policy": legalPage("Privacy policy", "What we collect, why, and for how long.", privacyPolicy, "2026-10-16"),
+  "privacy-policy": legalPage("Privacy policy", "What we collect, why, and for how long.", privacyPolicy, "2026-12-25"),
   "terms-of-service": legalPage("Terms of service", "", termsOfService, "2026-10-16"),
   "refund-policy": legalPage("Refund policy", "", refundPolicy, "2026-06-10"),
   "taxes-on-services": legalPage("Tax and invoices", "", taxesOnServices, "2026-10-15"),
   "account-ownership-policy": legalPage("Account ownership policy", "", accountOwnershipPolicy, "2026-10-16"),
+  // Not a policy: what we do and what we do not, each line read in the code first.
+  security: legalPage("Security", "Who can reach your data, what is backed up, and what we do not do.", security, "2026-12-25", "page"),
 };
 
 /** A legal page's tab title and canonical address: its own name, as its H1 says it. */

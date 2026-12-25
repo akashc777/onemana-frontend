@@ -77,7 +77,7 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="sm:grid sm:grid-cols-5 sm:gap-x-6 lg:gap-x-8">
+          <div className="sm:grid sm:grid-cols-5 sm:gap-x-6 lg:gap-x-8 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
             {Object.entries(footerLinks).map(([group, links]) => (
               <Group key={group} title={group} links={links as readonly FooterLink[]} wide={links.length > 8} />
             ))}

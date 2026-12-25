@@ -237,7 +237,7 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                                     per=" a year"
                                 />
                             </Link>
-                            , hosted, backed up and updated for you.
+                            , hosted and updated for you, its databases backed up every night.
                         </>
                     ) : null
                 })()}
