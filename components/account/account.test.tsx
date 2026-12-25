@@ -161,7 +161,7 @@ describe("the workspace card past the number its plan is sized for", () => {
     const twice = [["onecamp_cloud_team", "2026-12-01T09:00:00Z"], ["onecamp_cloud_business", "2026-12-20T09:00:00Z"], ["onecamp_cloud_team_yearly", "2026-12-10T09:00:00Z"]].map(
       ([plan, created_at], i): PortalSubscription => ({ ...sub(plan, []), id: `s${i}`, created_at, status: "cancelled", money_back: { ...back, state: "done" } }));
     expect(card(twice, ended).match(/everything you paid \(₹9,999\)/g)).toHaveLength(3);
-    expect(card(twice, ended).match(/<a [^>]*>Order again/g)).toEqual([expect.stringContaining('size=business"')]);
+    expect(card(twice, ended).match(/<a [^>]*>Order again/g)).toEqual([expect.stringMatching(/(?=.*size=business")(?=.*ui-btn-primary)/)]);
     // More than one order: each sentence begins with its own order's day, beside a workspace that runs or waits too.
     for (const day of ["1 Dec 2026", "20 Dec 2026", "10 Dec 2026"]) expect(card(twice, ended)).toContain(`Your order of ${day}: no working server came in time`);
     const next: PortalSubscription = { ...sub("onecamp_cloud_team", []), id: "s9", created_at: "2026-12-25T09:00:00Z" };

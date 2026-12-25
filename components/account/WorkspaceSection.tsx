@@ -137,7 +137,7 @@ export function WorkspaceSection({
           <div key={s.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <p className="min-w-0 text-small text-foreground sm:flex-1">{says(s)}</p>
             {s === newest && instances.every((i) => i.terminal) && (
-              <Link href={cloudBuyHref((["yearly", "business"] as const).find((b) => cloudPlanCode(b) === s.plan_code) ?? "monthly")} className={buttonClasses("ghost", "md", "max-sm:w-full")}>
+              <Link href={cloudBuyHref((["yearly", "business"] as const).find((b) => cloudPlanCode(b) === s.plan_code) ?? "monthly")} className={buttonClasses("brand", "md", "max-sm:w-full")}>
                 Order again
               </Link>
             )}
