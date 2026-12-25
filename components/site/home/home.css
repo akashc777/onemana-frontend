@@ -210,7 +210,7 @@ li:first-child .hm-part::before { border-radius: 5px 0 0 5px; } li:last-child .h
 .hm-box::before { content: ""; position: absolute; inset: auto 0 100%; height: 34px; background: color-mix(in oklab, var(--c) 72%, white); clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); }
 .hm-box h3 { margin-bottom: 14px; font: 700 26px/1 var(--fig); letter-spacing: -0.03em; } .hm-box[data-area="calendar"] h3 { font-size: 38px; }
 .hm-fits { margin-top: 12px !important; font-weight: 620; }
-.hm-list { margin: 10px 0 14px; } .hm-list li { padding-left: 20px; position: relative; } .hm-list li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 9px; height: 5px; border: solid currentColor; border-width: 0 0 2px 2px; rotate: -45deg; }
+.hm-box .hm-list { margin: 10px 0 14px; } .hm-list li { padding-left: 20px; position: relative; } .hm-list li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 9px; height: 5px; border: solid currentColor; border-width: 0 0 2px 2px; rotate: -45deg; }
 .hm-gets { margin-bottom: 18px !important; }
 .hm-rule { position: relative; margin-top: 44px; font-size: 17px; line-height: 26px; } .hm-rule p + p { margin-top: 6px; color: rgb(var(--foreground)); }
 
