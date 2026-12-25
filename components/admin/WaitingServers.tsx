@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { adminApi, type CloudWait } from "@/lib/adminApi";
 import { CLOUD_COUNTRIES } from "@/lib/cloudPrice";
 import { formatDateTime, formatINR, timeAgo } from "@/lib/format";
+import { sentence } from "@/lib/workspaceAddress";
 
 // Cloud orders that are paid and have no server yet. The store buys within what
 // was paid for; when nothing in stock fits that, a person decides here. The
@@ -112,7 +113,7 @@ function WaitingRow({ w, onChanged }: { w: CloudWait; onChanged: () => Promise<v
         <>
           <p className="text-sm text-amber-700 dark:text-amber-300">Not bought by itself: {w.why}.</p>
           {m && (
-            <button onClick={() => void accept()} disabled={busy} className="btn-primary px-4 py-2 text-sm disabled:opacity-40">
+            <button onClick={() => void accept()} disabled={busy} className="btn-brand h-auto min-h-11 whitespace-normal px-4 py-2 text-sm disabled:opacity-40 max-sm:w-full sm:min-h-9">
               {busy ? "Saving…" : `Order it at ${figures}`}
             </button>
           )}
@@ -120,7 +121,7 @@ function WaitingRow({ w, onChanged }: { w: CloudWait; onChanged: () => Promise<v
       )}
       {refused && (
         <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
-          {refused}
+          {sentence(refused)}
         </p>
       )}
     </li>

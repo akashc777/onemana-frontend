@@ -65,7 +65,7 @@ it("lists paid orders without a server, and says yes once, at the figures shown"
   now = { ...wait, machine: { ...machine, rent_paise: 900000 } }
   await act(async () => { button()!.click(); button()!.click() })
   expect(posts).toEqual([{ url: expect.stringContaining("/onecamp/admin/cloud/waiting/s1/accept"), body: JSON.stringify({ rent_paise: 800000, setup_paise: 800000 }) }])
-  expect(host.querySelector("[role=alert]")?.textContent).toContain("the next one costs more")
+  expect(host.querySelector("[role=alert]")?.textContent).toBe("That server is gone and the next one costs more; look at the new figures and decide again.")
   expect(button()?.textContent).toContain("₹9,000.00 a month")
 
   // Taken: no button, also while the list still shows the order as it was.

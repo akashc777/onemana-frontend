@@ -139,7 +139,7 @@ export const onecampRow: Omit<Rival, "theyWin" | "source" | "also"> & { theyWin?
     name: "OneCamp",
     openSource: true,
     what: "Chat, docs, projects, tables, video, calendar, Gmail and agents in one workspace. Open source (AGPL-3.0)",
-    billing: `Free and open source to self-host. A ready-made release, free for up to ${FREE_SEATS} people. One licence for ${PEOPLE.licence.toLowerCase()}, or a flat monthly cloud`,
+    billing: `Free and open source to self-host. A ready-made release, free for up to ${FREE_SEATS} people. One licence for ${PEOPLE.licence.toLowerCase()}, or Cloud by the month`,
     agents: "The live permissions of the person they act for, with refusals written to a hash chain before the action. The same for any MCP agent, local models included, and for AG-UI and A2A agents",
 }
 

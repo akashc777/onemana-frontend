@@ -40,7 +40,7 @@ export function CloudControls({ pricing: page, choice, onChange, price, usual }:
   const gone = choice.region !== "any" && !countries.some((r) => r.code === choice.region);
   const nudge = "inline-flex size-11 shrink-0 items-center justify-center rounded-md text-foreground disabled:opacity-40";
   return (
-    <div className="grid gap-5">
+    <div className="grid content-start gap-5">
       <div>
         <label htmlFor={id} className={FIELD_LABEL}>How many people?</label>
         <div className="flex items-center gap-1">
@@ -125,11 +125,11 @@ export function TablePrice({ pricing, inr, lead, per = "", beforeGst, licence }:
 }
 
 /** A price at the end of a row: the reader's own money, and under it the rupee charge with what else the row says. */
-export function RowPrice({ pricing: page, paise, note }: { pricing: Pricing; paise: number; note?: string }) {
+export function RowPrice({ pricing: page, paise, per, note }: { pricing: Pricing; paise: number; per?: string; note?: string }) {
   const region = useVisitorRegion();
   const pricing = useDayPricing(page);
   const p = displayPrice(pricing, chargedPaise(paise, region?.inIndia) / 100, region);
-  const under = [p.charge && `Charged as ${p.charge}`, note].filter(Boolean).join(", ");
+  const under = [[p.charge && `Charged as ${p.charge}`, per].filter(Boolean).join(" "), note].filter(Boolean).join(", ");
   return (
     <span className="text-right tabular-nums">
       <span className="block text-body font-[560] text-foreground">{p.approx && <About />}{p.figure}</span>
@@ -185,8 +185,8 @@ export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pric
           {others.map((r) => (
             <li key={r.code}>
               <button type="button" onClick={() => onChange({ ...choice, region: r.code })} {...ix("row")} className="flex min-h-11 w-full items-center justify-between gap-4 rounded-md px-3 text-left text-body text-foreground">
-                <span>{r.name}</span>
-                <RowPrice pricing={pricing} paise={r.price_paise} note={price.period === "year" ? "a year" : "a month"} />
+                <span className="link">{r.name}</span>
+                <RowPrice pricing={pricing} paise={r.price_paise} per={price.period === "year" ? "a year" : "a month"} />
               </button>
             </li>
           ))}
@@ -214,7 +214,7 @@ export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pric
         >
           <div>
             <Field label="Your email" error={wrong ? { id: "cloud-wait-error", text: wrong } : null}>
-              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={wrong ? true : undefined} aria-describedby={wrong ? "cloud-wait-error cloud-wait-keeps" : "cloud-wait-keeps"} className="ui-field w-full" />
+              <input type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setWrong(""); }} aria-invalid={wrong ? true : undefined} aria-describedby={wrong ? "cloud-wait-error cloud-wait-keeps" : "cloud-wait-keeps"} className="ui-field w-full" />
             </Field>
             {/* Always there, beside an error too: it says what the address is kept for. */}
             <span id="cloud-wait-keeps" className={FIELD_HINT}>{WAIT_KEEPS}</span>

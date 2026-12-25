@@ -40,6 +40,9 @@ describe("the live Cloud price", () => {
     const inFrance = { ...refused, region: { code: "fr", name: "France" } };
     expect(sizesBeside(live.sizes, { ...inFrance, regions: [{ code: "ca", name: "Canada", price_paise: 2550000 }] })).toBe(live.sizes);
     expect(shown(live.sizes, inFrance)).toEqual(gone);
+    // Refused in the very country the list names: the cheapest other one stands there, by the month.
+    const inCanada = (times: number, period: "month" | "year") => sizesBeside(live.sizes, { ...refused, period, region: { code: "ca", name: "Canada" }, regions: [{ code: "de", name: "Germany", price_paise: 2650000 * times }, { code: "fr", name: "France", price_paise: 2550000 * times }] })[1];
+    expect([inCanada(1, "month"), inCanada(11, "year")]).toEqual([2, 1].map(() => ({ code: "s100", people_to: 100, price_paise: 2550000, region_name: "France" })));
     expect([sizesBeside(live.sizes, null), sizesBeside(live.sizes, priceFromSizes(live, 30)), sizesBeside(live.sizes, { ...refused, reason: "not_read" })]).toEqual([live.sizes, live.sizes, []]);
   });
 

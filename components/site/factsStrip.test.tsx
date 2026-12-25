@@ -35,7 +35,7 @@ describe("the facts strip", () => {
     // money first (the server's HTML is in dollars until the reader is known),
     // with the rupee charge beside it; changed on purpose on 9 Nov 2026, when
     // every price a reader compares went the reader's money first.
-    expect(prices.replace(/<!-- -->/g, "")).toMatch(/≈ <\/span><span class="sr-only">about <\/span>\$263 once \(charged ₹24,999\)/)
+    expect(prices.replace(/<!-- -->/g, "")).toMatch(/≈ <\/span><span class="sr-only">about <\/span>\$263<\/span> once \(charged ₹24,999\)/)
     expect(prices).toMatch(/<a [^>]*href="\/pricing"[^>]*>See pricing/)
   })
 

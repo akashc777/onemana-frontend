@@ -32,8 +32,7 @@ export function MoneyText({ pricing: page, inr, per = "", licence }: { pricing: 
   const { figure, approx, charge } = displayPrice(pricing, inr, region, { licence });
   return (
     <span key={figure} className={region ? "tabular-nums fx-fade" : "tabular-nums"}>
-      {approx && <About />}
-      {figure}
+      {approx ? <span className="whitespace-nowrap"><About />{figure}</span> : figure}
       {per}
       {charge && ` (charged ${charge})`}
     </span>

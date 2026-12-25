@@ -86,12 +86,21 @@ describe("a live Cloud workspace's card", () => {
   it("still shows the address, as words", async () => {
     const host = await card()
     expect(host.textContent).toContain("camp.example.com")
+    expect(host.textContent).toContain("Backed up nightly on your machine")
   })
 })
 
 it("offers another country only while the store says that is open, and says its answer in its words", async () => {
-  const waiting: PortalInstance = { ...live, state: "awaiting_hardware", status: "Preparing", working: true, estimate: "A person is preparing your server.", waiting: { region: { code: "ca", name: "Canada" } } }
-  expect((await card(waiting)).textContent).not.toContain("Where your server stands")
+  const waiting: PortalInstance = { ...live, state: "awaiting_hardware", status: "Preparing", working: true, estimate: "A person is preparing your server. You don't need to do anything: we write to you when it is ready.", waiting: { region: { code: "ca", name: "Canada" } } }
+  const early = (await card(waiting)).textContent
+  expect(early).not.toContain("Where your server stands")
+  // No server yet, so not a word about its backups.
+  expect(early).not.toMatch(/backed up|off-site|copy/i)
+  // That we write when it is ready is said once: by the store, or else by the card.
+  expect(early).toContain("we write to you when it is ready")
+  expect(early).not.toContain("We will email you when it is ready")
+  await act(async () => root!.unmount())
+  expect((await card({ ...waiting, estimate: "Usually ready within the hour." })).textContent).toContain("We will email you when it is ready")
   await act(async () => root!.unmount())
 
   // jsdom has neither; the site's select needs both to keep the active option in view.
@@ -107,7 +116,7 @@ it("offers another country only while the store says that is open, and says its 
   }))
   const host = await card(open)
   const box = () => host.querySelector<HTMLElement>("[role=combobox]")!
-  const go = () => Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Look there")!
+  const go = () => Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Look for a server there")!
   const choose = async (name: string) => {
     await act(async () => box().click())
     const option = Array.from(document.querySelectorAll<HTMLElement>("[role=option]")).find((o) => o.textContent === name)!
@@ -115,7 +124,7 @@ it("offers another country only while the store says that is open, and says its 
   }
   expect(box().textContent).toContain("Canada")
   expect(go().disabled).toBe(true)
-  expect(host.textContent).not.toContain("nothing for you to do")
+  expect(host.textContent).not.toContain("We will email you when it is ready")
 
   await choose("United Kingdom")
   await act(async () => go().click())
@@ -128,6 +137,6 @@ it("offers another country only while the store says that is open, and says its 
   await choose("Any country")
   await act(async () => go().click())
   expect(asked[1]).toEqual(["/instance/i1/country", JSON.stringify({ region: "any" })])
-  expect(host.querySelector("form [role=alert]")?.textContent).toContain("only while a person is preparing")
+  expect(host.querySelector("form [role=alert]")?.textContent).toBe("You can choose another country here only while a person is preparing your server.")
   expect(host.querySelector("[role=combobox]")).toBeNull()
 })

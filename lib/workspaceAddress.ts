@@ -87,7 +87,7 @@ function isLookupFailure(reason?: string): boolean {
 }
 
 /** The backend's reasons are lower-case clauses; on their own they read as a sentence. */
-function sentence(s: string): string {
+export function sentence(s: string): string {
   const t = s.trim();
   if (!t) return t;
   const first = t.charAt(0).toUpperCase() + t.slice(1);

@@ -177,14 +177,19 @@ export function refusedEverywhere(p: CloudPrice | null): boolean {
 /**
  * The list of sizes under an answer. The list may have been read earlier, or
  * leave out a size that is gone; either way the size the answer has just
- * refused stands in it with no price. While nothing can be confirmed there is
- * no list.
+ * refused stands in it with no price. Refused in one country alone, it stands
+ * there with the cheapest of the others, never with the country that has just
+ * refused it. While nothing can be confirmed there is no list.
  */
 export function sizesBeside(sizes: CloudLive["sizes"], answer: CloudPrice | null): CloudLive["sizes"] {
   if (answer?.reason === "not_read") return [];
-  const gone = refusedEverywhere(answer) ? answer?.size : null;
-  if (!gone) return sizes;
-  return [...sizes.filter((s) => s.code !== gone.code), { code: gone.code, people_to: gone.people_to, price_paise: 0, region_name: "" }].sort((a, b) => a.people_to - b.people_to);
+  const gone = answer?.reason === "out_of_stock" ? answer.size : null;
+  if (!answer || !gone) return sizes;
+  const [other] = refusedEverywhere(answer) ? [] : [...answer.regions].sort((a, b) => a.price_paise - b.price_paise);
+  if (other && !sizes.some((s) => s.code === gone.code && s.region_name === answer.region?.name)) return sizes;
+  // The list is by the month, and a year's sum is eleven of them.
+  const month = other ? Math.round(other.price_paise / (answer.period === "year" ? 11 : 1)) : 0;
+  return [...sizes.filter((s) => s.code !== gone.code), { code: gone.code, people_to: gone.people_to, price_paise: month, region_name: other?.name ?? "" }].sort((a, b) => a.people_to - b.people_to);
 }
 
 /** GST, which a buyer in India pays on top of a Cloud price. */

@@ -17,7 +17,7 @@ import { failedLine, paidWithoutWorkspace, stateTone } from "@/lib/instanceState
 import { StatusDot, glyphs } from "@/components/account/AccountParts";
 import { Tile } from "@/components/ui/graphics/Tile";
 import { SpotWelcome } from "@/components/ui/graphics/spots";
-import { WORKSPACE_ZONE, editionLabel, slugFromInput } from "@/lib/workspaceAddress";
+import { WORKSPACE_ZONE, editionLabel, sentence, slugFromInput } from "@/lib/workspaceAddress";
 import { usePoll } from "@/hooks/usePoll";
 import { buttonClasses } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/icons";
@@ -243,6 +243,11 @@ function Workspace({
   // Until the size is in, the sentence stops at the plan's own number, with no step drawn.
   const seats = wanted && business === null ? { text: line(0).text } : line(business ?? 0);
   if (inst.needs_name) return <ChooseAddress inst={inst} onChanged={onChanged} />;
+  // Nothing is said about backups until there is a server that makes them.
+  const backups =
+    inst.state === "live" || inst.state === "exporting"
+      ? backupLine(inst.backups_nightly, inst.offsite_configured, inst.offsite_backup_at)
+      : "";
 
   return (
     <div className="space-y-3">
@@ -312,9 +317,9 @@ function Workspace({
         <p className="text-small text-muted-foreground">{diskLine(inst.disk_used_pct)}</p>
       )}
 
-      {backupLine(inst.backups_nightly, inst.offsite_configured, inst.offsite_backup_at) && (
+      {backups && (
         <p className="text-small text-muted-foreground">
-          {backupLine(inst.backups_nightly, inst.offsite_configured, inst.offsite_backup_at)}
+          {backups}
           {inst.offsite_backup_at && (
             <>
               {"\u00a0· "}
@@ -340,7 +345,8 @@ function Workspace({
       {inst.working && (
         <p className="text-caption text-muted-foreground">
           {inst.estimate && `${inst.estimate} `}
-          {!inst.country_open && "We will email you when it is ready, and there is nothing for you to do until then."}
+          {/* Not twice: for a server a person prepares, the store's own words say it. */}
+          {!/\bwe (write|email)\b/i.test(inst.estimate ?? "") && "We will email you when it is ready, and there is nothing for you to do until then."}
         </p>
       )}
 
@@ -390,15 +396,15 @@ function OtherCountry({ inst, onChanged }: { inst: PortalInstance; onChanged: ()
             onChange={setRegion}
             options={(inst.regions ? [CLOUD_COUNTRIES[0], ...inst.regions] : CLOUD_COUNTRIES).map((c) => ({ value: c.code, label: c.name }))}
           />
-          <button type="submit" disabled={busy || !region || region === asked} className={buttonClasses("subtle", "md", "max-sm:w-full")}>
-            {busy ? "Saving…" : "Look there"}
+          <button type="submit" disabled={busy || !region || region === asked} className={buttonClasses("ghost", "md", "max-sm:w-full")}>
+            {busy ? "Saving…" : "Look for a server there"}
           </button>
         </div>
       )}
       {inst.country_open && <p className="text-caption text-muted-foreground">What you paid stays the same.</p>}
       {said && (
         <p role={said.refused ? "alert" : "status"} className={`text-small ${said.refused ? "text-warning-ink" : "text-foreground"}`}>
-          {said.text}
+          {sentence(said.text)}
         </p>
       )}
     </form>
