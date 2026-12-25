@@ -142,7 +142,7 @@ function SuccessInner() {
             <div className="mt-8 rounded-2xl bg-card p-5 shadow-e1 sm:p-6">
               {address ? (
                 <>
-                  <p className="font-medium text-foreground">We are setting up {address}</p>
+                  <p className="font-medium text-foreground">We are setting up <span className="inline-block max-w-full break-words">{address}</span></p>
                   {estimate && <p className="mt-1 text-small text-foreground/80">{estimate.sentence}</p>}
                   <p className="mt-2 text-small text-muted-foreground">
                     Nothing more is needed from you. We email{" "}

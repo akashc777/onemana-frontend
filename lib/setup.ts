@@ -37,7 +37,7 @@ export interface SetupAnswer {
   state: string;
   /** Always five, in the order they are drawn in, whatever their times are. */
   steps: SetupStep[];
-  /** Shown word for word; {told}, {next} and {again} are the running step's times. */
+  /** Shown word for word; {latest}, {told}, {next} and {again} are the running step's times. */
   sentence: string;
 }
 
@@ -68,10 +68,14 @@ export const runningStep = (page: SetupAnswer): number => page.steps.findIndex((
 /** Where it stands. An answer that says nothing we know is waited on, and never called open. */
 export const setupPhase = ({ state }: SetupAnswer): "wait" | "open" | "ended" => (state === "open" || state === "ended" ? state : "wait");
 
-/** The tab's title, so a tab in the back says how far it is. */
+/** The one state in which the set-up waits for its reader, and what it asks of them. */
+export const asksAddress = (page: SetupAnswer): boolean => setupPhase(page) === "wait" && page.steps[runningStep(page)]?.state === "yours";
+export const CHOOSE = "Choose your address";
+
+/** The tab's title, so a tab in the back says how far it is, or what is asked. */
 export function setupTitle(read: SetupRead | null): string {
   if (read === "gone") return `Page not available · ${site.name}`;
-  const says = read && { wait: stepOf(read), open: "Ready", ended: "Ended" }[setupPhase(read)];
+  const says = read && { wait: asksAddress(read) ? CHOOSE : stepOf(read), open: "Ready", ended: "Ended" }[setupPhase(read)];
   return `${says || "Your workspace"} · ${site.name}`;
 }
 
@@ -119,8 +123,8 @@ function about(minutes: number): string {
  * in. A part whose time is missing is left out: the reader never sees a brace.
  */
 export function setupSentence(page: SetupAnswer, now: Date, locale?: string): string {
-  const { told, next, again }: Partial<SetupStep> = page.steps[runningStep(page)] ?? {};
-  const times: Record<string, string | undefined> = { told, next, again };
+  const { latest, told, next, again }: Partial<SetupStep> = page.steps[runningStep(page)] ?? {};
+  const times: Record<string, string | undefined> = { latest, told, next, again };
   return page.sentence
     .replace(/\{(\w+)\}/g, (brace, name: string) => {
       const t = read(times[name]);

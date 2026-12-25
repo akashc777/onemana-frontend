@@ -174,6 +174,9 @@ function OverviewTab({ overview, onOpen }: { overview: PortalOverview; onOpen: (
   const tileLink = "text-small font-medium text-brand-ink underline decoration-brand-ink/35 underline-offset-[3px] transition-colors hover:decoration-brand-ink";
   const licences = overview.licenses.length;
   const invoices = overview.invoice_count;
+  // Whose order is a workspace waits for no licence key, so nothing here
+  // promises one; when there is one, it is shown like any other.
+  const keys = licences > 0 || overview.subscriptions.length === 0;
   // Signed in with an address that has bought nothing yet (or whose payment
   // has not reached us): say so, with the one thing to do next, instead of
   // three tiles that each say "none".
@@ -198,21 +201,23 @@ function OverviewTab({ overview, onOpen }: { overview: PortalOverview; onOpen: (
   }
   return (
     <div className="space-y-10">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <SummaryTile
-          hue="sun"
-          icon={glyphs.key}
-          label="Licences"
-          value={licences === 0 ? "None yet" : `${licences} ${licences === 1 ? "licence" : "licences"}`}
-          detail={licences === 0 ? "A key appears here once a payment is processed." : "Keys and install commands are below."}
-          action={
-            licences > 0 ? (
-              <a href="#licences" className={tileLink}>
-                See your keys
-              </a>
-            ) : null
-          }
-        />
+      <div className={`grid gap-3 ${keys ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        {keys && (
+          <SummaryTile
+            hue="sun"
+            icon={glyphs.key}
+            label="Licences"
+            value={licences === 0 ? "None yet" : `${licences} ${licences === 1 ? "licence" : "licences"}`}
+            detail={licences === 0 ? "A key appears here once a payment is processed." : "Keys and install commands are below."}
+            action={
+              licences > 0 ? (
+                <a href="#licences" className={tileLink}>
+                  See your keys
+                </a>
+              ) : null
+            }
+          />
+        )}
         <SummaryTile
           hue="sky"
           icon={glyphs.receipt}
@@ -251,32 +256,34 @@ function OverviewTab({ overview, onOpen }: { overview: PortalOverview; onOpen: (
         />
       </div>
 
-      <section id="licences" className="scroll-mt-24">
-        <h2 className="text-body font-semibold text-foreground">Your licences</h2>
-        {overview.licenses.length === 0 ? (
-          <p className="mt-3 text-small text-muted-foreground">
-            No licences yet. Once your payment is processed, your licence key appears here.
-          </p>
-        ) : (
-          <ul className="mt-4 space-y-3">
-            {overview.licenses.map((l) => (
-              <li key={l.key} className="rounded-2xl bg-card shadow-e1 p-4 sm:p-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <p className="text-small font-medium text-foreground">{licenceKind(l)}</p>
-                  <p className="text-caption text-muted-foreground">Issued {formatDay(l.issued_at)}</p>
-                </div>
-                <p className="mb-1.5 mt-4 text-caption text-muted-foreground">Licence key</p>
-                <CopyField value={l.key} label="licence key" />
-                <p className="mb-1.5 mt-4 text-caption text-muted-foreground">Install on your server</p>
-                <CopyField value={l.install_cmd} label="install command" wrap />
-                <p className="mt-3 text-caption text-muted-foreground">
-                  Includes both editions. The installer asks which to set up: the edition with AI teammates, or the one with no AI at all. Moving to the AI edition later uses this same key.
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {keys && (
+        <section id="licences" className="scroll-mt-24">
+          <h2 className="text-body font-semibold text-foreground">Your licences</h2>
+          {overview.licenses.length === 0 ? (
+            <p className="mt-3 text-small text-muted-foreground">
+              No licences yet. Once your payment is processed, your licence key appears here.
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {overview.licenses.map((l) => (
+                <li key={l.key} className="rounded-2xl bg-card shadow-e1 p-4 sm:p-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <p className="text-small font-medium text-foreground">{licenceKind(l)}</p>
+                    <p className="text-caption text-muted-foreground">Issued {formatDay(l.issued_at)}</p>
+                  </div>
+                  <p className="mb-1.5 mt-4 text-caption text-muted-foreground">Licence key</p>
+                  <CopyField value={l.key} label="licence key" />
+                  <p className="mb-1.5 mt-4 text-caption text-muted-foreground">Install on your server</p>
+                  <CopyField value={l.install_cmd} label="install command" wrap />
+                  <p className="mt-3 text-caption text-muted-foreground">
+                    Includes both editions. The installer asks which to set up: the edition with AI teammates, or the one with no AI at all. Moving to the AI edition later uses this same key.
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

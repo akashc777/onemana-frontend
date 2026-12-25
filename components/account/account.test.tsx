@@ -46,6 +46,14 @@ describe("the account page", () => {
     for (const hue of ["hue-sun", "hue-sky", "hue-lake"]) expect(html).toContain(hue);
     expect(html).toContain("1 licence");
     expect(html).toContain("Not subscribed");
+
+    // Whose order is a workspace waits for no licence key; whose payment hasn't reached us may.
+    const bought = (subscriptions: PortalSubscription[]) =>
+      renderToString(<AccountDashboard overview={{ ...overview, licenses: [], subscriptions }} instances={[]} onLogout={() => {}} onReload={() => {}} />);
+    const cloud = { id: "s", plan_code: "onecamp_cloud_team", label: "Team, monthly", status: "active" } as PortalSubscription;
+    expect(bought([])).toContain("No licences yet");
+    expect(bought([cloud])).not.toMatch(/No licences yet|Your licences|once a payment is processed/);
+    expect(bought([cloud])).toContain("1 invoice");
   });
 
   it("shows a licence key in the text colour, not the accent, which marks only what can be pressed", () => {

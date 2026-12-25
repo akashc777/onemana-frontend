@@ -3,7 +3,7 @@ import { Tile } from "@/components/ui/graphics/Tile";
 import { Arrow, CampCanvas } from "@/components/ui/v3";
 import { Celebration } from "@/components/site/Celebration";
 import { glyphs } from "@/components/account/AccountParts";
-import { clock, DOING, runningStep, setupPhase, setupSentence, stepLine, stepOf, type SetupRead, type SetupStep } from "@/lib/setup";
+import { asksAddress, CHOOSE, clock, DOING, runningStep, setupPhase, setupSentence, stepLine, stepOf, type SetupAnswer, type SetupRead, type SetupStep } from "@/lib/setup";
 import { site } from "@/lib/site";
 
 /** Everything the page can show, as it is told: what asks the store is SetupPage. */
@@ -30,8 +30,22 @@ const TITLES = {
   gone: "This page isn't available",
   wait: "Your workspace is being set up",
   open: "Your workspace is ready",
-  ended: "Your workspace",
+  ended: "This order has ended",
 };
+
+/** Where it stands, in the largest words. Nothing is being set up before the payment, nor while the order is held. */
+function titleOf(page: SetupAnswer): string {
+  const phase = setupPhase(page);
+  const run = runningStep(page);
+  if (phase === "ended" && page.steps.every((s) => s.state === "done")) return "Your workspace has ended";
+  if (phase !== "wait") return TITLES[phase];
+  if (asksAddress(page)) return CHOOSE;
+  if (page.steps[run]?.state === "held") return "Your order is on hold";
+  return run > 0 ? TITLES.wait : run === 0 ? "Waiting for your payment" : TITLES.loading;
+}
+
+/** How a step stands when somebody may want to ask us about it. */
+const TO_ASK = ["late", "held", "person"];
 
 const MARKS = {
   loading: { hue: "lake", glyph: glyphs.cloud },
@@ -47,21 +61,24 @@ export function SetupView({ read, away = false, asked, now, locale, address, ope
   const waits = phase === "wait";
   const step = page && waits ? stepOf(page) : "";
   const said = page ? setupSentence(page, now, locale) : "";
-  const run = page ? runningStep(page) : -1;
-  const running = page?.steps[run];
-  // Nothing is being set up before the payment, nor while the order is held.
-  const title = TITLES[waits && (run < 1 || running?.state === "held") ? "loading" : phase];
+  const running = page?.steps[runningStep(page)];
+  const title = page ? titleOf(page) : TITLES[phase];
   const mark = <Tile hue={MARKS[phase].hue} size="lg">{MARKS[phase].glyph}</Tile>;
   // After its end only what happened: the step it stopped at never did.
   const steps = page ? page.steps.filter((s) => phase !== "ended" || s.state === "done") : NOT_YET;
-  // The one state in which the set-up waits for its reader.
-  const yours = waits && running?.state === "yours";
-  const account = phase === "gone" ? "Sign in" : phase === "open" ? "Go to your account" : yours ? "Choose your address" : "";
+  const yours = page !== null && asksAddress(page);
+  const account = phase === "gone" ? "Sign in" : phase === "open" ? "Go to your account" : yours ? CHOOSE : "";
+  const help = page && (phase === "ended" || (waits && TO_ASK.includes(running?.state ?? ""))) && (
+    <p className="mt-4 text-small text-muted-foreground">
+      Something not right?{" "}
+      <a href="mailto:support@onemana.dev" className="link tap-target">Write to support@onemana.dev</a>.
+    </p>
+  );
 
   let lead = "Looking up your workspace.";
   if (page) lead = `${step && `${step}. `}${said}`;
   else if (phase === "gone") lead = "The link may be mistyped, or its time is over. If you bought OneCamp Cloud, sign in to see your workspace.";
-  else if (away) lead = "We can't read this just now. This page tries again in a minute.";
+  else if (away) lead = "We can't look up your workspace just now. This page tries again in a minute.";
 
   return (
     <section className="container-x min-h-[calc(100dvh-3.5rem)] pb-24 pt-6 sm:pt-10">
@@ -87,6 +104,10 @@ export function SetupView({ read, away = false, asked, now, locale, address, ope
             </a>
           )}
         </div>
+        {phase === "open" && (
+          <p className="mt-3 text-small text-muted-foreground">No mail? You can ask for a new link on your account page.</p>
+        )}
+        {steps.length === 0 && help}
       </div>
 
       {steps.length > 0 && (page || (phase === "loading" && !away)) && (
@@ -106,14 +127,16 @@ export function SetupView({ read, away = false, asked, now, locale, address, ope
                   : `Last checked at ${clock(asked, locale)}. This page checks again every 15 seconds.`}
               </p>
             )}
+            {help}
           </div>
-          {waits && !yours && <WhileYouWait />}
+          {/* It promises a workspace, so not while the order is held; and nothing stands beside an address to choose. */}
+          {waits && !yours && running?.state !== "held" && <WhileYouWait />}
         </div>
       )}
 
-      {/* A change of step, or its end, is said once, politely; the time of the last check is not. */}
+      {/* A change of step, its end, or what is asked is said once, politely; the time of the last check is not. */}
       <p aria-live="polite" className="sr-only">
-        {page && `${title}. ${step ? `${step}: ${running?.name}` : said}`}
+        {page && `${title}. ${step && !yours ? `${step}: ${running?.name}` : said}`}
       </p>
     </section>
   );
