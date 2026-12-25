@@ -52,7 +52,8 @@ export function SetupView({ read, away = false, asked, now, locale, address, ope
   // Nothing is being set up before the payment, nor while the order is held.
   const title = TITLES[waits && (run < 1 || running?.state === "held") ? "loading" : phase];
   const mark = <Tile hue={MARKS[phase].hue} size="lg">{MARKS[phase].glyph}</Tile>;
-  const steps = page ? page.steps.filter((s) => phase !== "ended" || s.state !== "todo") : NOT_YET;
+  // After its end only what happened: the step it stopped at never did.
+  const steps = page ? page.steps.filter((s) => phase !== "ended" || s.state === "done") : NOT_YET;
   // The one state in which the set-up waits for its reader.
   const yours = waits && running?.state === "yours";
   const account = phase === "gone" ? "Sign in" : phase === "open" ? "Go to your account" : yours ? "Choose your address" : "";
@@ -73,7 +74,7 @@ export function SetupView({ read, away = false, asked, now, locale, address, ope
         <p className="text-body-lg text-foreground">{lead}</p>
         {address && page && (
           <p className="mt-2 text-body text-muted-foreground">
-            The address you chose: <span className="break-all font-medium text-foreground">{address}</span>
+            The address you chose: <span className="inline-block max-w-full break-words font-medium text-foreground">{address}</span>
           </p>
         )}
         {/* Their account is one step away in every state, and the main thing in few. */}
@@ -88,7 +89,7 @@ export function SetupView({ read, away = false, asked, now, locale, address, ope
         </div>
       </div>
 
-      {(page || (phase === "loading" && !away)) && (
+      {steps.length > 0 && (page || (phase === "loading" && !away)) && (
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <div className="rounded-2xl bg-card px-5 py-3 shadow-e1 sm:px-6 sm:py-4">
@@ -131,7 +132,7 @@ function Step({ step, index, last, line }: { step: SetupStep; index: number; las
           {index + 1}
         </span>
       ) : (
-        <Tile hue={done ? "moss" : state === "stopped" ? "ink" : DOING[state] ? "sun" : "lake"} size="md" shape="round" className="relative">
+        <Tile hue={done ? "moss" : DOING[state] ? "sun" : "lake"} size="md" shape="round" className="relative">
           {done ? glyphs.check : glyphs.clock}
         </Tile>
       )}

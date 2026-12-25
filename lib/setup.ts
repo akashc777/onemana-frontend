@@ -88,7 +88,9 @@ const read = (iso: string | undefined): Date | null => {
   return t && !Number.isNaN(t.getTime()) ? t : null;
 };
 
-export const clock = (t: Date, locale?: string): string => t.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+/** Its "pm" never stands alone on the next line. */
+export const clock = (t: Date, locale?: string): string =>
+  t.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }).replace(/\s/g, "\u00a0");
 
 /** "today", "yesterday", "tomorrow", else "Mon 28 Dec". */
 function day(t: Date, now: Date): string {
@@ -136,7 +138,6 @@ export const DOING: Record<string, string> = {
   held: "On hold.",
   yours: "Waiting for you.",
   person: "With our team.",
-  stopped: "Ended here.",
 };
 
 /** The line under a step's name: when it was done, or since when it runs and when we write if it isn't done. */

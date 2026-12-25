@@ -81,7 +81,7 @@ describe("the receipt", () => {
       ["the address is missing", says(wait(2, { state: "yours", since: at(14, 6) }, "A server is ready for you. Choose your workspace's address on your account page, and we set it up.")), ["Waiting for you.", "Choose your address"], ["Go to your account", "While you wait"]],
       ["the address is asked for while it runs", says(wait(1, { since: at(14, 2) }, "Choose your workspace's address on your account page while you wait: we can set the server up once it has one.")), ["Go to your account", "While you wait"], ["Choose your address"]],
       ["ended", says(wait(2, { state: "stopped" }, "This order has ended before the workspace was open.", "ended")),
-        ["Your workspace This order has ended before the workspace was open.", "Go to your account", "Ended here."], ["Step 3 of 5", "checks again", "While you wait", "being set up", "OneCamp is installed", "Checked and open"]],
+        ["Your workspace This order has ended before the workspace was open.", "Go to your account", "Your server is ordered"], ["Your server has arrived", "Step 3 of 5", "checks again", "While you wait", "being set up", "OneCamp is installed", "Checked and open"]],
       ["open", says({ state: "open", steps: names.map((name) => ({ name, state: "done", at: at(15, 40) })), sentence: "Your workspace is open. The link to choose a password is in the mail to the person who bought it." }),
         ["Your workspace is ready Your workspace is open. The link to choose a password is in the mail to the person who bought it.", "Go to your account"], ["checks again", "While you wait"]],
       ["it was open, and has ended", says({ state: "ended", steps: names.map((name) => ({ name, state: "done" })), sentence: "This workspace has ended." }), ["Your workspace This workspace has ended."], ["is open", "is ready", "checks again"]],
@@ -90,6 +90,8 @@ describe("the receipt", () => {
       ["the store away, with an answer", says(wait(2, { since: at(14, 6) }, close), true), ["Step 3 of 5.", "We couldn't check just now. This is from 15:59, and we try again in a minute."]],
       ["the store away from the start", says(null, true), ["We can't read this just now. This page tries again in a minute."], ["Step"]],
     ];
+    const { stepLine } = await import("@/lib/setup");
+    expect(stepLine({ name: "", state: "done", at: at(14, 2) }, 1, now, "en-US"), "a time isn't broken before its PM").toBe("Today, 2:02\u00a0PM");
     for (const [state, text, told, not] of rows) {
       for (const words of told) expect(text, state).toContain(words);
       for (const words of not ?? []) expect(text, state).not.toContain(words);
