@@ -70,11 +70,14 @@ function cloudButtons(): string {
 }
 
 describe("cloud purchase hand-off", () => {
-  it("makes the account, where the address is chosen and the build followed, the main button", () => {
+  it("makes the account the main button, until an address is chosen and the build has a page to follow", () => {
     // The receipt's main button was "Read the setup docs" for everybody: a
     // self-hosting guide, for a buyer whose workspace we run.
     const buttons = cloudButtons()
-    expect(buttons).toMatch(/<ButtonLink href="\/account" variant="brand">/)
+    // One main button, never two: the account's, unless both an address and a link are there.
+    expect(buttons).toContain('<ButtonLink href="/account" variant={follow && address ? "ghost" : "brand"}>')
+    expect(buttons).toContain('{follow && address && <ButtonLink href={follow} variant="brand">Follow your workspace</ButtonLink>}')
+    expect(buttons.match(/variant="brand"/g)).toHaveLength(1)
     expect(buttons).not.toContain("Read the setup docs")
     expect(flat(buttons)).toContain('{address ? "go to your account" : "choose your address"}')
   })
@@ -106,7 +109,7 @@ describe("cloud purchase hand-off", () => {
     // The payment names the workspace, so a buyer who chose on /buy has nothing
     // to choose here; asking again would read as if the choice were lost.
     const named = flat(namedBranch())
-    expect(named).toContain("we are setting up {address}")
+    expect(named).toContain('we are setting up <span classname="inline-block max-w-full break-words">{address}</span>')
     expect(named).not.toContain("choose your address")
     expect(named).not.toContain("choose your workspace address")
     expect(named, "the address that signs in to the workspace is said").toContain("you sign in with that address")
