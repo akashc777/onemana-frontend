@@ -174,7 +174,9 @@ export function BuyCheckout({
   const mine = isCloud ? stock?.[size] : undefined;
   const noServer = shut(mine);
   // How long it takes is said once: by the stock line when it knows, and not at all while there is no server.
-  const setup = noServer || mine?.ready ? null : setupEstimateFor(pricing, business);
+  const saysTime = !noServer && !mine?.ready;
+  const setupShort = saysTime ? setupEstimateFor(pricing, business)?.short : undefined;
+  const setupSentence = saysTime ? setupEstimateFor(pricing, business)?.sentence : undefined;
   const price = choicePrice(choice, pricing);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -235,7 +237,7 @@ export function BuyCheckout({
           isCloud
             ? // How long, from the backend's one estimate in its short form
               // (site.md B1); the whole sentence sits under the pay button.
-              `Managed hosting, set up for you. ${setup?.short ? `Live ${setup.short}.` : "We email you the moment it is live."}`
+              `Managed hosting, set up for you. ${setupShort ? `Live ${setupShort}.` : "We email you the moment it is live."}`
             : "A licence for your own server. Pay once, for any number of people."
         }
       />
@@ -577,7 +579,7 @@ export function BuyCheckout({
                 <Icon name="globe" size={14} className="mt-0.5" />
                 {currencyNote(pricing, { cloud: isCloud, region })}
               </li>
-              {isCloud && setup && <li className="pl-[22px] text-muted-foreground">{setup.sentence}</li>}
+              {isCloud && setupSentence && <li className="pl-[22px] text-muted-foreground">{setupSentence}</li>}
             </ul>
             {/* 13 px, with the site's link: it was 12 px with a third link look (K9). */}
             <p className="text-caption text-muted-foreground">
