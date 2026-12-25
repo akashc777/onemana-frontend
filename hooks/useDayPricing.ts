@@ -21,10 +21,15 @@ import { fetchPricingClient, newerPricing, ratesOutOfDate, type Pricing } from "
  * islands import it.
  */
 let live: Promise<Pricing> | undefined;
+let asked = 0;
 
-/** The backend's pricing now, asked once per page load and shared by every island (and the checkout) that asks. */
-export function livePricing(): Promise<Pricing> {
-  return (live ??= fetchPricingClient());
+/** The backend's pricing now, asked once per page load and shared by every island (and the checkout) that asks; `within` ms, asked again when the last ask is older. */
+export function livePricing(within = Infinity): Promise<Pricing> {
+  if (!live || Date.now() - asked >= within) {
+    asked = Date.now();
+    live = fetchPricingClient();
+  }
+  return live;
 }
 
 export function useDayPricing(pricing: Pricing): Pricing {

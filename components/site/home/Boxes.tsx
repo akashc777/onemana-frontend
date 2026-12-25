@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { ButtonLink } from "@/components/ui/Button"
+import { StockNote } from "@/components/site/CloudStock"
 import { MoneyRule } from "@/components/site/MoneyRule"
 import { PlanPrice } from "@/components/site/PlanPrice"
 import { PricesFootnote } from "@/components/site/RegionalMoney"
@@ -33,6 +34,7 @@ export function Boxes({ pricing }: { pricing: Pricing }) {
             <p className="hm-fits">{b.fits}</p>
             <ul>{b.list.map((l) => <li key={l}>{l.replace(`${PEOPLE.licence}, n`, "N")}</li>)}</ul>
             <p className="hm-gets">You get {b.gets}.</p>
+            {b.key === "cloud" && pricing.cloud_stock && <StockNote pricing={pricing} className="!mb-4" />}
             <ButtonLink href={b.href} variant="ghost" size="xl" className="hm-key w-full">{b.cta}</ButtonLink>
           </div>
         ))}

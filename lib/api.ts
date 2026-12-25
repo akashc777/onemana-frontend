@@ -1,5 +1,6 @@
 // Thin client for the onemana-backend storefront endpoints.
 
+import type { StockAnswer } from "./cloudStock";
 import { site } from "./site";
 
 export interface CheckoutInput {
@@ -46,6 +47,13 @@ export interface VerifyResult {
   message?: string;
 }
 
+/** The store refused a Cloud order because no server can be had; its words, and its answer for the size. */
+export class NoServerError extends Error {
+  constructor(msg: string | undefined, readonly stock: StockAnswer) {
+    super(msg || "No server is available right now, so we don't take your money.");
+  }
+}
+
 async function postJSON<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${site.backendUrl}${path}`, {
     method: "POST",
@@ -54,6 +62,7 @@ async function postJSON<T>(path: string, body: unknown): Promise<T> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 409 && data?.stock) throw new NoServerError(data.msg, data.stock);
     throw new Error(data?.msg || `Request failed (${res.status})`);
   }
   return data as T;

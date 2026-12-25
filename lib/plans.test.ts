@@ -1,7 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { PlanBoxes } from "@/components/site/PlanBoxes";
+import { shut, standingStock, stockWords, type CloudStock, type StockAnswer } from "./cloudStock";
 import { planOptions, PLAN_ROWS } from "./plans";
 import { FREE_SEATS } from "./freePlan";
-import type { Pricing } from "./pricing";
+import { defaultPricing, type Pricing } from "./pricing";
 
 const p = {
   lifetime_inr: 24999, lifetime_usd: 299, cloud_inr: 9999, cloud_usd: 105, cloud_seats: 30,
@@ -30,6 +34,36 @@ describe("planOptions", () => {
   });
 
   it("takes prices and seats from live pricing, never from copy", () => {
+    // Whether a server can be had, in the store's own answer: what is said, and whether the plan is shut.
+    const where = { code: "CA", name: "Canada" };
+    const no = "No server for 30 people is available right now, so we don't take your money.";
+    for (const [answer, words, isShut] of [
+      [{ state: "available", can_buy: true, where, ready: "hours" }, "A server for 30 people is available now, in Canada. Usually ready the same day.", false],
+      [{ state: "available", can_buy: true, where: { code: "GB", name: "United Kingdom" }, ready: "days" }, "A server for 30 people is available now, in the United Kingdom. Usually ready within three days.", false],
+      [{ state: "available", can_buy: true }, "A server for 30 people is available now. ", false],
+      [{ state: "none", can_buy: false }, `${no} We check every few minutes.`, true],
+      [{ state: "none", can_buy: true }, null, false],
+      [{ state: "paused", can_buy: false }, "We aren't taking new Cloud orders at the moment, so we don't take your money. ", true],
+      [{ state: "unknown", can_buy: true }, null, false],
+      [{ state: "unknown", can_buy: false }, `${no} `, true],
+    ] as [StockAnswer, string | null, boolean][]) {
+      const said = stockWords(answer, 30);
+      expect(said && `${said.fact} ${said.rest}`, JSON.stringify(answer)).toBe(words);
+      expect(shut(answer), JSON.stringify(answer)).toBe(isShut);
+    }
+    const now = Date.parse("2026-12-25T12:00:00Z");
+    const at = (checked_at: string) => ({ state: "none", can_buy: false, checked_at });
+    expect(standingStock({ team: at("2026-12-25T11:29:00Z"), business: at("2026-12-25T11:31:00Z") }, now)).toEqual({ business: at("2026-12-25T11:31:00Z") });
+
+    // The price page: the line, and the ways on under a size that can't be had. A store without an answer changes nothing.
+    const page = (cloud_stock?: CloudStock) => renderToStaticMarkup(createElement(PlanBoxes, { pricing: { ...defaultPricing, cloud_configured: true, business_configured: true, cloud_stock } }));
+    const none = page({ team: { state: "none", can_buy: false }, business: { state: "available", can_buy: true, where } });
+    expect(none).toContain("No server for 30 people is available right now");
+    expect(none).toContain("Install it on your own server, free for up to 25 people");
+    expect(none).toMatch(/href="\/buy\?plan=cloud&amp;size=business"[^>]*>Or choose Cloud Business, sized for 100 people</);
+    expect(page({ team: { state: "available", can_buy: true, where } })).not.toContain("Install it on your own server");
+    expect(page()).not.toContain("data-stock");
+
     const plans = planOptions(p);
     // Rupees, which the table writes in the reader's money with the rupee charge (lib/pricing displayPrice).
     const [free, lifetime, cloud] = plans;

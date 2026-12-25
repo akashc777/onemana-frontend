@@ -18,6 +18,7 @@
 // priceWithEstimate. In India it is rupees throughout. currencyNote() goes
 // wherever money is paid.
 
+import { standingStock, type CloudStock } from "./cloudStock";
 import { site } from "./site";
 import { fmtLocal, type DisplayCurrency, type Region } from "./visitorCurrency";
 
@@ -64,6 +65,8 @@ export interface Pricing {
    *  pages then say no time at all rather than a guess of their own. */
   cloud_setup?: SetupEstimate;
   business_setup?: SetupEstimate;
+  /** Whether a server can be had for one more customer of each size (lib/cloudStock). Absent from an older store. */
+  cloud_stock?: CloudStock;
 }
 
 /** How long a new Cloud workspace takes; see setupEstimateFor. */
@@ -139,10 +142,29 @@ export async function getPricing(): Promise<Pricing> {
   try {
     const res = await fetch(`${site.backendUrl}/onecamp/pricing`, { next: { revalidate: 300 } });
     if (!res.ok) return defaultPricing;
-    const json = (await res.json()) as { data?: Partial<Pricing> };
-    return { ...defaultPricing, ...(json.data ?? {}) };
+    return onServer((await res.json()) as { data?: Partial<Pricing> });
   } catch {
     return defaultPricing;
+  }
+}
+
+/** An answer as a page is drawn from it: a stock answer too old to say is left out. */
+function onServer(json: { data?: Partial<Pricing> }): Pricing {
+  return { ...defaultPricing, ...json.data, cloud_stock: standingStock(json.data?.cloud_stock, Date.now()) };
+}
+
+/**
+ * The checkout's pricing, asked for this visit: getPricing hands the first
+ * reader after a quiet night what it kept from the evening before, and
+ * whether a server can be had must not be that old. The kept one stands when
+ * the backend takes over two seconds.
+ */
+export async function pricingForVisit(kept: Pricing): Promise<Pricing> {
+  try {
+    const res = await fetch(`${site.backendUrl}/onecamp/pricing`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
+    return res.ok ? onServer(await res.json()) : kept;
+  } catch {
+    return kept;
   }
 }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 
+import { StockNote } from "@/components/site/CloudStock"
 import { CloudChoice, type CloudOption } from "@/components/site/CloudChoice"
 import { MoneyRule } from "@/components/site/MoneyRule"
 import { Box } from "@/components/site/objects/parts"
@@ -41,7 +42,7 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
   const sizes: CloudOption[] = cloudChoices(pricing).map((b) => {
     const c = choicePrice(b, pricing)
     const saves = b === "yearly" ? yearlySaving(pricing) : ""
-    return { id: b, name: choiceLabel(b, pricing).name, inr: c.inr, cadence: c.per, perPerson: choicePerPerson(b, pricing), fits: `Run by us, ${PEOPLE.cloud(b === "business" ? pricing.business_seats : pricing.cloud_seats)}${saves && `, ${saves}`}`, href: cloudBuyHref(b) }
+    return { id: b, size: b === "business" ? "business" : "team", name: choiceLabel(b, pricing).name, inr: c.inr, cadence: c.per, perPerson: choicePerPerson(b, pricing), fits: `Run by us, ${PEOPLE.cloud(b === "business" ? pricing.business_seats : pricing.cloud_seats)}${saves && `, ${saves}`}`, href: cloudBuyHref(b) }
   })
   return (
     <section className="ob-top !pt-14" style={{ "--floor": "46%" } as React.CSSProperties}>
@@ -102,6 +103,7 @@ export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }
               <h3 className="ob-mid ob-h4">{PLAN.cloud.name}</h3>
               <PlanPrice pricing={pricing} inr={pricing.cloud_inr} cadence="/mo" why="/pricing#currency" className="mt-2" />
               <p className="pb-fits">We run it for you, on a machine {PEOPLE.cloud(pricing.cloud_seats)}.</p>
+              {pricing.cloud_stock && <StockNote pricing={pricing} className="mb-4 !text-small" />}
               <Link href={PLAN.cloud.href} className="ob-plate-btn">{PLAN.cloud.cta}</Link>
             </Box>
           )}

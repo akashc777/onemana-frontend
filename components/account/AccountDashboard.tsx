@@ -9,7 +9,10 @@ import { changesNow, switchConfirm, switchLabel } from "@/lib/billingSwitch";
 import { openSubscriptionCheckout } from "@/lib/razorpayCheckout";
 import { cloudCheckoutDescription, cloudPlanCode } from "@/lib/paymentTerms";
 import { defaultPricing, type Pricing } from "@/lib/pricing";
+import { useCloudStock } from "@/hooks/useCloudStock";
 import { livePricing } from "@/hooks/useDayPricing";
+import { shut } from "@/lib/cloudStock";
+import { StockLine } from "@/components/site/CloudStock";
 import { portalApi, type PortalInstance, type PortalOverview, type PortalSubscription, type Invoice } from "@/lib/portalApi";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { formatINR, formatDate, formatDay } from "@/lib/format";
@@ -425,6 +428,9 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
   const running = (s: PortalSubscription, action: string) => busy?.id === s.id && busy.action === action;
   const [note, setNote] = useState<Record<string, string>>({});
   const [pricing, setPricing] = useState<Pricing>(defaultPricing);
+  // Moving up to Business now is charged now, on a larger machine: not while none can be had.
+  const { stock, ask: askStock } = useCloudStock(undefined);
+  const needsServer = (to: string, s: PortalSubscription) => to === "business" && changesNow(to, s.plan_code);
   const region = useVisitorRegion();
   const [confirm, confirmSheet] = useConfirm();
   useEffect(() => {
@@ -441,6 +447,8 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
     };
     if (!(await confirm(ask))) return;
     setBusy(s.id, `switch:${to}`);
+    // Asked anew before anything is charged; the line under the buttons then says why nothing was.
+    if (needsServer(to, s) && shut((await askStock())?.business)) return setBusy(null);
     const done = async (detail: string) => {
       setNote((n) => ({ ...n, [s.id]: detail }));
       setSubs(await portalApi.subscriptions());
@@ -579,7 +587,8 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
                 <button
                   key={to}
                   onClick={() => changePlan(s, to)}
-                  disabled={waiting}
+                  disabled={waiting || (needsServer(to, s) && shut(stock?.business))}
+                  aria-describedby={needsServer(to, s) && stock?.business ? `stock-${s.id}` : undefined}
                   aria-busy={running(s, `switch:${to}`) || undefined}
                   className={`${secondary} ${held(running(s, `switch:${to}`))}`}
                 >
@@ -609,6 +618,9 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
             ) : null}
           </div>
 
+          {s.can_cancel && s.switch_options?.some((to) => needsServer(to, s)) && (
+            <StockLine id={`stock-${s.id}`} stock={stock} size="business" pricing={pricing} customer className="mt-3 !min-h-10 !text-small" />
+          )}
           {note[s.id] && (
             <p role="status" className="mt-3 text-small text-foreground/80">
               {note[s.id]}

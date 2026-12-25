@@ -5,6 +5,8 @@ import Script from "next/script";
 import { choiceLabel, choicePerPerson, choicePrice, cloudChoices, cloudPlanCode, paymentTerms, yearlySaving, type Billing } from "@/lib/paymentTerms";
 import { useEffect, useState } from "react";
 import { useCheckout } from "@/hooks/useCheckout";
+import { useCloudStock } from "@/hooks/useCloudStock";
+import { shut, shutButton, type CloudSize } from "@/lib/cloudStock";
 import { indianStates } from "@/lib/states";
 import { checkIndianBilling } from "@/lib/gstin";
 import { countries } from "@/lib/countries";
@@ -19,6 +21,7 @@ import { PlanPrice } from "@/components/site/PlanPrice";
 import { MoneyRule } from "@/components/site/MoneyRule";
 import { CLOUD_CHOICE_GROUP, CLOUD_SIZE, PLAN } from "@/lib/plans";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { StockLine, StockWaysOn } from "@/components/site/CloudStock";
 import { SubscribeForm } from "@/components/site/SubscribeForm";
 import { site } from "@/lib/site";
 import { PageHeader } from "@/components/site/PageHeader";
@@ -63,7 +66,7 @@ export function BuyCheckout({
   /** The country to open on, instead of guessing it in the browser (tests render each region with it). */
   initialCountry?: string;
 }) {
-  const { busy, error, setError, start, startCloud } = useCheckout();
+  const { busy, asking, error, setError, start, startCloud } = useCheckout();
   const [scriptReady, setScriptReady] = useState(false);
   const [plan, setPlan] = useState<Plan>(initialPlan);
   const [pricing, setPricing] = useState<Pricing>(initialPricing);
@@ -164,10 +167,19 @@ export function BuyCheckout({
   const yearly = choice === "yearly";
   const business = choice === "business";
   const saving = yearlySaving(pricing);
+  // Whether a server can be had for this size, before any money: while it
+  // can't, the button stays shut. The checkout asks the store once more itself.
+  const { stock, refuse } = useCloudStock(initialPricing.cloud_stock);
+  const size: CloudSize = business ? "business" : "team";
+  const mine = isCloud ? stock?.[size] : undefined;
+  const noServer = shut(mine);
+  // How long it takes is said once: by the stock line when it knows, and not at all while there is no server.
+  const setup = noServer || mine?.ready ? null : setupEstimateFor(pricing, business);
   const price = choicePrice(choice, pricing);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (noServer) return;
     // Every field that needs fixing says so at once, each under itself.
     const errs: FieldErrors = {};
     // A name the check refused is said here, before the payment window opens.
@@ -203,7 +215,7 @@ export function BuyCheckout({
       // Abroad only; the backend keeps none of them for India.
       ...(isIndia ? {} : { company: company.trim(), address_line: address.trim(), tax_id: taxId.trim() }),
     };
-    if (isCloud) await startCloud({ ...input, plan_code: cloudPlanCode(choice), slug, edition }, contactForCheckout(phone));
+    if (isCloud) await startCloud({ ...input, plan_code: cloudPlanCode(choice), slug, edition }, contactForCheckout(phone), (a) => refuse(size, a));
     else await start(input, contactForCheckout(phone));
   }
 
@@ -223,7 +235,7 @@ export function BuyCheckout({
           isCloud
             ? // How long, from the backend's one estimate in its short form
               // (site.md B1); the whole sentence sits under the pay button.
-              `Managed hosting, set up for you. ${setupEstimateFor(pricing, business)?.short ? `Live ${setupEstimateFor(pricing, business)?.short}.` : "We email you the moment it is live."}`
+              `Managed hosting, set up for you. ${setup?.short ? `Live ${setup.short}.` : "We email you the moment it is live."}`
             : "A licence for your own server. Pay once, for any number of people."
         }
       />
@@ -342,6 +354,7 @@ export function BuyCheckout({
                   }}
                 />
               )}
+              {isCloud && <StockLine id="cloud-stock" stock={stock} size={size} pricing={pricing} className="mt-4" />}
               {/* All of OneCamp, in each area's colour (v3.1). */}
               <AreaRow className="mt-5" />
               <ul className="mt-5 space-y-2.5 border-t border-border pt-5 text-small text-foreground">
@@ -500,6 +513,13 @@ export function BuyCheckout({
               </p>
             )}
 
+            {mine?.said && (
+              <p role="alert" className="flex gap-2.5 rounded-ctl bg-muted px-3.5 py-3 text-small text-foreground ring-1 ring-inset ring-border">
+                <Icon name="info" className="mt-0.5 text-muted-foreground" />
+                <span>{mine.said}</span>
+              </p>
+            )}
+
             {/* On a phone the button stays in reach while the form is in view
                 (site.md B4): sticky at the foot, on the page at 90% with an e3
                 edge. Its width never changes, busy or not. */}
@@ -514,11 +534,13 @@ export function BuyCheckout({
                 first word and the words centre as one. Busy, "Processing…"
                 sits over the label made invisible: the button keeps its
                 height (two lines stay two lines) and nothing under it jumps. */}
-            <Button type="submit" disabled={busy} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance">
+            <Button type="submit" disabled={busy || noServer} aria-describedby={noServer ? "cloud-stock" : undefined} variant={noServer ? "ghost" : "brand"} size="xl" className="w-full min-w-0 whitespace-normal text-balance">
               <span className="grid min-w-0 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                 <span aria-hidden={busy || undefined} className={busy ? "invisible" : undefined}>
-                  <PayLock />
-                  {isCloud
+                  {!noServer && <PayLock />}
+                  {noServer
+                    ? shutButton(mine)
+                    : isCloud
                     ? // The chosen plan's own price: Business once read Team's here.
                       // The rupees first, the figure on Razorpay's window (plan A6).
                       `Subscribe for ${priceWithEstimate(pricing, price.inr, region, price.per)}`
@@ -529,12 +551,14 @@ export function BuyCheckout({
                 {busy && (
                   <span>
                     <PayLock />
-                    Processing…
+                    {asking && mine ? "Checking for a server…" : "Processing…"}
                   </span>
                 )}
               </span>
             </Button>
+            {isCloud && <p role="status" className="sr-only">{asking && mine ? "Checking for a server. This can take a few seconds." : ""}</p>}
             </div>
+            {isCloud && <StockWaysOn stock={stock} size={size} pricing={pricing} onSize={(s) => setBilling(s === "business" ? "business" : "monthly")} />}
             {/* The one sentence about money that has to be read before it is
                 spent. The policy says it; here is where the buyer is. */}
             {/* Under the button, where they reassure at the moment of paying (B4). */}
@@ -551,7 +575,7 @@ export function BuyCheckout({
                 <Icon name="globe" size={14} className="mt-0.5" />
                 {currencyNote(pricing, { cloud: isCloud, region })}
               </li>
-              {isCloud && setupEstimateFor(pricing, business) && <li className="pl-[22px] text-muted-foreground">{setupEstimateFor(pricing, business)?.sentence}</li>}
+              {isCloud && setup && <li className="pl-[22px] text-muted-foreground">{setup.sentence}</li>}
             </ul>
             {/* 13 px, with the site's link: it was 12 px with a third link look (K9). */}
             <p className="text-caption text-muted-foreground">

@@ -2,14 +2,19 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { StockLine, StockWaysOn } from "@/components/site/CloudStock";
 import { Segmented } from "@/components/ui/Segmented";
 import { PlanPrice } from "@/components/site/PlanPrice";
+import { useCloudStock } from "@/hooks/useCloudStock";
+import type { CloudSize } from "@/lib/cloudStock";
 import type { Pricing } from "@/lib/pricing";
 import { CLOUD_CHOICE_GROUP, PLAN } from "@/lib/plans";
 
 /** One Cloud size, every figure worked out on the server from /onecamp/pricing. */
 export interface CloudOption {
   id: string;
+  /** The machine it runs on: which stock answer is its own. */
+  size: CloudSize;
   /** The glossary's name (lib/plans CLOUD_CHOICE). */
   name: string;
   /** The rupee price, and what it is for. */
@@ -43,6 +48,7 @@ export function CloudChoice({
   const [id, setId] = useState(options[0]!.id);
   const at = Math.max(0, options.findIndex((opt) => opt.id === id));
   const o = options[at]!;
+  const { stock } = useCloudStock(pricing.cloud_stock);
 
   // One Tab stop; the arrows (all four), Home and End move and choose
   // (components/ui/Segmented). Each segment takes the accent's tint under the
@@ -70,6 +76,8 @@ export function CloudChoice({
       <p className="m-0 mt-4 text-body font-[620] text-foreground">{o.fits}</p>
       {list}
       {gets}
+      <StockLine stock={stock} size={o.size} pricing={pricing} className="mb-4" />
+      <StockWaysOn stock={stock} size={o.size} pricing={pricing} onSize={(size) => setId(options.find((x) => x.size === size)!.id)} className="-mt-2 mb-4" />
       <Link href={o.href} className="ob-plate-btn">
         {PLAN.cloud.cta}
       </Link>

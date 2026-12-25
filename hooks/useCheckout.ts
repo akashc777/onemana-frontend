@@ -6,10 +6,12 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cloudCheckoutDescription, LICENCE_CHECKOUT_DESCRIPTION } from "@/lib/paymentTerms";
 import { savePurchase } from "@/lib/purchaseHandoff";
+import { shut, type StockAnswer } from "@/lib/cloudStock";
 import { checkoutFailure } from "@/lib/checkoutFailure";
 import {
   createCheckoutOrder,
   createCloudSubscription,
+  NoServerError,
   verifyPayment,
   type CheckoutInput,
 } from "@/lib/api";
@@ -31,10 +33,13 @@ declare global {
 
 export interface CheckoutController {
   busy: boolean;
+  /** The store is being asked for the order, which can take it eight seconds more for Cloud: no window is open yet. */
+  asking: boolean;
   error: string;
   setError: (msg: string) => void;
   start: (input: CheckoutInput, contact?: string) => Promise<void>;
-  startCloud: (input: CheckoutInput, contact?: string) => Promise<void>;
+  /** `noServer` gets the store's answer when it refuses because no server can be had. */
+  startCloud: (input: CheckoutInput, contact?: string, noServer?: (a: StockAnswer) => void) => Promise<void>;
 }
 
 /**
@@ -57,6 +62,7 @@ export function checkoutKind(planCode?: string): string {
 export function useCheckout(): CheckoutController {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
 
   // Razorpay's reason picks the sentence (lib/checkoutFailure), and is counted
@@ -123,15 +129,16 @@ export function useCheckout(): CheckoutController {
   );
 
   const startCloud = useCallback(
-    async (input: CheckoutInput, contact?: string) => {
+    async (input: CheckoutInput, contact?: string, noServer?: (a: StockAnswer) => void) => {
       setError("");
       if (typeof window === "undefined" || !window.Razorpay) {
         setError("Payment library is still loading. Please try again in a moment.");
         return;
       }
       setBusy(true);
+      setAsking(true);
       try {
-        const sub = await createCloudSubscription(input);
+        const sub = await createCloudSubscription(input).finally(() => setAsking(false));
         const rzp = new window.Razorpay({
           key: sub.razorpay_key_id,
           subscription_id: sub.subscription_id,
@@ -154,11 +161,16 @@ export function useCheckout(): CheckoutController {
         trackEvent(`checkout-opened-${checkoutKind(input.plan_code)}`);
       } catch (err) {
         setBusy(false);
+        if (noServer && err instanceof NoServerError && shut(err.stock)) {
+          trackEvent("checkout-no-server");
+          noServer({ ...err.stock, said: err.message });
+          return;
+        }
         setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
       }
     },
     [router, failed],
   );
 
-  return { busy, error, setError, start, startCloud };
+  return { busy, asking, error, setError, start, startCloud };
 }

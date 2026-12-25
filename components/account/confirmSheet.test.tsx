@@ -158,6 +158,16 @@ describe("the account page's money confirms", () => {
     expect(dialog()).toBeNull();
     expect(api.changePlan).toHaveBeenCalledTimes(1);
     expect(api.changePlan).toHaveBeenCalledWith("s1", "business");
+
+    // The store is asked anew after "Go ahead": with no server to be had, nothing is charged and the button stays shut.
+    await open(trigger());
+    day.held = Promise.resolve({ ...defaultPricing, business_seats: 100, cloud_stock: { business: { state: "none", can_buy: false } } });
+    await press(button("Go ahead", dialog()!.el));
+    await act(async () => {});
+    day.held = null;
+    expect(api.changePlan).toHaveBeenCalledTimes(1);
+    expect((trigger() as HTMLButtonElement).disabled).toBe(true);
+    expect(document.getElementById(trigger()!.getAttribute("aria-describedby")!)!.textContent).toBe("No server for 100 people is available right now, so we don't take your money. We check every few minutes.");
   });
 
   it("asks before Cancel subscription, with an action that reads as destructive", async () => {
