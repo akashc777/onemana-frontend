@@ -90,7 +90,7 @@ export function WorkspaceSection({
   const waiting = instances.filter((i) => !i.terminal && i.state !== "live");
   // Its day is over and its set-up still runs; a cancelled one is owed its money, whatever else waits.
   const settingUp = (s: PortalSubscription) => !s.money_back?.by && s.status !== "cancelled" && waiting.length > 0;
-  const says = (s: PortalSubscription) => moneyBackLine(s.money_back, settingUp(s));
+  const says = (s: PortalSubscription) => moneyBackLine(s.money_back, settingUp(s), subscriptions.length > 1 ? s.created_at : undefined);
   // Paid for and without a server yet: the day the money goes back. None in time: that it has.
   const waits = (s: PortalSubscription) => s.money_back?.state === "due" && (!!s.money_back.by || settingUp(s));
   const due = subscriptions.filter(waits).map(says);

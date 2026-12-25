@@ -146,7 +146,7 @@ describe("the workspace card past the number its plan is sized for", () => {
     const after = "Your bank usually shows it within 5 to 7 working days. The subscription for that order has ended and nothing more is charged for it.";
     const due = says({ ...back, state: "due" }, waiting);
     expect(due).toContain("If your server isn't ready by 1 Jan 2027, we send back everything you paid. You don't have to ask.");
-    expect(due).not.toContain("Order again");
+    expect(due).not.toMatch(/Order again|Your order of/);
     // The day is over and its set-up still runs: the policy's one more day, until the store says how it went.
     const lastDay = "e're setting up your server right now. If it isn't ready within one more day, we send back everything you paid.";
     expect(says({ state: "due" }, waiting)).toContain(`W${lastDay}`);
@@ -162,6 +162,15 @@ describe("the workspace card past the number its plan is sized for", () => {
       ([plan, created_at], i): PortalSubscription => ({ ...sub(plan, []), id: `s${i}`, created_at, status: "cancelled", money_back: { ...back, state: "done" } }));
     expect(card(twice, ended).match(/everything you paid \(₹9,999\)/g)).toHaveLength(3);
     expect(card(twice, ended).match(/<a [^>]*>Order again/g)).toEqual([expect.stringContaining('size=business"')]);
+    // More than one order: each sentence begins with its own order's day, beside a workspace that runs or waits too.
+    for (const day of ["1 Dec 2026", "20 Dec 2026", "10 Dec 2026"]) expect(card(twice, ended)).toContain(`Your order of ${day}: no working server came in time`);
+    const next: PortalSubscription = { ...sub("onecamp_cloud_team", []), id: "s9", created_at: "2026-12-25T09:00:00Z" };
+    const running = card([next, twice[0]], live("team", team, 1)).replace(/&#x27;/g, "'");
+    expect(running).toContain(`Your order of 1 Dec 2026: no working server came in time, so we've sent back everything you paid (₹9,999). ${after}`);
+    expect(running).not.toMatch(/Order again|Your order of 25 Dec/);
+    const both = card([{ ...next, money_back: { state: "due" } }, { ...twice[0], money_back: { state: "due" } }], waiting).replace(/&#x27;/g, "'");
+    expect(both).toContain(`Your order of 25 Dec 2026: w${lastDay}`);
+    expect(both).toContain("Your order of 1 Dec 2026: no working server came in time, so we're sending back everything you paid.");
     for (const [m, inst] of [[undefined, waiting], [undefined, ended], [{ ...back, state: "later" }, ended], [{ ...back, state: "later" }, waiting]] as const) {
       expect(says(m, inst)).not.toMatch(/sen(d|t|ding) back|Order again/);
     }

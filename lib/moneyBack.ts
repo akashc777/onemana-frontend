@@ -63,9 +63,15 @@ const sumWords = ({ sum, currency = "INR" }: MoneyBack) =>
 /**
  * What the account says of it; nothing for a state this page doesn't know.
  * settingUp: its day is over, and its server is being set up at that moment,
- * which the policy gives one more day.
+ * which the policy gives one more day. ordered: when it was ordered, for an
+ * account with several orders, so that each sentence names its own.
  */
-export function moneyBackLine(m: MoneyBack | undefined, settingUp = false): string {
+export function moneyBackLine(m: MoneyBack | undefined, settingUp = false, ordered?: string): string {
+  const line = lineOf(m, settingUp);
+  return line && ordered ? `Your order of ${formatDay(ordered)}: ${line[0].toLowerCase()}${line.slice(1)}` : line;
+}
+
+function lineOf(m: MoneyBack | undefined, settingUp: boolean): string {
   if (m?.state === "due" && m.by) return `If your server isn't ready by ${formatDay(m.by)}, we send back everything you paid. You don't have to ask.`;
   if (m?.state === "due" && settingUp) return "We're setting up your server right now. If it isn't ready within one more day, we send back everything you paid.";
   if (m?.state === "due") return "No working server came in time, so we're sending back everything you paid. You don't have to ask.";
