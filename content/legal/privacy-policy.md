@@ -50,9 +50,9 @@ A OneCamp server you run yourself does not contact us on its own. It checks for 
 
 - **Razorpay** processes payments.
 - **Resend** delivers our emails, and those of Cloud workspaces.
-- **Vercel** hosts this website, and the web app of Cloud workspaces.
+- **Vercel** hosts the web app of Cloud workspaces.
 - **Cloudflare** protects and routes traffic to our servers.
-- **OVHcloud** provides our servers, and the servers for Cloud workspaces.
+- **OVHcloud** provides our servers, including the one this website runs on, and the servers for Cloud workspaces.
 
 Each receives only what it needs for that job.
 

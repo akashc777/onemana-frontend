@@ -2,20 +2,37 @@ This page covers OneCamp Cloud, the workspace we run for you, and says where the
 
 ### The short version
 
-- Each Cloud workspace runs on a server of its own.
-- We hold an admin account on that server, so we can reach what is on it.
+- Each Cloud workspace has a server of its own, rented from OVHcloud.
+- We are a company in Bengaluru, India. We hold an admin account on that server, so we can reach what is on it.
 - Databases are backed up every night. Uploaded files are not.
 - We hold no security certificate, such as SOC 2 or ISO 27001.
+- We have not published a data processing agreement.
 
 ### Where your data is
 
-Cloud servers are rented from OVHcloud. The place is picked when a server is ordered, from the places we buy in. This page does not name the country yet, so if it matters to you, [ask us](mailto:support@onemana.dev) before you buy.
+Cloud servers are rented from OVHcloud. This page does not name the country yet, so if it matters to you, [ask us](mailto:support@onemana.dev) before you buy. The place is picked when a server is ordered, from the places we buy in.
+
+Your messages and the databases are on that server. The web app your browser loads is served by Vercel. If you buy extra storage, your uploaded files move off the server into OVHcloud’s object storage.
 
 ### Who can read your data
 
 We can. Our admin account on your server has full rights: we install updates and copy backups with it, and our system uses it to count the people in your workspace and to measure storage and load. It signs in with a key, and password sign-in to the server is switched off.
 
-When we may read what you wrote is set out in our [privacy policy](/privacy-policy#onecamp-cloud). If nobody outside your company may have that access, run OneCamp on your own server.
+Our [privacy policy](/privacy-policy#onecamp-cloud) says when we may read what you wrote: when you ask for help, or to keep the service running and secure. If nobody outside your company may have that access, run OneCamp on your own server.
+
+### Companies that touch data
+
+- **OVHcloud:** the servers.
+- **Vercel:** the web app of Cloud workspaces.
+- **Cloudflare:** traffic.
+- **Resend:** email.
+- **Razorpay:** payments.
+
+The same list is in our [privacy policy](/privacy-policy#who-else-handles-your-data), with what we keep about you ourselves.
+
+### Data processing agreement
+
+We have not published one. If you need one, [write to us](mailto:support@onemana.dev) before you buy.
 
 ### Backups
 
@@ -28,7 +45,7 @@ When we may read what you wrote is set out in our [privacy policy](/privacy-poli
 
 ### When you stop paying
 
-Your workspace stays up for 14 days after the paid time ends, so you can take your data out. An admin can export docs and boards from the app. After that we wipe the server by installing its system again, and delete any copies kept elsewhere.
+Your workspace stays up for 14 days after the paid time ends, so you can take your data out. An admin can export docs and boards from the app. After that we wipe the server by installing its system again, and delete any copies and extra storage kept off the server.
 
 ### Signing in
 
@@ -51,12 +68,6 @@ Deleting something hides it. Files and recordings are removed for good only afte
 ### AI
 
 Setting up a Cloud workspace also starts an AI model on your own server. An admin can block every outside AI address, and the block is checked each time a connection opens.
-
-### Companies that touch data
-
-OVHcloud (servers), Cloudflare (traffic), Resend (email) and Razorpay (payments). The full list, with what each one does, is in our [privacy policy](/privacy-policy#who-else-handles-your-data).
-
-We have not published a data processing agreement. If you need one, write to us before you buy.
 
 ### Report a weakness
 

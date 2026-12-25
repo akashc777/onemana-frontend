@@ -20,8 +20,8 @@ import { LegalPageView } from "@/components/site/LegalPageView";
  * The page's title is its name, held to the site's sentence case below.
  */
 const PINS: Record<string, { updated: string; words: string }> = {
-  "privacy-policy": { updated: "2026-12-25", words: "6a5cf72e2cf1" },
-  security: { updated: "2026-12-25", words: "db1b4cb69773" },
+  "privacy-policy": { updated: "2026-12-25", words: "f09c18f146e8" },
+  security: { updated: "2026-12-25", words: "6bb3a6625643" },
   "refund-policy": { updated: "2026-06-10", words: "ba704d7017ce" },
   "terms-of-service": { updated: "2026-10-16", words: "2309ccfd9251" },
   "taxes-on-services": { updated: "2026-10-15", words: "3ae2e71c30b3" },
@@ -143,10 +143,11 @@ describe("legal pages", () => {
 
   it("find every link to a legal page that the site has", () => {
     const links = legalLinks();
-    // The footer's five, the India page's, the checkout's two, /free's and the terms' three.
-    expect(links.length).toBeGreaterThanOrEqual(12);
+    // The footer's six, the India page's, the checkout's two, /free's, the terms' three,
+    // the privacy policy's one to the security page and that page's two back.
+    expect(links.length).toBeGreaterThanOrEqual(16);
     expect(new Set(links.map((l) => l.at))).toEqual(
-      new Set(["lib/site.ts", "lib/audiences.ts", "app/buy/BuyCheckout.tsx", "app/free/FreeInstall.tsx", "content/legal/terms-of-service.md"]),
+      new Set(["lib/site.ts", "lib/audiences.ts", "app/buy/BuyCheckout.tsx", "app/free/FreeInstall.tsx", "content/legal/terms-of-service.md", "content/legal/privacy-policy.md", "content/legal/security.md"]),
     );
   });
 
@@ -229,7 +230,7 @@ describe("legal pages", () => {
 
   it("show their date, and sections a link can reach", () => {
     const html = renderToString(<LegalPageView slug="privacy-policy" />);
-    expect(html).toContain('Last updated <time dateTime="2026-10-16">16 Oct 2026</time>');
+    expect(html).toContain('Last updated <time dateTime="2026-12-25">25 Dec 2026</time>');
     expect(html).toContain('<h2 id="the-short-version">');
     expect(html).toContain('href="#your-rights"');
     expect(html).toContain("On this page");
