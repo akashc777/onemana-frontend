@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 
 import { CloudChoice, type CloudOption } from "@/components/site/CloudChoice"
+import { CloudFrom } from "@/components/site/CloudPicker"
 import { MoneyRule } from "@/components/site/MoneyRule"
 import { Box } from "@/components/site/objects/parts"
 import { PlanPrice } from "@/components/site/PlanPrice"
@@ -72,8 +73,7 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
             {live ? (
               <>
                 <Name>{PLAN.cloud.name}</Name>
-                <p className="m-0 mt-3 text-small text-foreground">From</p>
-                <PlanPrice pricing={pricing} inr={live.from_paise / 100} cadence="/mo" />
+                <CloudFrom pricing={pricing} live={live} className="mt-3" />
                 <p className="m-0 mt-4 text-body font-[620] text-foreground">Run by us, on a server of your own. The price follows your team&apos;s size.</p>
                 <List items={[...planHighlights.cloud, "A self-host licence while Cloud is paid"]} />
                 <Gets>an address on onemana.dev, or your own domain</Gets>
@@ -95,6 +95,7 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
 
 /** The same three boxes, small: what a page about one team or one rival says about money. */
 export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }) {
+  const live = cloudLive(pricing)
   return (
     <section className="ob-top !pt-16 sm:!pt-24" style={{ "--floor": "58%" } as React.CSSProperties}>
       <div className="container-x">
@@ -114,9 +115,19 @@ export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }
           {pricing.cloud_configured && (
             <Box paint="chat">
               <h3 className="ob-mid ob-h4">{PLAN.cloud.name}</h3>
-              <PlanPrice pricing={pricing} inr={pricing.cloud_inr} cadence="/mo" why="/pricing#currency" className="mt-2" />
-              <p className="pb-fits">We run it for you, on a machine {PEOPLE.cloud(pricing.cloud_seats)}.</p>
-              <Link href={PLAN.cloud.href} className="ob-plate-btn">{PLAN.cloud.cta}</Link>
+              {live ? (
+                <>
+                  <CloudFrom pricing={pricing} live={live} why="/pricing#currency" className="mt-2" />
+                  <p className="pb-fits">We run it for you, on a server of your own, sized for your team.</p>
+                  <Link href="/pricing#cloud" className="ob-plate-btn">See your team&apos;s price</Link>
+                </>
+              ) : (
+                <>
+                  <PlanPrice pricing={pricing} inr={pricing.cloud_inr} cadence="/mo" why="/pricing#currency" className="mt-2" />
+                  <p className="pb-fits">We run it for you, on a machine {PEOPLE.cloud(pricing.cloud_seats)}.</p>
+                  <Link href={PLAN.cloud.href} className="ob-plate-btn">{PLAN.cloud.cta}</Link>
+                </>
+              )}
             </Box>
           )}
         </div>

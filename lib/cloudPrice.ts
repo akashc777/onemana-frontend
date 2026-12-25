@@ -124,6 +124,19 @@ export function priceFromSizes(live: CloudLive, people: number): CloudPrice | nu
   };
 }
 
+/** GST, which a buyer in India pays on top of a Cloud price. */
+const GST = 0.18;
+
+/** What a reader is charged for a sum before GST: with it in India, the sum itself elsewhere. */
+export function chargedPaise(beforeGst: number, inIndia: boolean | undefined): number {
+  return inIndia ? Math.round(beforeGst * (1 + GST)) : beforeGst;
+}
+
+/** Whether an answer is for this choice, and not for the one before it. */
+export function answers(p: CloudPrice, c: CloudChoice): boolean {
+  return p.people === c.people && p.period === c.period && (c.region === "any" || p.region?.code === c.region);
+}
+
 const PATH = "/onecamp/cloud";
 
 /** The store's answer as a price, or null when it is not one. */
@@ -211,14 +224,13 @@ export const CLOUD_FACTS = [
 const COMPARE_FROM = 16;
 
 /**
- * Cloud's month beside the tools it replaces, in whole dollars at list price,
- * and whether one of them alone costs less. Null for a small team, and
- * without a rate to compare at.
+ * Cloud's month beside the tools it replaces, in dollars at the list prices
+ * they ask when billed yearly, and the one of them that alone costs less, if
+ * one does. Null for a small team, and without a rate to compare at.
  */
-export function besideTools(people: number, monthPaise: number, usdRate: number): { chat: number; both: number; ours: number; oneIsLess: boolean } | null {
+export function besideTools(people: number, monthPaise: number, usdRate: number): { both: number; less: { name: string; usd: number } | null } | null {
   if (people < COMPARE_FROM || !(usdRate > 0) || !(monthPaise > 0)) return null;
-  const chat = SEAT_COSTS.find((t) => t.when === "always")!.usd * people;
-  const docs = SEAT_COSTS.find((t) => t.when === "noAi")!.usd * people;
-  const ours = monthPaise / 100 / usdRate;
-  return { chat: Math.round(chat), both: Math.round(chat + docs), ours: Math.round(ours), oneIsLess: Math.min(chat, docs) < ours };
+  const tools = SEAT_COSTS.filter((t) => t.when !== "ai").map((t) => ({ name: t.name, usd: t.usd * people }));
+  const least = tools.reduce((a, b) => (b.usd < a.usd ? b : a));
+  return { both: tools.reduce((n, t) => n + t.usd, 0), less: least.usd < monthPaise / 100 / usdRate ? least : null };
 }

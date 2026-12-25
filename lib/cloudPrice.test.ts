@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asPrice, besideTools, choiceFromParams, cloudLive, machineLine, peopleIn, priceFromSizes, readLine, sameDeal, stepPeople, type CloudPrice } from "./cloudPrice";
+import { answers, asPrice, besideTools, chargedPaise, choiceFromParams, cloudLive, machineLine, peopleIn, priceFromSizes, readLine, sameDeal, stepPeople, type CloudPrice } from "./cloudPrice";
 import { defaultPricing } from "./pricing";
 
 const live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s100", people_to: 100, price_paise: 2550000, region_name: "Canada" }, { code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] };
@@ -30,13 +30,15 @@ describe("the live Cloud price", () => {
     expect(asPrice({ ...p, price_paise: null, reason: "out_of_stock" })?.reason).toBe("out_of_stock");
     expect(asPrice({ data: p })?.price_paise).toBe(2200000);
     expect(sameDeal(p, { ...p, price_paise: 2300000 })).toBe(false);
+    expect([chargedPaise(2200000, true), chargedPaise(2200000, false), chargedPaise(2200000, undefined)]).toEqual([2596000, 2200000, 2200000]);
+    expect([answers(p, { people: 30, region: "any", period: "month" }), answers(p, { people: 31, region: "any", period: "month" }), answers(p, { people: 30, region: "ca", period: "month" })]).toEqual([true, false, false]);
     expect(machineLine({ ...p, region: { code: "uk", name: "United Kingdom" } })).toBe("A server of your own in the United Kingdom, in stock now.");
     expect([readLine(live.read_at, null), readLine(live.read_at, Date.parse(live.read_at) + 180000)]).toEqual(["Read from our supplier at 06:00 UTC.", "Read from our supplier 3 minutes ago."]);
   });
 
   it("says where one of the tools alone costs less", () => {
     expect(besideTools(12, 2200000, 92.5)).toBeNull();
-    expect(besideTools(30, 2200000, 92.5)).toEqual({ chat: 218, both: 518, ours: 238, oneIsLess: true });
-    expect(besideTools(60, 2550000, 92.5)?.oneIsLess).toBe(false);
+    expect(besideTools(30, 2200000, 92.5)).toEqual({ both: 517.5, less: { name: "Slack Pro", usd: 217.5 } });
+    expect(besideTools(60, 2550000, 92.5)?.less).toBeNull();
   });
 });

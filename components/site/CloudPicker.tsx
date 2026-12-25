@@ -6,21 +6,23 @@ import { FIELD_HINT, FIELD_LABEL, Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { Select } from "@/components/ui/Select";
+import { About } from "@/components/site/MoneyText";
+import { PlanPrice } from "@/components/site/PlanPrice";
 import { useDayPricing } from "@/hooks/useDayPricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { useNow } from "@/hooks/useCloudPrice";
 import {
-  MOST_PEOPLE, USUAL_PEOPLE, besideTools, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
-  type CloudChoice, type CloudPeriod, type CloudPrice, type NoPrice,
+  MOST_PEOPLE, USUAL_PEOPLE, besideTools, chargedPaise, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
+  type CloudChoice, type CloudLive, type CloudPeriod, type CloudPrice, type NoPrice,
 } from "@/lib/cloudPrice";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { ix } from "@/lib/interactive";
-import { displayPrice, fmtINRFor, fmtUSD, type Pricing } from "@/lib/pricing";
+import { displayPrice, fmtINRFor, fromUsd, type Pricing } from "@/lib/pricing";
 
 const PERIODS: readonly CloudPeriod[] = ["month", "year"];
 
 /** How many people, where the server stands, and by the month or the year. */
-export function CloudControls({ choice, onChange, price, usual }: { choice: CloudChoice; onChange: (c: CloudChoice) => void; price: CloudPrice | null; usual?: boolean }) {
+export function CloudControls({ pricing: page, choice, onChange, price, usual }: { pricing: Pricing; choice: CloudChoice; onChange: (c: CloudChoice) => void; price: CloudPrice | null; usual?: boolean }) {
   const id = useId();
   const region = useVisitorRegion();
   // What is being typed; the number follows it as soon as it holds one.
@@ -28,7 +30,11 @@ export function CloudControls({ choice, onChange, price, usual }: { choice: Clou
   useEffect(() => setText((t) => (peopleIn(t) === choice.people ? t : String(choice.people))), [choice.people]);
   const people = (n: number) => onChange({ ...choice, people: n });
   const step = (way: 1 | -1) => people(stepPeople(choice.people, way));
-  const inr = (paise: number) => fmtINRFor(paise / 100, region);
+  const pricing = useDayPricing(page);
+  const money = (paise: number) => {
+    const p = displayPrice(pricing, chargedPaise(paise, region?.inIndia) / 100, region);
+    return `${p.approx ? "≈ " : ""}${p.figure}`;
+  };
   const countries = price?.regions ?? [];
   // A country that has just sold out stays in the list, named, so the choice is never lost.
   const gone = choice.region !== "any" && !countries.some((r) => r.code === choice.region);
@@ -75,7 +81,7 @@ export function CloudControls({ choice, onChange, price, usual }: { choice: Clou
         onChange={(code) => onChange({ ...choice, region: code || "any" })}
         options={[
           { value: "any", label: "Any country, the best price" },
-          ...countries.map((r) => ({ value: r.code, label: `${r.name}, ${inr(r.price_paise)}` })),
+          ...countries.map((r) => ({ value: r.code, label: `${r.name}, ${money(r.price_paise)}` })),
           ...(gone ? [{ value: choice.region, label: price?.region?.code === choice.region ? price.region.name : `${choice.region.toUpperCase()}, none right now` }] : []),
         ]}
       />
@@ -95,33 +101,52 @@ export function CloudControls({ choice, onChange, price, usual }: { choice: Clou
   );
 }
 
-/**
- * The live price: the rupees, which are the charge, with the reader's own
- * money beside them as an estimate; what is said of tax; one person's share;
- * the server it buys and when its price was read.
- */
-export function LivePrice({ pricing: page, price, asking, people }: { pricing: Pricing; price: CloudPrice; asking: boolean; people: number }) {
+/** "From" and the least a workspace costs now, for the plan boxes. */
+export function CloudFrom({ pricing, live, why, className }: { pricing: Pricing; live: CloudLive; why?: string; className?: string }) {
+  const region = useVisitorRegion();
+  return (
+    <div className={className}>
+      <p className="m-0 text-small text-foreground">From</p>
+      <PlanPrice pricing={pricing} inr={chargedPaise(live.from_paise, region?.inIndia) / 100} cadence="/mo" why={why} />
+    </div>
+  );
+}
+
+/** A price at the end of a row: the reader's own money, and under it the rupee charge with what else the row says. */
+export function RowPrice({ pricing: page, paise, note }: { pricing: Pricing; paise: number; note?: string }) {
   const region = useVisitorRegion();
   const pricing = useDayPricing(page);
+  const p = displayPrice(pricing, chargedPaise(paise, region?.inIndia) / 100, region);
+  const under = [p.charge && `Charged as ${p.charge}`, note].filter(Boolean).join(", ");
+  return (
+    <span className="text-right tabular-nums">
+      <span className="block text-body font-[560] text-foreground">{p.approx && <About />}{p.figure}</span>
+      {under && <span className="block text-small text-muted-foreground">{under}</span>}
+    </span>
+  );
+}
+
+/**
+ * The live price, in the plan boxes' own block (PlanPrice), so a reader meets
+ * one order everywhere: abroad their money with the rupee charge under it, in
+ * India the rupees with GST, and there the sum before GST too. Then the
+ * server it buys and when its price was read.
+ */
+export function LivePrice({ pricing, price, asking, people, why }: { pricing: Pricing; price: CloudPrice; asking: boolean; people: number; why?: string }) {
+  const region = useVisitorRegion();
   const now = useNow();
-  const inr = (price.price_paise ?? 0) / 100;
-  const shown = displayPrice(pricing, inr, region);
-  const each = displayPrice(pricing, price.per_person_paise / 100, region, { cents: true });
-  const withGst = price.price_with_gst_paise ? fmtINRFor(price.price_with_gst_paise / 100, region) : "";
+  const inIndia = region?.inIndia;
+  const before = price.price_paise ?? 0;
+  const charged = (inIndia && price.price_with_gst_paise) || chargedPaise(before, inIndia);
   return (
     <div aria-busy={asking || undefined} className="min-w-0">
-      <div aria-live="polite" className={asking ? "opacity-60 transition-opacity" : "transition-opacity"}>
-        <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-display text-price tabular-nums text-foreground">{fmtINRFor(inr, region)}</span>
-          <span className="text-body font-[510] text-foreground">{price.period === "year" ? "a year" : "a month"}</span>
-        </p>
-        <p className="mt-1 min-h-5 text-small text-foreground">
-          {shown.approx && `About ${shown.figure}. `}
-          {region?.inIndia ? `Before GST.${withGst ? ` ${withGst} with 18% GST.` : ""}` : "Charged in rupees, no tax added at checkout."}
-        </p>
-        <p className="mt-0.5 min-h-5 text-small tabular-nums text-muted-foreground">
-          {fmtINRFor(price.per_person_paise / 100, region)}{each.approx && ` (about ${each.figure})`} a month for each of {people.toLocaleString("en-US")} {people === 1 ? "person" : "people"}
-        </p>
+      <div className={asking ? "opacity-60 transition-opacity" : "transition-opacity"}>
+        <PlanPrice pricing={pricing} inr={charged / 100} cadence={price.period === "year" ? "/yr" : "/mo"} perPerson={chargedPaise(price.per_person_paise, inIndia) / 100} why={why} live />
+        {inIndia && (
+          <p className="m-0 mt-0.5 text-small tabular-nums text-muted-foreground">
+            {fmtINRFor(before / 100, region)} before GST, {fmtINRFor((charged - before) / 100, region)} GST
+          </p>
+        )}
       </div>
       <p className="mt-4 min-h-5 text-body font-[560] text-foreground">{machineLine(price)}</p>
       <p className="mt-1 text-small text-muted-foreground">
@@ -133,8 +158,7 @@ export function LivePrice({ pricing: page, price, asking, people }: { pricing: P
 }
 
 /** No price: why, the countries that do have a server, and the wait list. */
-export function NoPriceNow({ price, choice, onChange }: { price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void }) {
-  const region = useVisitorRegion();
+export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<"" | "sending" | "yes" | "no">("");
   const words = noPriceWords(price.reason as NoPrice, choice, price.region?.name);
@@ -148,7 +172,7 @@ export function NoPriceNow({ price, choice, onChange }: { price: CloudPrice; cho
             <li key={r.code}>
               <button type="button" onClick={() => onChange({ ...choice, region: r.code })} {...ix("row")} className="flex min-h-11 w-full items-center justify-between gap-4 rounded-md px-3 text-left text-body text-foreground">
                 <span>{r.name}</span>
-                <span className="tabular-nums">{fmtINRFor(r.price_paise / 100, region)} {choice.period === "year" ? "a year" : "a month"}</span>
+                <RowPrice pricing={pricing} paise={r.price_paise} note={price.period === "year" ? "a year" : "a month"} />
               </button>
             </li>
           ))}
@@ -181,21 +205,30 @@ export function NoPriceNow({ price, choice, onChange }: { price: CloudPrice; cho
   );
 }
 
-/** The free plan for a team it fits, and the tools Cloud replaces for a larger one, saying where one of them alone costs less. */
-export function CloudBeside({ pricing, price, people }: { pricing: Pricing; price: CloudPrice | null; people: number }) {
-  if (people <= FREE_SEATS && people < 16)
-    return (
-      <p className="m-0 text-small text-foreground">
-        {people} {people === 1 ? "person" : "people"}? OneCamp is free on your own server, for up to {FREE_SEATS}. <a href="/free" className="link">Get the free plan</a>
-      </p>
-    );
-  const b = price?.price_paise ? besideTools(people, price.price_paise / price.months, pricing.usd_rate) : null;
-  if (!b) return null;
+/**
+ * The free plan for a team it fits, and for a larger one the tools Cloud
+ * replaces, in the reader's money, naming the one that alone costs less.
+ * A team that is both reads both.
+ */
+export function CloudBeside({ pricing: page, price, people }: { pricing: Pricing; price: CloudPrice | null; people: number }) {
+  const region = useVisitorRegion();
+  const pricing = useDayPricing(page);
+  const month = price?.price_paise && price.people === people ? price.price_paise / price.months : 0;
+  const b = besideTools(people, month, pricing.usd_rate);
+  const ours = displayPrice(pricing, month / 100, region);
   return (
-    <p className="m-0 text-small text-foreground">
-      At list price Slack Pro and Notion Plus together cost {fmtUSD(b.both)} a month for {people.toLocaleString("en-US")} people; this is about {fmtUSD(b.ours)}.
-      {b.oneIsLess && ` One of them alone costs less: Slack Pro is ${fmtUSD(b.chat)}.`}
-    </p>
+    <>
+      {people <= FREE_SEATS && (
+        <p className="m-0 text-small text-foreground">
+          {people} {people === 1 ? "person" : "people"}? OneCamp is free on your own server, for up to {FREE_SEATS}. <a href="/free" className="link">Get the free plan</a>
+        </p>
+      )}
+      {b && (
+        <p className="m-0 text-small text-foreground">
+          Billed yearly at list price, Slack Pro and Notion Plus together cost {fromUsd(pricing, b.both, region)} a month for {people.toLocaleString("en-US")} people. Cloud is {ours.approx && "about "}{ours.figure}{region?.inIndia && ", all before GST"}.
+          {b.less && ` One of them alone costs less: ${b.less.name} is ${fromUsd(pricing, b.less.usd, region)}.`}
+        </p>
+      )}
+    </>
   );
 }
-
