@@ -130,7 +130,8 @@ async function disputes() {
   for (const [more, said] of [
     [{ answer_by: "2026-12-28T18:29:00Z" }, "The bank has taken the money for now. Answer by 28 Dec 2026."],
     [{ answer_by: "2026-12-28T18:31:00Z", answered: false }, "The bank has taken the money for now. Answer by 29 Dec 2026."],
-    [{ answer_by: "2026-12-28T18:29:00Z", answered: true }, words.open],
+    [{ answer_by: "2026-12-28T18:29:00Z", answered: true }, "The bank has taken the money for now. Answered. The bank decides now; a mail says how it ends."],
+    [{ answered: true }, "The bank has taken the money for now. Answered. The bank decides now; a mail says how it ends."],
     [{ answer_by: "soon" }, words.open],
   ] as const)
     expect((await show(() => json({ data: [{ ...row("open"), ...more }] }))).host.textContent, JSON.stringify(more)).toContain(said)

@@ -21,10 +21,11 @@ const STATES: Record<string, { words: string; tone: string }> = {
 /** Over: nothing is left to answer. A state we don't know is never over. */
 const isOver = (d: AdminDispute) => d.state === "won" || d.state === "lost";
 
-/** What the owner has to do about one that isn't over: no answer in time counts as lost. */
+/** What the owner has to do about one that isn't over, or that it is done: no answer in time counts as lost. */
 function toAnswer(d: AdminDispute): string {
   if (d.state !== "question" && d.state !== "open") return "";
-  const by = d.answer_by && !d.answered ? new Date(d.answer_by) : null;
+  if (d.answered) return " Answered. The bank decides now; a mail says how it ends.";
+  const by = d.answer_by ? new Date(d.answer_by) : null;
   if (!by || Number.isNaN(by.getTime())) return " Answer it if you haven’t yet: the mail names the last day.";
   // The day in India, where the owner and the bank are, whatever the browser's zone is.
   return ` Answer by ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(by)}.`;
