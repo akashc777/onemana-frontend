@@ -27,12 +27,13 @@ export function HeldNote({ pricing: page, held }: { pricing: Pricing; held: Held
   const sum = (p: CloudPrice) => priceWithEstimate(pricing, chargedOf(p, region?.inIndia) / 100, region);
   const per = (p: CloudPrice) => `${p.period === "year" ? "a year" : "a month"}${region?.inIndia ? " with GST" : ""}`;
   const { price, changed } = held;
+  const again = held.again ? "The price you saw was no longer held, so we asked for it again. " : "";
   if (changed) {
     const moved = changed.now.server_region?.name !== changed.was.server_region?.name && changed.now.server_region;
     return (
       <div role="alert" className="grid gap-3 rounded-xl bg-muted p-4 text-body text-foreground">
         <p className="m-0">
-          The price is now <strong className="font-[620]">{sum(changed.now)} {per(changed.now)}</strong>. It was {sum(changed.was)}.
+          {again}The price is now <strong className="font-[620]">{sum(changed.now)} {per(changed.now)}</strong>. It was {sum(changed.was)}.
           {moved && ` The server would stand ${inCountry(moved.name)}.`} Nothing has been charged.
         </p>
         <Button type="button" onClick={held.accept} className="min-h-11 whitespace-normal">Accept {sum(changed.now)} {per(changed.now)}</Button>
@@ -48,7 +49,7 @@ export function HeldNote({ pricing: page, held }: { pricing: Pricing; held: Held
   if (!price?.price_paise) return price ? <p role="status" className="m-0 text-small text-foreground">There is no server for this choice right now, so nothing can be paid.</p> : null;
   return (
     <p role="status" className="m-0 min-h-10 text-small text-foreground">
-      {heldWords(held.until, held.over, region?.locale)} {price.server_region && `Your server stands ${inCountry(price.server_region.name)}.`}
+      {again}{heldWords(held.until, held.over, region?.locale)} {price.server_region && `Your server stands ${inCountry(price.server_region.name)}.`}
     </p>
   );
 }

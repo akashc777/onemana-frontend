@@ -27,6 +27,8 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
   const [gone, setGone] = useState<CloudQuote | null>(null);
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState("");
+  /** The store did not know the quote it was given, and this price was asked for after that. */
+  const [again, setAgain] = useState(false);
   const asked = useRef("");
   const { people, region, period } = choice;
   const key = `${people}|${region}|${period}`;
@@ -37,6 +39,7 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     setChanged(null);
     setGone(null);
     setFailed("");
+    setAgain(false);
     setQuote((q) => (q && answers(q, { people, region, period }) ? q : null));
   }, [people, region, period]);
 
@@ -53,6 +56,7 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     setGone(outcome === "gone" ? q : null);
     setChanged(outcome === "changed" ? { was: was!, now: q! } : null);
     setQuote(outcome === "held" ? q : null);
+    setAgain(false);
     return outcome === "held" ? q!.quote_id : null;
   }, []);
 
@@ -112,9 +116,26 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     }
   }
 
+  /** The store refused the quote: the same rule for the new one it sent. When it sent none, one is asked for here, for the choice on the page. */
+  async function renew(q: CloudQuote | null): Promise<string | null> {
+    if (q) return take(q, settled);
+    asked.current = key;
+    setFailed("");
+    try {
+      const id = take(await askQuote(choice), settled);
+      setAgain(true);
+      return id;
+    } catch (why) {
+      setQuote(null);
+      setFailed(notLoadedWords(why));
+      return null;
+    }
+  }
+
   return {
     price,
     changed,
+    again,
     checking,
     asking: live.asking && !mine,
     /** Why the price could not be read or held just now, in words; "" when it was. */
@@ -129,12 +150,12 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     canPay: !!settled?.price_paise && !changed && !gone && !checking && !lost,
     begin: () => setBegun(true),
     ready,
-    /** The store refused the quote and sent a new one: the same rule. */
-    renew: (q: CloudQuote | null) => take(q, settled),
+    renew,
     accept: () => {
       if (!changed) return;
       setQuote(changed.now);
       setChanged(null);
+      setAgain(false);
     },
   };
 }

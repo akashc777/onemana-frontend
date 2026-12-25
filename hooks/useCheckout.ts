@@ -42,7 +42,7 @@ export interface CheckoutController {
 /** Buying at a live price: what the payment window names, and what to do with a quote the store refused. */
 export interface LiveCheckout {
   description: string;
-  renew: (q: CloudQuote | null) => string | null;
+  renew: (q: CloudQuote | null) => Promise<string | null>;
 }
 
 /**
@@ -142,9 +142,9 @@ export function useCheckout(): CheckoutController {
       }
       setBusy(true);
       try {
-        const sub = await createCloudSubscription(input).catch((err: unknown) => {
+        const sub = await createCloudSubscription(input).catch(async (err: unknown) => {
           if (!live || !(err instanceof QuoteExpired)) throw err;
-          const id = live.renew(err.quote);
+          const id = await live.renew(err.quote);
           return id ? createCloudSubscription({ ...input, quote_id: id }) : null;
         });
         if (!sub) {

@@ -125,6 +125,8 @@ describe("the pay button's words", () => {
     // The held price ran out while the form was filled in, so paying asks for
     // it again. A new sum is shown first and nothing is sent until it is
     // accepted; the same sum is paid at once. Either way with the new quote.
+    // `unknown`: the price is still held, but the store does not know its id
+    // and answers without a new quote. The page asks for one itself and says so.
     const priced = (paise: number) => ({
       live: true, people: 30, period: "month", size: { code: "s30", people_to: 30, memory_gb: 32, cores: 4, disk_gb: 240, disk: "nvme" },
       region: { code: "any", name: "Any country" }, server_region: { code: "ca", name: "Canada" }, regions: [{ code: "ca", name: "Canada", price_paise: paise }],
@@ -141,7 +143,7 @@ describe("the pay button's words", () => {
       act(async () => {
         ;(host.querySelector("form.pay-form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
       })
-    for (const now of [2500000, 2200000]) {
+    for (const [now, unknown] of [[2500000, false], [2200000, false], [2500000, true], [2200000, true], [0, true]] as const) {
       await act(async () => root?.unmount())
       document.body.innerHTML = ""
       sessionStorage.clear()
@@ -150,31 +152,49 @@ describe("the pay button's words", () => {
       const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
       vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
         const to = String(url)
-        if (to.endsWith("/checkout/cloud")) paid.push(JSON.parse(String(init?.body)))
+        if (to.endsWith("/checkout/cloud")) {
+          paid.push(JSON.parse(String(init?.body)))
+          if (unknown && paid.length === 1) return Promise.resolve(new Response(JSON.stringify({ msg: "We can't find that price.", status: "failed", reason: "quote_expired", quote: null }), { status: 409 }))
+        }
         if (to.includes("/slug-available")) return json({ data: { slug: "acme", available: true, checked: true } })
         if (to.includes("/cloud/price")) return json(priced(2200000))
         if (to.endsWith("/cloud/quote")) {
           quotes++
-          return json({ ...priced(quotes === 1 ? 2200000 : now), quote_id: `q${quotes}`, held_until: new Date(Date.now() + (quotes === 1 ? -1000 : 1800000)).toISOString() })
+          if (quotes === 2 && !now) return Promise.resolve(new Response("{}", { status: 502 }))
+          return json({ ...priced(quotes === 1 ? 2200000 : now || 2200000), quote_id: `q${quotes}`, held_until: new Date(Date.now() + (quotes === 1 && !unknown ? -1000 : 1800000)).toISOString() })
         }
         return new Promise<Response>(() => {})
       }))
       const buying = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live }, initialChoice: { people: 30, region: "any", period: "month" } })
       await type(buying, "#workspace-address", "acme")
       await type(buying, 'input[type="email"]', "buyer@example.com")
-      await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The time for this price ran out.")))
+      await act(async () => vi.waitFor(() => expect(buying.textContent).toContain(unknown ? "This price is held for you until" : "The time for this price ran out.")))
       await send(buying)
+      const refused = unknown ? ["q1"] : []
+      if (!now) {
+        // No new price either: the page says so, keeps the sum it showed, and
+        // "Try again" brings the button back.
+        await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The live price did not load. Nothing can be paid yet.")))
+        expect(pay(buying).disabled).toBe(true)
+        expect(said(pay(buying))).toMatch(/^Subscribe for ₹22,000/)
+        await act(async () => [...buying.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
+        await act(async () => vi.waitFor(() => expect(pay(buying).disabled).toBe(false)))
+        await send(buying)
+        await act(async () => vi.waitFor(() => expect(paid.map((p) => p.quote_id)).toEqual(["q1", "q3"])))
+        continue
+      }
+      if (unknown) await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The price you saw was no longer held, so we asked for it again.")))
       if (now !== 2200000) {
         await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The price is now")))
         expect(buying.textContent).toMatch(/₹25,000.*It was .*₹22,000.*Nothing has been charged/)
         expect(pay(buying).disabled).toBe(true)
-        expect(paid).toEqual([])
+        expect(paid.map((p) => p.quote_id)).toEqual(refused)
         const accept = [...buying.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Accept"))!
         await act(async () => accept.click())
-        expect(paid).toEqual([])
+        expect(paid.map((p) => p.quote_id)).toEqual(refused)
         await send(buying)
       }
-      await act(async () => vi.waitFor(() => expect(paid.map((p) => p.quote_id)).toEqual(["q2"])))
+      await act(async () => vi.waitFor(() => expect(paid.map((p) => p.quote_id)).toEqual([...refused, "q2"])))
       expect(quotes).toBe(2)
     }
   })
