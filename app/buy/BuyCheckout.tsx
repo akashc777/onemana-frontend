@@ -9,13 +9,16 @@ import { indianStates } from "@/lib/states";
 import { checkIndianBilling } from "@/lib/gstin";
 import { countries } from "@/lib/countries";
 import { contactForCheckout, dialPrefix, phoneForCountry } from "@/lib/dialCodes";
-import { cloudBenefits, lifetimeBenefits } from "@/lib/content";
+import { CLOUD_HAS_LICENCE, cloudBenefits, lifetimeBenefits } from "@/lib/content";
 import { defaultPricing, fmtUSD, fmtINR, currencyNote, priceWithEstimate, setupEstimateFor, type Pricing } from "@/lib/pricing";
 import { regionFor } from "@/lib/visitorCurrency";
 import { taxIdLabel } from "@/lib/invoiceFields";
 import { RegionProvider } from "@/hooks/useVisitorRegion";
 import { livePricing } from "@/hooks/useDayPricing";
 import { PlanPrice } from "@/components/site/PlanPrice";
+import { HeldNote, LiveCloudPlan } from "@/components/site/HeldPrice";
+import { useHeldPrice } from "@/hooks/useHeldPrice";
+import { CLOUD_FACTS, chargedOf, choiceFromParams, cloudLive, liveCheckoutDescription, priceFromSizes, type CloudChoice } from "@/lib/cloudPrice";
 import { MoneyRule } from "@/components/site/MoneyRule";
 import { CLOUD_CHOICE_GROUP, CLOUD_SIZE, PLAN } from "@/lib/plans";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -55,11 +58,14 @@ export function BuyCheckout({
   initialPlan,
   initialBilling,
   initialPricing,
+  initialChoice,
   initialCountry,
 }: {
   initialPlan: Plan;
   initialBilling: Billing;
   initialPricing: Pricing;
+  /** People, country and period the link names, for a live Cloud price. */
+  initialChoice?: CloudChoice;
   /** The country to open on, instead of guessing it in the browser (tests render each region with it). */
   initialCountry?: string;
 }) {
@@ -160,11 +166,16 @@ export function BuyCheckout({
   // A choice that is not on sale (a stale link, a plan removed) falls back to
   // Team monthly rather than sending a plan code checkout would refuse.
   const choice: Billing = isCloud && choices.includes(billing) ? billing : "monthly";
-  const showChoices = isCloud && choices.length > 1;
   const yearly = choice === "yearly";
   const business = choice === "business";
   const saving = yearlySaving(pricing);
   const price = choicePrice(choice, pricing);
+  // Cloud at a live price: the choice is people, country and period, and what
+  // is paid is a quote. Null while Cloud is sold at its fixed prices.
+  const live = isCloud ? cloudLive(pricing) : null;
+  const showChoices = isCloud && !live && choices.length > 1;
+  const [wanted, setWanted] = useState<CloudChoice>(initialChoice ?? choiceFromParams({}));
+  const held = useHeldPrice(wanted, setWanted, live && wanted.region === "any" && wanted.period === "month" ? priceFromSizes(live, wanted.people) : null, !!live);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -203,11 +214,15 @@ export function BuyCheckout({
       // Abroad only; the backend keeps none of them for India.
       ...(isIndia ? {} : { company: company.trim(), address_line: address.trim(), tax_id: taxId.trim() }),
     };
-    if (isCloud) await startCloud({ ...input, plan_code: cloudPlanCode(choice), slug, edition }, contactForCheckout(phone));
+    if (live) {
+      const quote_id = await held.ready();
+      if (!quote_id) return;
+      await startCloud({ ...input, quote_id, slug, edition }, contactForCheckout(phone), { description: liveCheckoutDescription(held.price), renew: held.renew });
+    } else if (isCloud) await startCloud({ ...input, plan_code: cloudPlanCode(choice), slug, edition }, contactForCheckout(phone));
     else await start(input, contactForCheckout(phone));
   }
 
-  const benefits = isCloud ? cloudBenefits : lifetimeBenefits;
+  const benefits = live ? [...cloudBenefits.filter((b) => b !== CLOUD_HAS_LICENCE), ...CLOUD_FACTS.slice(1)] : isCloud ? cloudBenefits : lifetimeBenefits;
 
   return (
     <>
@@ -285,7 +300,7 @@ export function BuyCheckout({
               <div className="p-6">
               <span className="flex items-center gap-2 text-body font-[590] text-foreground">
                 {isCloud ? <CloudGlyph className="size-4 shrink-0 text-muted-foreground" /> : <KeyGlyph className="size-4 shrink-0 text-muted-foreground" />}
-                {isCloud ? (business ? CLOUD_SIZE.business : CLOUD_SIZE.team) : PLAN.licence.name}
+                {live ? PLAN.cloud.name : isCloud ? (business ? CLOUD_SIZE.business : CLOUD_SIZE.team) : PLAN.licence.name}
               </span>
               {/* The price the plan cards draw (components/site/PlanPrice), for
                   the country chosen in the form: the buyer's own money first
@@ -294,7 +309,7 @@ export function BuyCheckout({
                   The pay button below says the rupees first: they are what
                   the payment window shows. */}
               <RegionProvider region={region}>
-                <PlanPrice
+                {live ? <LiveCloudPlan pricing={pricing} choice={wanted} onChange={setWanted} held={held} /> : <PlanPrice
                   pricing={pricing}
                   inr={isCloud ? price.inr : pricing.lifetime_inr}
                   cadence={isCloud ? price.per : "one-time"}
@@ -302,9 +317,9 @@ export function BuyCheckout({
                   perPerson={isCloud ? choicePerPerson(choice, pricing) : 0}
                   why="/pricing#currency"
                   className="mt-4"
-                />
+                />}
               </RegionProvider>
-              <p className="mt-2 text-caption text-muted-foreground">
+              {!live && <p className="mt-2 text-caption text-muted-foreground">
                 {isCloud
                   ? business
                     ? `A larger machine ${PEOPLE.cloud(pricing.business_seats)} and a self-host licence included`
@@ -314,7 +329,7 @@ export function BuyCheckout({
                     : isIndia
                       ? `${PEOPLE.licence}, with a GST invoice`
                       : `${PEOPLE.licence}, no tax added at checkout`}
-              </p>
+              </p>}
               {showChoices && (
                 /* Each choice is its name over what it adds, the three alike,
                    in the words the Cloud card on /pricing uses (lib/plans
@@ -364,7 +379,7 @@ export function BuyCheckout({
             </div>
           </aside>
 
-          <form onSubmit={handleSubmit} className="pay-form h-fit space-y-5 rounded-2xl bg-card p-6 shadow-e2 sm:p-7 lg:sticky lg:top-[88px] lg:col-start-2 lg:row-span-2 lg:row-start-1" noValidate>
+          <form onSubmit={handleSubmit} onFocus={live ? held.begin : undefined} className="pay-form h-fit space-y-5 rounded-2xl bg-card p-6 shadow-e2 sm:p-7 lg:sticky lg:top-[88px] lg:col-start-2 lg:row-span-2 lg:row-start-1" noValidate>
             {isCloud && (
               <>
                 <Field label="Workspace address" required error={errorFor("address")}>
@@ -493,6 +508,11 @@ export function BuyCheckout({
               </p>
             )}
 
+            {live && (
+              <RegionProvider region={region}>
+                <HeldNote pricing={pricing} held={held} />
+              </RegionProvider>
+            )}
             {error && (
               <p role="alert" className="fx-slide flex gap-2.5 rounded-xl border-l-[3px] border-danger bg-card px-4 py-3 text-small text-foreground shadow-e1">
                 <Icon name="alert" className="mt-0.5 text-danger-ink" />
@@ -514,11 +534,15 @@ export function BuyCheckout({
                 first word and the words centre as one. Busy, "Processing…"
                 sits over the label made invisible: the button keeps its
                 height (two lines stay two lines) and nothing under it jumps. */}
-            <Button type="submit" disabled={busy} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance">
+            <Button type="submit" disabled={busy || (!!live && !held.canPay)} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance">
               <span className="grid min-w-0 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                 <span aria-hidden={busy || undefined} className={busy ? "invisible" : undefined}>
                   <PayLock />
-                  {isCloud
+                  {live
+                    ? held.price?.price_paise
+                      ? `Subscribe for ${priceWithEstimate(pricing, chargedOf(held.price, isIndia) / 100, region, held.price.period === "year" ? "/yr" : "/mo")}${isIndia ? " with GST" : ""}`
+                      : "Subscribe"
+                    : isCloud
                     ? // The chosen plan's own price: Business once read Team's here.
                       // The rupees first, the figure on Razorpay's window (plan A6).
                       `Subscribe for ${priceWithEstimate(pricing, price.inr, region, price.per)}`
@@ -545,7 +569,7 @@ export function BuyCheckout({
               </li>
               <li className="flex gap-2 text-foreground">
                 <Icon name="info" size={14} className="mt-0.5 text-muted-foreground" />
-                {paymentTerms(isCloud ? choice : "lifetime")}
+                {live ? paymentTerms(wanted.period === "year" ? "yearly" : "monthly") : paymentTerms(isCloud ? choice : "lifetime")}
               </li>
               <li className="flex gap-2 text-muted-foreground">
                 <Icon name="globe" size={14} className="mt-0.5" />

@@ -1,0 +1,140 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useCloudPrice, useNow } from "@/hooks/useCloudPrice";
+import { answers, askQuote, fetchQuote, quoteOutcome, type CloudChoice, type CloudPrice, type CloudQuote } from "@/lib/cloudPrice";
+
+/** Where a tab keeps its quote, so a reload keeps the price. */
+const KEPT = "cloud-quote";
+/** A price with less than this left is asked for again before paying. */
+const MARGIN_MS = 5000;
+
+const good = (q: CloudQuote | null, c: CloudChoice): q is CloudQuote => !!q && answers(q, c) && Date.parse(q.held_until) - Date.now() > MARGIN_MS;
+
+/**
+ * The price a buyer pays on the checkout. Looking asks for the live price
+ * only; beginning the form holds it for half an hour. Nobody pays a sum they
+ * have not seen: when the held price has run out, or the store refuses it,
+ * the new one goes through only if it is the same deal, and is otherwise
+ * shown beside the old and waits for the buyer to accept it.
+ */
+export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => void, first: CloudPrice | null, on: boolean) {
+  const live = useCloudPrice(choice, first, on);
+  const now = useNow(10000);
+  const [begun, setBegun] = useState(false);
+  const [quote, setQuote] = useState<CloudQuote | null>(null);
+  const [changed, setChanged] = useState<{ was: CloudPrice; now: CloudQuote } | null>(null);
+  const [gone, setGone] = useState<CloudQuote | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const asked = useRef("");
+  const { people, region, period } = choice;
+  const key = `${people}|${region}|${period}`;
+
+  // A new choice drops what was held, asked or refused for the one before.
+  useEffect(() => {
+    asked.current = "";
+    setChanged(null);
+    setGone(null);
+    setFailed(false);
+    setQuote((q) => (q && answers(q, { people, region, period }) ? q : null));
+  }, [people, region, period]);
+
+  const mine = quote && answers(quote, choice) ? quote : null;
+  const fresh = live.price && answers(live.price, choice) ? live.price : null;
+  const price: CloudPrice | null = mine ?? gone ?? fresh ?? (live.failed && !live.asking ? null : live.price);
+  const settled = mine ?? fresh;
+
+  /** Takes a quote against the price on the page: its id when it is the same deal, null when the buyer must look first. */
+  const take = useCallback((q: CloudQuote | null, was: CloudPrice | null): string | null => {
+    const outcome = quoteOutcome(was, q);
+    setGone(outcome === "gone" ? q : null);
+    setChanged(outcome === "changed" ? { was: was!, now: q! } : null);
+    setQuote(outcome === "held" ? q : null);
+    return outcome === "held" ? q!.quote_id : null;
+  }, []);
+
+  // Once the buyer has begun, the price on the page is held as soon as it is here.
+  useEffect(() => {
+    if (!on || !begun || mine || changed || gone || !fresh?.price_paise || live.asking || asked.current === key) return;
+    asked.current = key;
+    askQuote({ people, region, period })
+      .then((q) => {
+        if (asked.current === key) take(q, fresh);
+      })
+      .catch(() => {}); // Nothing is held then; paying asks again and says so.
+  }, [on, begun, mine, changed, gone, fresh, live.asking, key, people, region, period, take]);
+
+  // A reload of the same link takes up the quote this tab holds.
+  useEffect(() => {
+    if (!on) return;
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { id: string; choice: CloudChoice; link: string } | null;
+      if (!kept?.id || kept.link !== window.location.search) return;
+      fetchQuote(kept.id)
+        .then((q) => {
+          if (q.state !== "held" || !good(q, kept.choice)) return;
+          onChoice(kept.choice);
+          setBegun(true);
+          setQuote(q);
+        })
+        .catch(() => {});
+    } catch {
+      // No storage in this browser: the price is asked for again.
+    }
+    // Once, when the live prices are known to be on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
+  useEffect(() => {
+    if (!mine) return;
+    try {
+      sessionStorage.setItem(KEPT, JSON.stringify({ id: mine.quote_id, choice: { people, region, period }, link: window.location.search }));
+    } catch {
+      // As above.
+    }
+  }, [mine, people, region, period]);
+
+  /** The id to pay with, or null when there is a new price or none to look at first. */
+  async function ready(): Promise<string | null> {
+    if (changed || checking || !settled?.price_paise) return null;
+    if (good(mine, choice)) return mine.quote_id;
+    setChecking(true);
+    setFailed(false);
+    try {
+      return take(await askQuote(choice), settled);
+    } catch {
+      setFailed(true);
+      return null;
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return {
+    price,
+    changed,
+    checking,
+    asking: live.asking && !mine,
+    /** The price could not be read or held just now. */
+    failed: failed || (live.failed && !mine),
+    retry: () => {
+      setFailed(false);
+      live.retry();
+    },
+    /** When the held price ends, and whether it has. */
+    until: mine?.held_until ?? "",
+    over: !!mine && now !== null && Date.parse(mine.held_until) <= now,
+    canPay: !!settled?.price_paise && !changed && !gone && !checking,
+    begin: () => setBegun(true),
+    ready,
+    /** The store refused the quote and sent a new one: the same rule. */
+    renew: (q: CloudQuote | null) => take(q, settled),
+    accept: () => {
+      if (!changed) return;
+      setQuote(changed.now);
+      setChanged(null);
+    },
+  };
+}
+
+export type HeldPrice = ReturnType<typeof useHeldPrice>;

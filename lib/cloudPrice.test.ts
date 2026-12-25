@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answers, asPrice, besideTools, chargedPaise, choiceFromParams, cloudLive, machineLine, peopleIn, priceFromSizes, readLine, sameDeal, stepPeople, type CloudPrice } from "./cloudPrice";
+import { answers, asPrice, besideTools, chargedPaise, choiceFromParams, cloudLive, heldWords, liveCheckoutDescription, machineLine, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
 import { defaultPricing } from "./pricing";
 
 const live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s100", people_to: 100, price_paise: 2550000, region_name: "Canada" }, { code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] };
@@ -40,5 +40,16 @@ describe("the live Cloud price", () => {
     expect(besideTools(12, 2200000, 92.5)).toBeNull();
     expect(besideTools(30, 2200000, 92.5)).toEqual({ both: 517.5, less: { name: "Slack Pro", usd: 217.5 } });
     expect(besideTools(60, 2550000, 92.5)?.less).toBeNull();
+  });
+
+  it("lets a quote through only at the price, size and country on the page", () => {
+    const p = priceFromSizes(live, 30) as CloudPrice;
+    const q: CloudQuote = { ...p, quote_id: "q1", held_until: "2026-12-25T06:30:00Z" };
+    const moved = { ...q, region: { code: "fr", name: "France" } };
+    expect([q, { ...q, price_paise: q.price_paise! - 1 }, { ...q, price_paise: q.price_paise! + 1 }, moved, { ...q, price_paise: null }, null].map((x) => quoteOutcome(p, x))).toEqual(["held", "changed", "changed", "changed", "gone", "gone"]);
+    expect(quoteOutcome(null, q)).toBe("gone");
+    expect([heldWords("", false), heldWords(q.held_until, true)]).toEqual(["We hold the price for 30 minutes once you begin.", "The time for this price ran out. We check it again before you pay."]);
+    expect(heldWords(q.held_until, false, "en-GB")).toMatch(/^This price is held for you until \d{2}:\d{2}\.$/);
+    expect(liveCheckoutDescription(p)).toBe("OneCamp Cloud for up to 30 people, monthly, server in Canada");
   });
 });

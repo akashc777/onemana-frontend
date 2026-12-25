@@ -132,6 +132,11 @@ export function chargedPaise(beforeGst: number, inIndia: boolean | undefined): n
   return inIndia ? Math.round(beforeGst * (1 + GST)) : beforeGst;
 }
 
+/** The sum a price charges this reader: the store's own total with GST in India. */
+export function chargedOf(p: CloudPrice, inIndia: boolean | undefined): number {
+  return (inIndia && p.price_with_gst_paise) || chargedPaise(p.price_paise ?? 0, inIndia);
+}
+
 /** Whether an answer is for this choice, and not for the one before it. */
 export function answers(p: CloudPrice, c: CloudChoice): boolean {
   return p.people === c.people && p.period === c.period && (c.region === "any" || p.region?.code === c.region);
@@ -166,6 +171,11 @@ export function askQuote(c: CloudChoice): Promise<CloudQuote> {
   return ask<CloudQuote>("/quote", post(c));
 }
 
+/** A quote as it was given, and whether it still holds. */
+export function fetchQuote(id: string): Promise<CloudQuote> {
+  return ask<CloudQuote>(`/quote/${encodeURIComponent(id)}`);
+}
+
 /** Puts an address on the wait list. The answer never says whether it was known. */
 export async function joinWait(email: string, c: CloudChoice): Promise<boolean> {
   const res = await fetch(`${site.backendUrl}${PATH}/wait`, post({ email, people: c.people, region: c.region })).catch(() => null);
@@ -175,6 +185,19 @@ export async function joinWait(email: string, c: CloudChoice): Promise<boolean> 
 /** Whether two answers are the same thing to a buyer: the sum, the period, the size and the country. */
 export function sameDeal(a: CloudPrice | null, b: CloudPrice | null): boolean {
   return !!a && !!b && a.price_paise === b.price_paise && a.period === b.period && a.size?.code === b.size?.code && a.region?.name === b.region?.name;
+}
+
+/** What a quote means to a buyer who sees this price: the same deal, a new one to accept, or none. */
+export function quoteOutcome(shown: CloudPrice | null, q: CloudQuote | null): "held" | "changed" | "gone" {
+  if (!shown || !q?.price_paise || !q.quote_id) return "gone";
+  return sameDeal(shown, q) ? "held" : "changed";
+}
+
+/** How long the price on the checkout holds. */
+export function heldWords(until: string, over: boolean, locale?: string): string {
+  if (over) return "The time for this price ran out. We check it again before you pay.";
+  if (!until) return "We hold the price for 30 minutes once you begin.";
+  return `This price is held for you until ${new Date(until).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}.`;
 }
 
 /** "in Canada", "in the United Kingdom". */
@@ -210,6 +233,11 @@ export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: stri
       text: "Leave your email and we write when there is one. No price is promised for a wait.",
     };
   return { title: "We can't confirm a server right now", text: "Our supplier has not answered for a while. Leave your email and we write when we can sell again." };
+}
+
+/** What the payment window says is being bought. */
+export function liveCheckoutDescription(p: CloudPrice | null): string {
+  return p?.size && p.region ? `OneCamp Cloud for up to ${p.size.people_to} people, ${p.period === "year" ? "yearly" : "monthly"}, server ${inCountry(p.region.name)}` : "OneCamp Cloud";
 }
 
 /** What stays true of every Cloud workspace, said before paying. */

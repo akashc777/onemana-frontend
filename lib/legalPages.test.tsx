@@ -187,6 +187,7 @@ describe("legal pages", () => {
       slug: "workspace address",
       // What is bought, not who buys it.
       plan_code: null,
+      quote_id: null,
       edition: null,
     };
     const checkout = readFileSync(join(process.cwd(), "app", "buy", "BuyCheckout.tsx"), "utf8");

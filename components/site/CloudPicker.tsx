@@ -12,7 +12,7 @@ import { useDayPricing } from "@/hooks/useDayPricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { useNow } from "@/hooks/useCloudPrice";
 import {
-  MOST_PEOPLE, USUAL_PEOPLE, besideTools, chargedPaise, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
+  MOST_PEOPLE, USUAL_PEOPLE, besideTools, chargedOf, chargedPaise, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
   type CloudChoice, type CloudLive, type CloudPeriod, type CloudPrice, type NoPrice,
 } from "@/lib/cloudPrice";
 import { FREE_SEATS } from "@/lib/freePlan";
@@ -137,7 +137,7 @@ export function LivePrice({ pricing, price, asking, people, why }: { pricing: Pr
   const now = useNow();
   const inIndia = region?.inIndia;
   const before = price.price_paise ?? 0;
-  const charged = (inIndia && price.price_with_gst_paise) || chargedPaise(before, inIndia);
+  const charged = chargedOf(price, inIndia);
   return (
     <div aria-busy={asking || undefined} className="min-w-0">
       <div className={asking ? "opacity-60 transition-opacity" : "transition-opacity"}>

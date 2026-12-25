@@ -12,7 +12,9 @@ import {
   createCloudSubscription,
   verifyPayment,
   type CheckoutInput,
+  QuoteExpired,
 } from "@/lib/api";
+import type { CloudQuote } from "@/lib/cloudPrice";
 
 interface RazorpaySuccess {
   razorpay_order_id: string;
@@ -34,7 +36,13 @@ export interface CheckoutController {
   error: string;
   setError: (msg: string) => void;
   start: (input: CheckoutInput, contact?: string) => Promise<void>;
-  startCloud: (input: CheckoutInput, contact?: string) => Promise<void>;
+  startCloud: (input: CheckoutInput, contact?: string, live?: LiveCheckout) => Promise<void>;
+}
+
+/** Buying at a live price: what the payment window names, and what to do with a quote the store refused. */
+export interface LiveCheckout {
+  description: string;
+  renew: (q: CloudQuote | null) => string | null;
 }
 
 /**
@@ -122,8 +130,11 @@ export function useCheckout(): CheckoutController {
     [router, failed],
   );
 
+  // At a live price (`live`) a refused quote is handed to the page, which
+  // answers with the new one's id when it is the same deal, and with null when
+  // the buyer has to accept a new price first.
   const startCloud = useCallback(
-    async (input: CheckoutInput, contact?: string) => {
+    async (input: CheckoutInput, contact?: string, live?: LiveCheckout) => {
       setError("");
       if (typeof window === "undefined" || !window.Razorpay) {
         setError("Payment library is still loading. Please try again in a moment.");
@@ -131,12 +142,20 @@ export function useCheckout(): CheckoutController {
       }
       setBusy(true);
       try {
-        const sub = await createCloudSubscription(input);
+        const sub = await createCloudSubscription(input).catch((err: unknown) => {
+          if (!live || !(err instanceof QuoteExpired)) throw err;
+          const id = live.renew(err.quote);
+          return id ? createCloudSubscription({ ...input, quote_id: id }) : null;
+        });
+        if (!sub) {
+          setBusy(false);
+          return;
+        }
         const rzp = new window.Razorpay({
           key: sub.razorpay_key_id,
           subscription_id: sub.subscription_id,
           name: "OneCamp Cloud",
-          description: cloudCheckoutDescription(input.plan_code),
+          description: live?.description ?? cloudCheckoutDescription(input.plan_code),
           prefill: { email: sub.email, name: sub.name, contact: contact ?? "" },
           theme: { color: CHECKOUT_THEME },
           handler: () => {
@@ -144,7 +163,7 @@ export function useCheckout(): CheckoutController {
             // Subscription activation + fulfillment is webhook-driven. Route to
             // a reassuring success page; the welcome email carries the license.
             // The address chosen goes with it, so the receipt can name it.
-            savePurchase({ email: input.email, slug: input.slug, size: input.plan_code === "onecamp_cloud_business" ? "business" : "team", country: input.country });
+            savePurchase({ email: input.email, slug: input.slug, size: live ? undefined : input.plan_code === "onecamp_cloud_business" ? "business" : "team", country: input.country });
             router.push("/buy/success?cloud=1");
           },
           modal: { ondismiss: () => { trackEvent("checkout-closed"); setBusy(false); } },

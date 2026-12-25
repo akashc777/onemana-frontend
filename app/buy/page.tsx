@@ -1,5 +1,6 @@
 import { BuyCheckout } from "./BuyCheckout";
 import { billingFromParams, planFromParams } from "@/lib/paymentTerms";
+import { choiceFromParams } from "@/lib/cloudPrice";
 import { getPricing } from "@/lib/pricing";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -37,6 +38,7 @@ export default async function BuyPage({ searchParams }: { searchParams: SearchPa
       // when the link names a plan that is not on sale.
       initialBilling={billingFromParams(one(searchParams.size), one(searchParams.billing))}
       initialPricing={pricing}
+      initialChoice={choiceFromParams({ people: one(searchParams.people), region: one(searchParams.region), period: one(searchParams.period) })}
     />
   );
 }

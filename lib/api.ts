@@ -1,5 +1,6 @@
 // Thin client for the onemana-backend storefront endpoints.
 
+import { asPrice, type CloudQuote } from "./cloudPrice";
 import { site } from "./site";
 
 export interface CheckoutInput {
@@ -21,6 +22,15 @@ export interface CheckoutInput {
   /** Cloud only: the workspace's address and "ai" or "no-ai"; see lib/workspaceAddress. */
   slug?: string;
   edition?: string;
+  /** Cloud at a live price: the quote the buyer saw and pays. */
+  quote_id?: string;
+}
+
+/** The store no longer sells at the quote it was given; nothing was charged. It carries the new one, if there is one. */
+export class QuoteExpired extends Error {
+  constructor(readonly quote: CloudQuote | null) {
+    super("The price changed while you were paying. Nothing was charged. Please try again.");
+  }
 }
 
 export interface CheckoutOrder {
@@ -53,6 +63,7 @@ async function postJSON<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 409 && data?.reason === "quote_expired") throw new QuoteExpired(asPrice<CloudQuote>(data.quote));
   if (!res.ok) {
     throw new Error(data?.msg || `Request failed (${res.status})`);
   }
