@@ -8,6 +8,7 @@ import { LicenseInstall } from "@/components/site/LicenseInstall";
 import { parseLicenseKey } from "@/lib/installCommand";
 import { readPurchase, withoutAddressSecrets } from "@/lib/purchaseHandoff";
 import { WORKSPACE_ZONE } from "@/lib/workspaceAddress";
+import { cloudLive } from "@/lib/cloudPrice";
 import { fetchPricingClient, setupEstimateFor, taxWords, type SetupEstimate } from "@/lib/pricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { Tile } from "@/components/ui/graphics/Tile";
@@ -63,11 +64,14 @@ function SuccessInner() {
 
   // How long, from the backend's one estimate for the size bought.
   const [estimate, setEstimate] = useState<SetupEstimate | null>(null);
+  const [live, setLive] = useState(false);
   useEffect(() => {
     if (!isCloud) return;
     let alive = true;
     fetchPricingClient().then((p) => {
-      if (alive) setEstimate(setupEstimateFor(p, purchase?.size === "business"));
+      if (!alive) return;
+      setEstimate(setupEstimateFor(p, purchase?.size === "business"));
+      setLive(!!cloudLive(p));
     });
     return () => {
       alive = false;
@@ -163,7 +167,7 @@ function SuccessInner() {
             </div>
             <p className="mt-4 text-small text-muted-foreground">
               {Invoice} is on its way to <span className="font-medium text-foreground">{email}</span>.
-              Your plan also includes a self-host licence, in the same email and on your account page,
+              Your plan also includes a self-host licence{live && " for as long as Cloud is paid"}, in the same email and on your account page,
               should you ever want to run OneCamp yourself.
             </p>
           </>

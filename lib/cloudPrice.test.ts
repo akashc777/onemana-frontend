@@ -1,15 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { answers, asPrice, besideTools, chargedPaise, choiceFromParams, cloudLive, heldWords, liveCheckoutDescription, machineLine, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
+import { answers, asPrice, besideTools, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, heldWords, liveCheckoutDescription, liveOffers, machineLine, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
+import { atLivePrices, faqs } from "./content";
+import { planOptions } from "./plans";
 import { defaultPricing } from "./pricing";
 
 const live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s100", people_to: 100, price_paise: 2550000, region_name: "Canada" }, { code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] };
 
 describe("the live Cloud price", () => {
-  it("is shown only when the store says it is on and has a price", () => {
+  it("is shown only when the store says it is on", () => {
     expect(cloudLive(defaultPricing)).toBeNull();
     expect(cloudLive({ ...defaultPricing, cloud_live: { ...live, on: false } })).toBeNull();
-    expect(cloudLive({ ...defaultPricing, cloud_live: { ...live, sizes: [] } })).toBeNull();
+    // On with nothing to sell: still live, so the fixed price does not come back, and no sum is named.
+    const none = { ...defaultPricing, cloud_live: { ...live, sizes: [] } };
+    expect(cloudLive(none)).toMatchObject({ on: true, from_paise: 0, sizes: [] });
+    expect(cloudFromInr(none)).toBeNull();
+    expect(planOptions(none)[2]).toMatchObject({ price: "Priced for your team", people: "Sized for your team" });
+    expect(liveOffers(cloudLive(none)!, 0)).toEqual([]);
+    expect(cloudFromInr(defaultPricing)).toBe(defaultPricing.cloud_inr);
+    expect(cloudFromInr({ ...defaultPricing, cloud_live: live })).toBe(22000);
+    expect(planOptions({ ...defaultPricing, cloud_live: live })[2]!.price).toEqual({ lead: "From ", inr: 22000, per: "/mo" });
+    expect(liveOffers(live, Date.parse("2026-12-25T06:00:00Z"))).toMatchObject([{ "@type": "AggregateOffer", lowPrice: "22000", highPrice: "25500", offerCount: 2, priceValidUntil: "2026-12-26" }]);
     expect(cloudLive({ ...defaultPricing, cloud_live: live })).toBe(live);
+    // The words that must not outlive the fixed prices: the sentence is still there to be changed.
+    expect(faqs.filter((f) => atLivePrices(f).a !== f.a).map((f) => atLivePrices(f).a.endsWith("OneCamp Cloud includes a self-host licence for as long as it is paid."))).toEqual([true]);
   });
 
   it("takes the smallest size that carries the team, and none above the largest", () => {

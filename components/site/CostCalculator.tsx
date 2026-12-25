@@ -27,6 +27,8 @@ import React, { useMemo, useState } from "react"
 import Link from "next/link"
 import type { Pricing } from "@/lib/pricing"
 import { cloudYearFor } from "@/lib/cloudYear"
+import { answers, buyHref, cloudLive, priceFromSizes, toolsBeside, type CloudChoice, type CloudLive } from "@/lib/cloudPrice"
+import { useCloudPrice } from "@/hooks/useCloudPrice"
 import { DEFAULT_USD_RATE, defaultPricing, fmtINR, fromUsd } from "@/lib/pricing"
 import { PRICES_CHECKED, SEAT_COSTS, SERVER_USD_PER_MONTH, teamCost } from "@/lib/teamCost"
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan"
@@ -221,6 +223,8 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
             <p className="mt-4 max-w-[720px] text-body text-foreground">
                 Not counted: someone has to run the server.
                 {(() => {
+                    const live = pricing && cloudLive(pricing)
+                    if (live) return <LiveCloudYear pricing={p} live={live} people={Math.max(1, Math.min(1000, people))} fmt={fmt} />
                     const cloud = pricing && cloudYearFor(Math.max(1, Math.min(1000, people)), pricing)
                     return cloud ? (
                         <>
@@ -239,6 +243,39 @@ export const CostCalculator: React.FC<{ lifetimeUsd: number; pricing?: Pricing }
                 })()}
             </p>
         </div>
+    )
+}
+
+/**
+ * Cloud's year at the live price for the number typed, and the subscriptions
+ * that cost less than it, where they do. No figure while no server can be sold.
+ */
+function LiveCloudYear({ pricing, live, people, fmt }: { pricing: Pricing; live: CloudLive; people: number; fmt: (usd: number) => string }) {
+    const region = useVisitorRegion()
+    const choice: CloudChoice = { people, region: "any", period: "month" }
+    const first = priceFromSizes(live, people)
+    const { price } = useCloudPrice(choice, first)
+    const paise = (price && answers(price, choice) ? price : first)?.price_paise
+    if (!paise)
+        return (
+            <>
+                {" "}Or nobody does: <Link href="/pricing#cloud" className="link">OneCamp Cloud</Link> is hosted, backed up and updated for you.
+            </>
+        )
+    const tools = toolsBeside(people, paise, pricing.usd_rate)
+    const both = tools && tools.both < paise / 100 / pricing.usd_rate ? tools.both : 0
+    return (
+        <>
+            {" "}Or nobody does:{" "}
+            <Link href={buyHref(choice)} className="link">
+                OneCamp Cloud for {people.toLocaleString("en-US")} {people === 1 ? "person" : "people"} is{" "}
+                <MoneyText pricing={pricing} inr={(paise / 100) * 12} per={region?.inIndia ? " a year before GST" : " a year"} />
+            </Link>
+            , hosted, backed up and updated for you.
+            {both > 0
+                ? ` At this size Slack Pro and Notion Plus together cost less than Cloud: ${fmt(both * 12)} a year.`
+                : tools?.less && ` ${tools.less.name} alone costs less than Cloud: ${fmt(tools.less.usd * 12)} a year.`}
+        </>
     )
 }
 

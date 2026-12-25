@@ -104,6 +104,7 @@ export function CloudControls({ pricing: page, choice, onChange, price, usual }:
 /** "From" and the least a workspace costs now, for the plan boxes. */
 export function CloudFrom({ pricing, live, why, className }: { pricing: Pricing; live: CloudLive; why?: string; className?: string }) {
   const region = useVisitorRegion();
+  if (!live.from_paise) return <p className={`m-0 text-body text-foreground ${className ?? ""}`}>We can&apos;t confirm a price right now.</p>;
   return (
     <div className={className}>
       <p className="m-0 text-small text-foreground">From</p>

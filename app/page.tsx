@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SubscribeForm } from "@/components/site/SubscribeForm";
-import { faqs, governance, whyRupees } from "@/lib/content";
+import { cloudLive } from "@/lib/cloudPrice";
+import { atLivePrices, faqs, governance, whyRupees } from "@/lib/content";
 import { site } from "@/lib/site";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { getPricing } from "@/lib/pricing";
@@ -81,7 +82,11 @@ function WaysIn() {
 
 export default async function HomePage() {
   const [pricing, release, openSource] = await Promise.all([getPricing(), getReleaseFacts(), getOpenSource()]);
-  const byQ = (q: string) => faqs.find((f) => f.q === q)!;
+  const live = cloudLive(pricing);
+  const byQ = (q: string) => {
+    const f = faqs.find((x) => x.q === q)!;
+    return live ? atLivePrices(f) : f;
+  };
 
   return (
     <>

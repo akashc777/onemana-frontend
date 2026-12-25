@@ -9,6 +9,8 @@ import type { Area } from "@/lib/areas"
 import { planHighlights } from "@/lib/content"
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan"
 import { choicePerPerson, choicePrice, cloudBuyHref, cloudChoices } from "@/lib/paymentTerms"
+import { cloudLive } from "@/lib/cloudPrice"
+import { CloudFrom } from "@/components/site/CloudPicker"
 import { PLAN } from "@/lib/plans"
 import type { Pricing } from "@/lib/pricing"
 import { Cable } from "./drawings"
@@ -17,10 +19,11 @@ import { Cable } from "./drawings"
 export function Boxes({ pricing }: { pricing: Pricing }) {
   const cloud = cloudChoices(pricing)[0]!
   const month = choicePrice(cloud, pricing)
+  const live = cloudLive(pricing)
   const boxes: { key: string; area: Area; name: string; price: ReactNode; fits: string; list: readonly string[]; gets: ReactNode; href: string; cta: string }[] = [
     { key: "free", area: "projects", name: PLAN.free.name, price: <PlanPrice pricing={pricing} free="No card, no email" />, fits: `Up to ${FREE_SEATS} people`, list: planHighlights.free, gets: "a free key and one install command", href: PLAN.free.href, cta: PLAN.free.cta },
     { key: "lifetime", area: "calendar", name: PLAN.licence.name, price: <PlanPrice pricing={pricing} inr={pricing.lifetime_inr} cadence="one-time" licence />, fits: PEOPLE.licence, list: planHighlights.lifetime, gets: <>a key by email, with <TaxText kind="invoice" /></>, href: PLAN.licence.href, cta: PLAN.licence.cta },
-    { key: "cloud", area: "chat", name: PLAN.cloud.name, price: <PlanPrice pricing={pricing} inr={month.inr} cadence={month.per} perPerson={choicePerPerson(cloud, pricing)} />, fits: `Run by us, ${PEOPLE.cloud(pricing.cloud_seats)}`, list: planHighlights.cloud, gets: "an address on onemana.dev, or your own domain", href: cloudBuyHref(cloud), cta: PLAN.cloud.cta },
+    { key: "cloud", area: "chat", name: PLAN.cloud.name, price: live ? <CloudFrom pricing={pricing} live={live} /> : <PlanPrice pricing={pricing} inr={month.inr} cadence={month.per} perPerson={choicePerPerson(cloud, pricing)} />, fits: live ? "Run by us, on a server sized for your team" : `Run by us, ${PEOPLE.cloud(pricing.cloud_seats)}`, list: planHighlights.cloud, gets: "an address on onemana.dev, or your own domain", href: live ? "/pricing#cloud" : cloudBuyHref(cloud), cta: live ? "See your team's price" : PLAN.cloud.cta },
   ]
   return (
     <>

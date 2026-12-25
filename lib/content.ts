@@ -206,6 +206,13 @@ export const whyRupees = {
   a: "OneMana is an Indian company and our payment provider settles in rupees. Your card converts the amount at its own rate, usually within a percent or two of the figure we show, and some cards add a small foreign transaction fee. The rupee amount never changes after you pay.",
 } as const;
 
+const CLOUD_LICENCE_LATER = "Cloud plans include a self-host licence so you can switch later.";
+
+/** An answer as it reads while Cloud sells at live prices: the licence that comes with it lasts as long as Cloud is paid. */
+export function atLivePrices<T extends { a: string }>(f: T): T {
+  return { ...f, a: f.a.replace(CLOUD_LICENCE_LATER, "OneCamp Cloud includes a self-host licence for as long as it is paid.") };
+}
+
 export const faqs = [
   {
     q: "Where does the model run?",
@@ -227,7 +234,7 @@ export const faqs = [
   },
   {
     q: "I pay once. What is included?",
-    a: `One licence key for ${PEOPLE.licence.toLowerCase()}, no annual renewal. Everything is included: agents, local AI, SSO, LDAP, SCIM and audit export. Cloud plans include a self-host licence so you can switch later.`,
+    a: `One licence key for ${PEOPLE.licence.toLowerCase()}, no annual renewal. Everything is included: agents, local AI, SSO, LDAP, SCIM and audit export. ${CLOUD_LICENCE_LATER}`,
   },
   {
     q: "What if OneMana shuts down?",

@@ -1,3 +1,4 @@
+import { cloudFromInr, cloudLive } from "@/lib/cloudPrice";
 import { ImageResponse } from "next/og";
 import { getPricing } from "@/lib/pricing";
 import { loadOgFonts, loadRupeeFont } from "@/lib/og-fonts";
@@ -20,9 +21,10 @@ export const contentType = "image/png";
 export default async function BuyOpenGraphImage() {
   const [fonts, pricing, rupeeFont] = await Promise.all([loadOgFonts(), getPricing(), loadRupeeFont()]);
   const sign = Boolean(rupeeFont);
+  const cloud = cloudFromInr(pricing);
   const plans = [
     { name: PLAN.licence.name, paint: "calendar" as const, value: rupees(pricing.lifetime_inr, sign), per: "once" },
-    ...(pricing.cloud_configured ? [{ name: PLAN.cloud.name, paint: "chat" as const, value: rupees(pricing.cloud_inr, sign), per: "a month" }] : []),
+    ...(pricing.cloud_configured && cloud ? [{ name: PLAN.cloud.name, paint: "chat" as const, value: rupees(cloud, sign), per: cloudLive(pricing) ? "a month and up" : "a month" }] : []),
   ];
   const allFonts = rupeeFont ? [...fonts, { name: "Inter Rupee", data: rupeeFont, weight: 600 as const, style: "normal" as const }] : fonts;
   return new ImageResponse(<ShareCard title="Pay once, or let us run it." kind="Buy" path="/buy" piece={<PlanDrawers plans={plans} />} />, { ...size, fonts: allFonts });

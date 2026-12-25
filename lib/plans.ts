@@ -1,4 +1,5 @@
 import type { Pricing } from "@/lib/pricing";
+import { cloudFromInr, cloudLive } from "@/lib/cloudPrice";
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
 
 /**
@@ -89,6 +90,8 @@ export const PLAN_ROWS: { key: PlanRowKey; label: string; note?: string }[] = [
 ];
 
 export function planOptions(p: Pricing): PlanOption[] {
+  const live = cloudLive(p);
+  const from = cloudFromInr(p);
   const team = PEOPLE.cloud(p.cloud_seats);
   const cloudPeople = `${team.charAt(0).toUpperCase()}${team.slice(1)}${p.business_configured ? ` on Team, ${p.business_seats} on Business` : ""}`;
   return [
@@ -124,12 +127,12 @@ export function planOptions(p: Pricing): PlanOption[] {
       key: "cloud",
       name: PLAN.cloud.name,
       summary: "We run it for you on a server of your own, with backups and updates.",
-      price: { lead: "From ", inr: p.cloud_inr, per: "/mo" },
+      price: from ? { lead: "From ", inr: from, per: "/mo" } : "Priced for your team",
       runs: "We do",
-      people: cloudPeople,
+      people: live ? "Sized for your team" : cloudPeople,
       install: "Nothing to install",
       updates: "Automatic",
-      licence: "Commercial, and a self-host licence is included",
+      licence: live ? "Commercial, with a self-host licence while Cloud is paid" : "Commercial, and a self-host licence is included",
       controls: "Included",
       help: "Email support",
       cta: { label: PLAN.cloud.cta, href: PLAN.cloud.href },

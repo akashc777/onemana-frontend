@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PlanBoxes } from "@/components/site/PlanBoxes";
 import { Questions } from "@/components/site/objects/parts";
 import { CloudSection } from "@/components/site/CloudSection";
-import { cloudLive } from "@/lib/cloudPrice";
+import { cloudFromInr, cloudLive } from "@/lib/cloudPrice";
 import { PlanComparison } from "@/components/site/PlanComparison";
 import { TaxQuestion } from "@/components/site/RegionalMoney";
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
@@ -17,7 +17,8 @@ export const revalidate = 300;
 // price somebody sees, and a fixed number there outlives the price.
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getPricing();
-  const description = `Free for up to ${FREE_SEATS} people. A licence for ${fmtINR(p.lifetime_inr)} once for ${PEOPLE.licence.toLowerCase()} on your server, or OneCamp Cloud from ${fmtINR((cloudLive(p)?.from_paise ?? p.cloud_paise) / 100)} a month.`;
+  const from = cloudLive(p) ? cloudFromInr(p) : p.cloud_paise / 100;
+  const description = `Free for up to ${FREE_SEATS} people. A licence for ${fmtINR(p.lifetime_inr)} once for ${PEOPLE.licence.toLowerCase()} on your server, or OneCamp Cloud${from ? ` from ${fmtINR(from)} a month` : " on a server of your own"}.`;
   return pageMetadata({ title: "Pricing", description, path: "/pricing", shareTitle: `${site.name} pricing` });
 }
 

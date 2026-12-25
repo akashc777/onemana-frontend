@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { fontFigtree, fontMono, fontRupee, fontSans } from "@/lib/fonts";
 import { site } from "@/lib/site";
-import { getPricing } from "@/lib/pricing";
+import { getPricing, type Pricing } from "@/lib/pricing";
 import { LICENCE_CHECKOUT_DESCRIPTION } from "@/lib/paymentTerms";
+import { cloudLive, liveOffers } from "@/lib/cloudPrice";
 import { CLOUD_SIZE } from "@/lib/plans";
 import { getOpenSource } from "@/lib/github";
 import { jsonLdScript } from "@/lib/jsonLd";
@@ -65,7 +66,8 @@ export const viewport: Viewport = {
 // Built per render from the same source the page quotes, because this used to be
 // a second hardcoded copy: an admin price change updated the page and left the
 // structured data telling search engines the old number.
-function buildJsonLd(lifetimeInr: number, lifetimeUsd: number, cloudInr: number, cloudUsd: number) {
+function buildJsonLd(p: Pricing) {
+  const live = cloudLive(p);
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -83,8 +85,8 @@ function buildJsonLd(lifetimeInr: number, lifetimeUsd: number, cloudInr: number,
         operatingSystem: "Docker, Linux",
         description: site.description,
         offers: [
-          { "@type": "Offer", price: String(lifetimeInr), priceCurrency: "INR", name: `${LICENCE_CHECKOUT_DESCRIPTION} (≈ $${lifetimeUsd})` },
-          { "@type": "Offer", price: String(cloudInr), priceCurrency: "INR", name: `OneCamp ${CLOUD_SIZE.team}, monthly (≈ $${cloudUsd})` },
+          { "@type": "Offer", price: String(p.lifetime_inr), priceCurrency: "INR", name: `${LICENCE_CHECKOUT_DESCRIPTION} (≈ $${p.lifetime_usd})` },
+          ...(live ? liveOffers(live, Date.now()) : [{ "@type": "Offer", price: String(p.cloud_inr), priceCurrency: "INR", name: `OneCamp ${CLOUD_SIZE.team}, monthly (≈ $${p.cloud_usd})` }]),
         ],
       },
     ],
@@ -95,7 +97,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // The open-source read is kept an hour (lib/github.ts); null when GitHub is
   // silent, and the nav then says "GitHub" with no number.
   const [pricing, openSource] = await Promise.all([getPricing(), getOpenSource()]);
-  const jsonLd = buildJsonLd(pricing.lifetime_inr, pricing.lifetime_usd, pricing.cloud_inr, pricing.cloud_usd);
+  const jsonLd = buildJsonLd(pricing);
   return (
     <html
       lang="en"

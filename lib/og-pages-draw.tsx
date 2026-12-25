@@ -1,3 +1,4 @@
+import { cloudFromInr, cloudLive } from "@/lib/cloudPrice";
 import type { ReactElement } from "react";
 import { alternativeBySlug } from "@/lib/alternatives";
 import { audienceBySlug } from "@/lib/audiences";
@@ -134,10 +135,11 @@ export function drawPageCard(path: string, ctx: DrawContext): ReactElement | nul
   const { pricing, rupee } = ctx;
   switch (path) {
     case "/pricing": {
+      const cloud = cloudFromInr(pricing);
       const plans = [
         { name: PLAN.free.name, paint: "projects" as Paint, value: `${FREE_SEATS} people`, per: "" },
         { name: PLAN.licence.name, paint: "calendar" as Paint, value: rupees(pricing.lifetime_inr, rupee), per: "once" },
-        ...(pricing.cloud_configured ? [{ name: PLAN.cloud.name, paint: "chat" as Paint, value: rupees(pricing.cloud_inr, rupee), per: "a month" }] : []),
+        ...(pricing.cloud_configured && cloud ? [{ name: PLAN.cloud.name, paint: "chat" as Paint, value: rupees(cloud, rupee), per: cloudLive(pricing) ? "a month and up" : "a month" }] : []),
       ];
       return <ShareCard title="Free for small teams. Pay once when you grow." kind="Pricing" path={path} piece={<PlanDrawers plans={plans} />} />;
     }

@@ -72,10 +72,39 @@ export const MOST_PEOPLE = 100000;
 /** Numbers a buyer can press instead of typing. */
 export const USUAL_PEOPLE = [10, 30, 60, 100, 250] as const;
 
-/** The live prices, or null: off, missing, or with nothing in them to show. */
+/**
+ * The live prices, or null while they are off or missing. On with no size to
+ * sell is still live, from nothing: the fixed price is not for sale then, so
+ * it must not come back.
+ */
 export function cloudLive(p: Pricing): CloudLive | null {
   const live = p.cloud_live;
-  return live?.on && live.from_paise > 0 && live.sizes?.length > 0 ? live : null;
+  if (!live?.on) return null;
+  return live.from_paise > 0 && live.sizes?.length > 0 ? live : { ...live, from_paise: 0, sizes: [] };
+}
+
+/** The least a month of Cloud costs, in rupees before GST: live, or the fixed price while live is off. Null when nothing can be sold now. */
+export function cloudFromInr(p: Pricing): number | null {
+  const live = cloudLive(p);
+  if (!live) return p.cloud_inr;
+  return live.from_paise > 0 ? live.from_paise / 100 : null;
+}
+
+/** Cloud's live offer for the page's structured data: the range of the sizes on sale, good for a day. None when nothing can be sold. */
+export function liveOffers(live: CloudLive, now: number) {
+  const sums = live.sizes.map((s) => s.price_paise / 100).filter((n) => n > 0);
+  if (sums.length === 0) return [];
+  return [
+    {
+      "@type": "AggregateOffer",
+      lowPrice: String(Math.min(...sums)),
+      highPrice: String(Math.max(...sums)),
+      offerCount: sums.length,
+      priceCurrency: "INR",
+      priceValidUntil: new Date(now + 86400000).toISOString().slice(0, 10),
+      name: "OneCamp Cloud, monthly, by team size",
+    },
+  ];
 }
 
 /** The whole number of people in what was typed ("1,200" is twelve hundred), or null while it holds none. */
@@ -260,8 +289,18 @@ const COMPARE_FROM = 16;
  * they ask when billed yearly, and the one of them that alone costs less, if
  * one does. Null for a small team, and without a rate to compare at.
  */
-export function besideTools(people: number, monthPaise: number, usdRate: number): { both: number; less: { name: string; usd: number } | null } | null {
-  if (people < COMPARE_FROM || !(usdRate > 0) || !(monthPaise > 0)) return null;
+export function besideTools(people: number, monthPaise: number, usdRate: number): BesideTools | null {
+  return people < COMPARE_FROM ? null : toolsBeside(people, monthPaise, usdRate);
+}
+
+interface BesideTools {
+  both: number;
+  less: { name: string; usd: number } | null;
+}
+
+/** The same for a team of any size, where the reader is comparing already. */
+export function toolsBeside(people: number, monthPaise: number, usdRate: number): BesideTools | null {
+  if (!(usdRate > 0) || !(monthPaise > 0)) return null;
   const tools = SEAT_COSTS.filter((t) => t.when !== "ai").map((t) => ({ name: t.name, usd: t.usd * people }));
   const least = tools.reduce((a, b) => (b.usd < a.usd ? b : a));
   return { both: tools.reduce((n, t) => n + t.usd, 0), less: least.usd < monthPaise / 100 / usdRate ? least : null };
