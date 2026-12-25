@@ -107,6 +107,12 @@ export interface PortalInstance {
   choice_note?: string;
   /** How long the rest takes, while on its way: the backend's one estimate. */
   estimate?: string;
+  /** True while a server is waited for and another country may be chosen for it. */
+  country_open?: boolean;
+  /** A paid order that waits for its server, and the country asked for ("any" for any). */
+  waiting?: { region: { code: string; name: string } };
+  /** The countries to choose from beside any; CLOUD_COUNTRIES when it sends none. */
+  regions?: { code: string; name: string }[];
   /** A failed step: when it is tried again automatically (absent once the
    *  tries have run out), and how many tries there are; see failedLine. */
   retry_at?: string;
@@ -229,6 +235,12 @@ export const portalApi = {
   async setAddress(id: string, slug: string, edition: string): Promise<string> {
     const env = await call(`/instance/${id}/address`, post({ slug, edition }), "Could not set that address.");
     return env?.msg || "Address set.";
+  },
+
+  /** Choose another country, or "any", for a server that is waited for. */
+  async setCountry(id: string, region: string): Promise<string> {
+    const env = await call(`/instance/${id}/country`, post({ region }), "Could not save that country.");
+    return env?.msg || "Saved. We look for a server there now.";
   },
 
   /** Start buying extra storage for a live workspace; the browser then opens checkout. */

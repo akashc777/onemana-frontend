@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { adminApi, type AdminMetrics, type AdminOptOut } from "@/lib/adminApi";
 import { formatINR } from "@/lib/format";
 import { JourneyCard } from "./JourneyCard";
+import { WaitingServersLine } from "./WaitingServers";
 
 function Stat({ label, value, hint, accent }: { label: string; value: string; hint?: string; accent?: boolean }) {
   return (
@@ -136,6 +137,7 @@ export function MetricsPanel() {
 
   return (
     <div className="space-y-8">
+      <WaitingServersLine />
       <JourneyCard />
       {picker}
 

@@ -66,6 +66,18 @@ export interface CloudChoice {
   period: CloudPeriod;
 }
 
+/** The countries Cloud's servers can stand in, for a store that doesn't send its own list. */
+export const CLOUD_COUNTRIES: readonly { code: string; name: string }[] = [
+  { code: "any", name: "Any country" },
+  { code: "ca", name: "Canada" },
+  { code: "fr", name: "France" },
+  { code: "de", name: "Germany" },
+  { code: "pl", name: "Poland" },
+  { code: "gb", name: "United Kingdom" },
+  { code: "sg", name: "Singapore" },
+  { code: "au", name: "Australia" },
+];
+
 /** The number the page opens on when a link names none. */
 export const FIRST_PEOPLE = 30;
 export const MOST_PEOPLE = 100000;
@@ -200,7 +212,9 @@ export function asPrice<T extends CloudPrice>(json: unknown): T | null {
   const body = ((json as { data?: unknown } | null)?.data ?? json) as T | null;
   if (!body || body.live !== true || !Array.isArray(body.regions)) return null;
   const sold = typeof body.price_paise === "number" && body.price_paise > 0 && !!body.size && !!body.server_region;
-  return sold || body.reason ? body : null;
+  if (!sold && !body.reason) return null;
+  // The store names every country it sells in, with no sum where it has no machine now: those can't be bought.
+  return { ...body, regions: body.regions.filter((r) => typeof r.price_paise === "number") };
 }
 
 /** The store takes so many questions a minute from one place. */

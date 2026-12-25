@@ -1,6 +1,7 @@
 "use client";
 
 import { MachinesPanel } from "@/components/admin/MachinesPanel";
+import { WaitingServers } from "@/components/admin/WaitingServers";
 import { TerminateWorkspace } from "@/components/admin/TerminateWorkspace";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -69,6 +70,7 @@ export function WorkspacesPanel() {
 
   return (
     <div className="space-y-4">
+      <WaitingServers />
       <MachinesPanel />
       <div className="flex flex-wrap items-center gap-2">
         <button

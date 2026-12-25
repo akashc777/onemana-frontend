@@ -54,6 +54,8 @@ describe("the live Cloud price", () => {
     expect(asPrice({ ...p, price_paise: null })).toBeNull();
     expect(asPrice({ ...p, price_paise: null, reason: "out_of_stock" })?.reason).toBe("out_of_stock");
     expect(asPrice({ data: p })?.price_paise).toBe(2200000);
+    // A country the store sells in and has no machine in now comes without a sum: it is no choice.
+    expect(asPrice({ ...p, regions: [{ code: "pl", name: "Poland", price_paise: null }, { code: "ca", name: "Canada", price_paise: 2200000 }] })?.regions.map((r) => r.code)).toEqual(["ca"]);
     expect(sameDeal(p, { ...p, price_paise: 2300000 })).toBe(false);
     expect([chargedPaise(2200000, true), chargedPaise(2200000, false), chargedPaise(2200000, undefined)]).toEqual([2596000, 2200000, 2200000]);
     expect([answers(p, { people: 30, region: "any", period: "month" }), answers(p, { people: 31, region: "any", period: "month" }), answers(p, { people: 30, region: "ca", period: "month" })]).toEqual([true, false, false]);

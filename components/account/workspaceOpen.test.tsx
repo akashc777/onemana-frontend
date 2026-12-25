@@ -42,13 +42,13 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function card(): Promise<HTMLElement> {
+async function card(inst: PortalInstance = live): Promise<HTMLElement> {
   const { WorkspaceSection } = await import("@/components/account/WorkspaceSection")
   const host = document.createElement("div")
   document.body.appendChild(host)
   root = createRoot(host)
   const team = { id: "s1", plan_code: "onecamp_cloud_monthly", status: "active", seats: 30, next_due_date: null, cancel_at_period_end: false, can_cancel: true, created_at: "", instance_id: "i1", switch_options: ["business"] }
-  await act(async () => root!.render(<WorkspaceSection onReload={() => {}} onUpgrade={() => {}} subscriptions={[team]} initial={[live]} />))
+  await act(async () => root!.render(<WorkspaceSection onReload={() => {}} onUpgrade={() => {}} subscriptions={[team]} initial={[inst]} />))
   await act(async () => {
     await new Promise((r) => setTimeout(r, 0))
   })
@@ -87,4 +87,47 @@ describe("a live Cloud workspace's card", () => {
     const host = await card()
     expect(host.textContent).toContain("camp.example.com")
   })
+})
+
+it("offers another country only while the store says that is open, and says its answer in its words", async () => {
+  const waiting: PortalInstance = { ...live, state: "awaiting_hardware", status: "Preparing", working: true, estimate: "A person is preparing your server.", waiting: { region: { code: "ca", name: "Canada" } } }
+  expect((await card(waiting)).textContent).not.toContain("Where your server stands")
+  await act(async () => root!.unmount())
+
+  // jsdom has neither; the site's select needs both to keep the active option in view.
+  vi.stubGlobal("CSS", { escape: (id: string) => id.replace(/[^\w-]/g, (c) => `\\${c}`) })
+  Element.prototype.scrollIntoView ??= () => {}
+  const asked: unknown[] = []
+  let answer = new Response(JSON.stringify({ msg: "Saved. We look for a server there now." }), { status: 200 })
+  let open: PortalInstance = { ...waiting, country_open: true, regions: [{ code: "ca", name: "Canada" }, { code: "gb", name: "United Kingdom" }] }
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method !== "POST") return new Response(JSON.stringify({ data: [open] }), { status: 200 })
+    asked.push([String(url).replace(/.*portal/, ""), init.body])
+    return answer
+  }))
+  const host = await card(open)
+  const box = () => host.querySelector<HTMLElement>("[role=combobox]")!
+  const go = () => Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Look there")!
+  const choose = async (name: string) => {
+    await act(async () => box().click())
+    const option = Array.from(document.querySelectorAll<HTMLElement>("[role=option]")).find((o) => o.textContent === name)!
+    await act(async () => option.click())
+  }
+  expect(box().textContent).toContain("Canada")
+  expect(go().disabled).toBe(true)
+  expect(host.textContent).not.toContain("nothing for you to do")
+
+  await choose("United Kingdom")
+  await act(async () => go().click())
+  expect(asked).toEqual([["/instance/i1/country", JSON.stringify({ region: "gb" })]])
+  expect(host.querySelector("form [role=status]")?.textContent).toBe("Saved. We look for a server there now.")
+
+  // Settled meanwhile: the choice goes, the reason stays.
+  open = waiting
+  answer = new Response(JSON.stringify({ msg: "you can choose another country here only while a person is preparing your server" }), { status: 409 })
+  await choose("Any country")
+  await act(async () => go().click())
+  expect(asked[1]).toEqual(["/instance/i1/country", JSON.stringify({ region: "any" })])
+  expect(host.querySelector("form [role=alert]")?.textContent).toContain("only while a person is preparing")
+  expect(host.querySelector("[role=combobox]")).toBeNull()
 })

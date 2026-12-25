@@ -131,7 +131,6 @@ const GROUPS: { group: string; fields: FieldDef[] }[] = [
       { key: "backup_s3_bucket", label: "Bucket", hint: "Created by you in the store, private. Copies live under backups/<workspace id>/. Turn on the store's at-rest encryption for the bucket (OVH: SSE-OMK)." },
       { key: "backup_s3_access_key", label: "Access key", type: "password", hint: "An S3 user limited to this bucket. Customer machines never see these keys; copies are pulled from here." },
       { key: "backup_s3_secret_key", label: "Secret key", type: "password" },
-      { key: "backup_offsite_keep", label: "Copies kept per workspace", type: "number", hint: "Default 30. The newest is never removed." },
     ],
   },
   {

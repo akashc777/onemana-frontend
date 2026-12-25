@@ -21,6 +21,8 @@ import { WORKSPACE_ZONE, editionLabel, slugFromInput } from "@/lib/workspaceAddr
 import { usePoll } from "@/hooks/usePoll";
 import { buttonClasses } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/icons";
+import { Select } from "@/components/ui/Select";
+import { CLOUD_COUNTRIES } from "@/lib/cloudPrice";
 import { useConfirm } from "./ConfirmSheet";
 import { livePricing } from "@/hooks/useDayPricing";
 
@@ -338,9 +340,11 @@ function Workspace({
       {inst.working && (
         <p className="text-caption text-muted-foreground">
           {inst.estimate && `${inst.estimate} `}
-          We will email you when it is ready, and there is nothing for you to do until then.
+          {!inst.country_open && "We will email you when it is ready, and there is nothing for you to do until then."}
         </p>
       )}
+
+      <OtherCountry inst={inst} onChanged={onChanged} />
 
       {inst.state === "failed" && (
         <p className="text-small text-muted-foreground">{failedLine(inst.retry_at, inst.max_attempts)}</p>
@@ -348,6 +352,56 @@ function Workspace({
 
       {inst.state === "live" && <UseOwnDomain inst={inst} />}
     </div>
+  );
+}
+
+// Another country for a server that is still waited for. The store says when
+// that is open; its answer stays readable after the choice has closed.
+function OtherCountry({ inst, onChanged }: { inst: PortalInstance; onChanged: () => void }) {
+  const asked = inst.waiting?.region.code ?? "";
+  const [region, setRegion] = useState(asked);
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ text: string; refused: boolean } | null>(null);
+  if (!inst.country_open && !said) return null;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setSaid(null);
+    try {
+      setSaid({ text: await portalApi.setCountry(inst.id, region), refused: false });
+    } catch (e2) {
+      setSaid({ text: e2 instanceof Error ? e2.message : "Could not save that country.", refused: true });
+    } finally {
+      setBusy(false);
+      onChanged();
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-3">
+      {inst.country_open && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Select
+            className="sm:w-72"
+            label="Where your server stands"
+            placeholder="Choose a country"
+            value={region}
+            onChange={setRegion}
+            options={(inst.regions ? [CLOUD_COUNTRIES[0], ...inst.regions] : CLOUD_COUNTRIES).map((c) => ({ value: c.code, label: c.name }))}
+          />
+          <button type="submit" disabled={busy || !region || region === asked} className={buttonClasses("subtle", "md", "max-sm:w-full")}>
+            {busy ? "Saving…" : "Look there"}
+          </button>
+        </div>
+      )}
+      {inst.country_open && <p className="text-caption text-muted-foreground">What you paid stays the same.</p>}
+      {said && (
+        <p role={said.refused ? "alert" : "status"} className={`text-small ${said.refused ? "text-warning-ink" : "text-foreground"}`}>
+          {said.text}
+        </p>
+      )}
+    </form>
   );
 }
 

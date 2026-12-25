@@ -786,6 +786,30 @@ export interface PlanCheck {
   problems: string[];
 }
 
+/** A paid Cloud order that has no server yet. Sums are paise before GST: rent a month, setup once. */
+export interface CloudWait {
+  subscription_id: string;
+  customer_email?: string;
+  people?: number;
+  /** The size's code, "s100". */
+  size: string;
+  /** The country asked for, or "any". */
+  country: string;
+  paid_at: string;
+  /** What is left of the payment, a month. */
+  month_paise: number;
+  /** What the owner said yes to; null until then. */
+  owner_rent_paise: number | null;
+  owner_setup_paise: number | null;
+  ordered: boolean;
+  /** The one that costs least now; null when none is in stock. */
+  machine: { region_name: string; plan_code: string; datacenter: string; memory: string; storage: string; rent_paise: number; setup_paise: number } | null;
+  /** What that one leaves of the payment. */
+  profit: { revenue_paise: number; after_tax_pct: number } | null;
+  /** Why the store doesn't buy it by itself; "" when it will. */
+  why: string;
+}
+
 // refusal is the reason the backend gave for refusing a request (an issued
 // invoice is never deleted, say), or fallback when it gave none.
 async function refusal(res: Response, fallback: string): Promise<string> {
@@ -957,6 +981,18 @@ export const adminApi = {
   // as the OVH order it placed, or ("") as nothing bought.
   resolveServerOrder: (id: string, orderId: string) =>
     adminReq<unknown>(`/onecamp/admin/servers/orders/${encodeURIComponent(id)}/resolve`, { method: "POST", json: { order_id: orderId } }),
+  // Paid Cloud orders without a server. A store without live prices has no such
+  // address, or sends no such list: none then.
+  async cloudWaits(): Promise<CloudWait[]> {
+    const res = await adminFetch("/onecamp/admin/cloud/prices");
+    if (res.status === 404) return [];
+    if (!res.ok) throw new Error(await refusal(res, "Could not read the orders that wait for a server."));
+    const waiting = ((await res.json()) as { data?: { waiting?: CloudWait[] } }).data?.waiting;
+    return Array.isArray(waiting) ? waiting : [];
+  },
+  // Says yes to the server shown for one, at exactly these figures; the store buys within them.
+  acceptCloudWait: (id: string, rentPaise: number, setupPaise: number) =>
+    adminReq<unknown>(`/onecamp/admin/cloud/waiting/${encodeURIComponent(id)}/accept`, { method: "POST", json: { rent_paise: rentPaise, setup_paise: setupPaise } }),
   // Re-enters installs a restart left mid-flight.
   recoverInstances: () => adminReq<{ recovered: number }>("/onecamp/admin/instances/recover", { method: "POST" }),
   // The latest walk of the buyer's path, or null.
