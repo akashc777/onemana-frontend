@@ -239,8 +239,8 @@ export function WorkspacesPanel() {
                   )}
                 </div>
 
-                {/* The question before erasing takes a line of its own, as wide as the card and no wider. */}
-                <div className="flex max-w-full shrink-0 flex-wrap gap-2">
+                {/* One row under the text on every card, so what opens in it is as wide as the card. */}
+                <div className="flex w-full flex-wrap gap-2">
                   <button
                     onClick={() => void run("Step", () => adminApi.stepInstance(r.id))}
                     disabled={busy !== ""}

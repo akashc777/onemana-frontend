@@ -126,6 +126,9 @@ export interface AdminDispute {
   who: string;
   /** Whether it holds its customer now. */
   held: boolean;
+  /** The last day to answer the bank, RFC 3339, and whether it is answered. A store may send neither. */
+  answer_by?: string;
+  answered?: boolean;
 }
 
 /** What the store holds off-site of one live workspace. */

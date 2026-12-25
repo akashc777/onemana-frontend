@@ -46,14 +46,15 @@ export function bringBackLine(b: WorkspaceBackup, now: Date): { lead: string; mo
     ...(f && files ? [`Files: ${said(files, now)} (${count(f.files)}, ${size(f.size_bytes)}).`] : []),
     ...late,
   ].join(" ");
-  if (b.problem) return { lead: `Whether it could be brought back isn’t known: the store stopped at “${b.problem}”.`, more: parts, warn: true };
-  if (!db) return { lead: "Couldn’t be brought back yet: there is no off-site copy of its database.", more: parts, warn: true };
-  if (b.keys_sealed === false) return { lead: "Couldn’t be brought back: the copy of its database has no keys beside it.", more: parts, warn: true };
-  // An older store sends no files, and so does one whose second place isn't made.
-  if (!f) return { lead: `Only its database has a copy elsewhere so far, not its files. That copy is from ${said(db, now)} (India).`, more: late.join(" "), warn: b.late };
-  if (!files) return { lead: "Couldn’t be brought back whole yet: its files have no good copy.", more: parts, warn: true };
+  if (b.problem) return { lead: `Whether it can be brought back isn’t known: the store stopped at “${b.problem}”.`, more: parts, warn: true };
+  if (!db) return { lead: "Can’t be brought back yet: there is no off-site copy of its database.", more: parts, warn: true };
+  if (b.keys_sealed === false) return { lead: "Can’t be brought back: the copy of its database has no keys beside it.", more: parts, warn: true };
+  // An older store sends no files, and so does one whose second place isn't
+  // made. The store brings nothing back from the database alone.
+  if (!f) return { lead: `Can’t be brought back yet: only its database has a copy elsewhere (${said(db, now)}, India), not its files.`, more: late.join(" "), warn: true };
+  if (!files) return { lead: "Can’t be brought back whole yet: its files have no good copy.", more: parts, warn: true };
   const lost = f.missing > 0 ? `, but without ${f.missing.toLocaleString("en-US")} of its ${count(f.files)}: ${f.missing === 1 ? "it has" : "they have"} no good copy` : "";
-  return { lead: `Could be brought back as of ${said(db < files ? db : files, now)} (India)${lost}.`, more: parts, warn: late.length > 0 || lost !== "" };
+  return { lead: `Can be brought back as of ${said(db < files ? db : files, now)} (India)${lost}.`, more: parts, warn: late.length > 0 || lost !== "" };
 }
 
 /** What would come back, before anything is started. asOf is the older copy's time. */

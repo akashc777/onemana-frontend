@@ -111,8 +111,8 @@ async function disputes() {
   const row = (state: string, held = false, id = `disp_${state}`) => ({ id, day: "2026-12-24", sum: "₹25,500.00", state, who: `${state}.onemana.dev`, held })
   const show = (rows: () => Response, release?: () => Response) => draw(rows, release, <DisputesPanel />)
   const words = {
-    question: "The bank asks a question",
-    open: "The bank holds the money and decides",
+    question: "The bank asks a question. Answer it if you haven’t yet: the mail names the last day.",
+    open: "The bank has taken the money for now. Answer it if you haven’t yet: the mail names the last day.",
     won: "Won: the money stays with us",
     lost: "Lost: the bank has sent the money back",
     "early-warning": "The store says “early-warning”, which this page has no words for yet",
@@ -121,13 +121,30 @@ async function disputes() {
   for (const [state, said] of Object.entries(words)) {
     const text = (await show(() => json({ data: [row(state)] }))).host.textContent ?? ""
     for (const w of Object.values(words)) expect(text.includes(w), `${state}: ${w}`).toBe(w === said)
-    for (const w of [`${state}.onemana.dev`, "24 Dec 2026", "₹25,500.00", "Doesn’t hold its customer."]) expect(text).toContain(w)
+    for (const w of [`${state}.onemana.dev`, "₹25,500.00 · asked back on 24 Dec 2026"]) expect(text).toContain(w)
+    expect(text).not.toMatch(/customer is|hold its|holds its/i)
     expect(text.includes("no answer in time counts as lost"), state).toBe(!["won", "lost"].includes(state))
     expect(text).not.toContain("Let this customer go on")
   }
+  // A store that sends the last day: by the clock in India, and only while it isn't answered.
+  for (const [more, said] of [
+    [{ answer_by: "2026-12-28T18:29:00Z" }, "The bank has taken the money for now. Answer by 28 Dec 2026."],
+    [{ answer_by: "2026-12-28T18:31:00Z", answered: false }, "The bank has taken the money for now. Answer by 29 Dec 2026."],
+    [{ answer_by: "2026-12-28T18:29:00Z", answered: true }, words.open],
+    [{ answer_by: "soon" }, words.open],
+  ] as const)
+    expect((await show(() => json({ data: [{ ...row("open"), ...more }] }))).host.textContent, JSON.stringify(more)).toContain(said)
+  expect((await show(() => json({ data: [{ ...row("won"), answer_by: "2026-12-28T18:29:00Z" }] }))).host.textContent).not.toContain("Answer")
+  // Nothing to answer, and a customer who still waits for the owner's yes.
+  for (const [rows, said] of [
+    [[row("lost", true), row("won")], "Nothing to answer today: no bank is asking or deciding. One customer is still stopped, see below."],
+    [[row("lost", true, "a"), row("lost", true, "b")], "Nothing to answer today: no bank is asking or deciding. 2 customers are still stopped, see below."],
+    [[row("lost"), row("won")], "Nothing to answer today: no bank is asking or deciding.lost.onemana.dev"],
+  ] as const)
+    expect((await show(() => json({ data: rows }))).host.textContent).toContain(said)
   expect((await show(() => json({ data: [] }))).host.textContent).toBe("No bank has asked for a payment back.")
   // A store without the list says so; one that fails says why.
-  expect((await show(() => new Response("404 page not found", { status: 404 }))).host.textContent).toBe("This server doesn’t have the list of disputes yet. It comes with the server’s next version.")
+  expect((await show(() => new Response("404 page not found", { status: 404 }))).host.textContent).toBe("The store can’t list disputes yet. That comes with its next version.")
   expect((await show(() => json({ msg: "could not list the disputes" }, 500))).host.textContent).toContain("Could not list the disputes.")
 
   let rows = [row("open", true), row("lost")]
@@ -135,7 +152,7 @@ async function disputes() {
   const { host, posts } = await show(() => json({ data: rows }), () => answer)
   const press = (at: ParentNode, name: string) => act(async () => [...at.querySelectorAll("button")].find((b) => b.textContent === name)!.click())
   const sheet = () => document.querySelector<HTMLElement>('[role="alertdialog"]')
-  expect(host.textContent).toContain("Holds its customer: no new order and no new server until you let them go on.")
+  expect(host.textContent).toContain("This customer is stopped: no new order and no new server until you let them go on.")
   await press(host, "Let this customer go on")
   for (const w of ["Let open.onemana.dev go on?", "They can order again and get a server, and a workspace that runs goes on.", "Collecting doesn’t start again by itself", "The bank goes on deciding about this payment.", "This can’t be taken back here."])
     expect(sheet()?.textContent).toContain(w)
@@ -172,15 +189,15 @@ async function backups() {
   const both = "Database: today, 04:10. Files: today, 03:10 (1,204 files, 3.1 GB)."
   const late = (what: string) => ` The copy of its ${what} is late: a newer one should be there by now.`
   const rows: [string, object, string, boolean][] = [
-    ["good, the files older", { ...db, files }, `Could be brought back as of today, 03:10 (India).${both}`, false],
-    ["the database older", { ...db, newest: "20261223T224000Z", late: true, files }, `Could be brought back as of yesterday, 04:10 (India).Database: yesterday, 04:10. Files: today, 03:10 (1,204 files, 3.1 GB).${late("database")}`, true],
-    ["files late", { ...db, files: { ...files, as_of: "2026-12-20T21:40:00Z", late: true } }, `Could be brought back as of 21 Dec 2026, 03:10 (India).Database: today, 04:10. Files: 21 Dec 2026, 03:10 (1,204 files, 3.1 GB).${late("files")}`, true],
-    ["files missing", { ...db, files: { ...files, missing: 3 } }, `Could be brought back as of today, 03:10 (India), but without 3 of its 1,204 files: they have no good copy.${both}`, true],
-    ["files never copied", { ...db, files: { ...files, as_of: undefined } }, "Couldn’t be brought back whole yet: its files have no good copy.Database: today, 04:10.", true],
-    ["no database copy", { ...db, newest: "", files }, "Couldn’t be brought back yet: there is no off-site copy of its database.Files: today, 03:10 (1,204 files, 3.1 GB).", true],
-    ["no keys", { ...db, keys_sealed: false, files }, `Couldn’t be brought back: the copy of its database has no keys beside it.${both}`, true],
-    ["an older store", db, "Only its database has a copy elsewhere so far, not its files. That copy is from today, 04:10 (India).", false],
-    ["the check stopped", { ...db, newest: "", problem: "finding the recorded copy in the store" }, "Whether it could be brought back isn’t known: the store stopped at “finding the recorded copy in the store”.", true],
+    ["good, the files older", { ...db, files }, `Can be brought back as of today, 03:10 (India).${both}`, false],
+    ["the database older", { ...db, newest: "20261223T224000Z", late: true, files }, `Can be brought back as of yesterday, 04:10 (India).Database: yesterday, 04:10. Files: today, 03:10 (1,204 files, 3.1 GB).${late("database")}`, true],
+    ["files late", { ...db, files: { ...files, as_of: "2026-12-20T21:40:00Z", late: true } }, `Can be brought back as of 21 Dec 2026, 03:10 (India).Database: today, 04:10. Files: 21 Dec 2026, 03:10 (1,204 files, 3.1 GB).${late("files")}`, true],
+    ["files missing", { ...db, files: { ...files, missing: 3 } }, `Can be brought back as of today, 03:10 (India), but without 3 of its 1,204 files: they have no good copy.${both}`, true],
+    ["files never copied", { ...db, files: { ...files, as_of: undefined } }, "Can’t be brought back whole yet: its files have no good copy.Database: today, 04:10.", true],
+    ["no database copy", { ...db, newest: "", files }, "Can’t be brought back yet: there is no off-site copy of its database.Files: today, 03:10 (1,204 files, 3.1 GB).", true],
+    ["no keys", { ...db, keys_sealed: false, files }, `Can’t be brought back: the copy of its database has no keys beside it.${both}`, true],
+    ["an older store", db, "Can’t be brought back yet: only its database has a copy elsewhere (today, 04:10, India), not its files.", true],
+    ["the check stopped", { ...db, newest: "", problem: "finding the recorded copy in the store" }, "Whether it can be brought back isn’t known: the store stopped at “finding the recorded copy in the store”.", true],
   ]
   try {
     for (const [name, state, said, warn] of rows) {
@@ -204,6 +221,7 @@ async function bringingBack() {
   const plan = { stamp: "20261224T224000Z", bytes: 1_200_000_000, files_to: "2026-12-24T21:40:00Z", old_runs: false, old_dead: true, old_said: "its machine did not answer on 3 looks from our server, a minute apart" }
   const no = (why: string) => () => json({ msg: `invalid domain: ${why}` }, 400)
   const running = no("it is being brought back already (database: restoring the copy on the machine)")
+  const goesOn = "acme is being brought back.Restoring the copy on the machine.It goes on by itself, also with this page closed. A mail says how it went.Look againClose"
   let answer: () => Response = () => json({ data: plan })
   let started: () => Response = () => json({ data: { stamp: plan.stamp, step: "machine", detail: "looking for a machine" } })
   const card = async (first: () => Response) => {
@@ -224,11 +242,11 @@ async function bringingBack() {
   try {
     // Nothing can be started, and why: no field and no button that starts.
     const rows: [() => Response, string][] = [
-      [() => new Response("404 page not found", { status: 404 }), "This server can’t bring a workspace back yet.Close"],
+      [() => new Response("404 page not found", { status: 404 }), "The store can’t bring a workspace back yet.Close"],
       [() => json({ msg: "workspace not found" }, 404), "Whether acme can be brought back isn’t known just now. Workspace not found.Look againClose"],
       [() => json({ msg: "something went wrong on our side" }, 500), "Whether acme can be brought back isn’t known just now. Something went wrong on our side.Look againClose"],
       [no("its files have no good copy in a second place yet"), "acme can’t be brought back now.Its files have no good copy in a second place yet.Look againClose"],
-      [running, "acme is being brought back.Restoring the copy on the machine.Look againClose"],
+      [running, goesOn],
       [() => json({ data: { ...plan, old_dead: false, old_said: "its machine did not answer on 1 of 3 looks from our server: look again in a minute" } }), "look again in a minute.Look againClose"],
     ]
     for (const [first, said] of rows) {
@@ -240,7 +258,7 @@ async function bringingBack() {
 
     // Its machine is dead: the name once. The older copy leads.
     const dead = await card(() => json({ data: plan }))
-    for (const w of ["acme would come back as of today, 03:10 (India). What was written in it after that is lost.", "Its database: today, 04:10 (1.2 GB). Its files: today, 03:10.", "Its machine did not answer on 3 looks from our server, a minute apart."])
+    for (const w of ["acme would come back as of today, 03:10 (India). What was written in it after that is lost.", "Its database: today, 04:10 (1.2 GB). Its files: today, 03:10.", "Its machine did not answer on 3 looks from our server, a minute apart.", "The machine it has now is stopped and kept. People get in again before all files are back: copying them back can take a while. Once started, it can’t be stopped here."])
       expect(dead.text()).toContain(w)
     expect(dead.host.querySelectorAll("input")).toHaveLength(1)
     for (const typed of ["", "acm", "acme2"]) {
@@ -253,15 +271,22 @@ async function bringingBack() {
     answer = running
     await dead.press("Bring acme back")
     expect(dead.posts).toEqual([{ url: expect.stringMatching(/\/onecamp\/admin\/instance\/w1\/bring-back$/), body: JSON.stringify({ slug: "acme", replace_running: "", machine_broken: false }) }])
-    expect(dead.text()).toBe("acme is being brought back.Restoring the copy on the machine.Look againClose")
+    expect(dead.text()).toBe(goesOn)
     // Over: the store doesn't say here how it went, and neither does the page.
     answer = () => json({ data: plan })
     await dead.press("Look again")
-    expect(dead.text()).toContain("It isn’t being brought back any more. The store’s mail says how it went.")
+    // Nothing is asked again under it: after a success a second one would lose what was written since.
+    expect(dead.text()).toBe("It isn’t being brought back any more. The store’s mail says how it went.Look againClose")
     expect(dead.posts).toHaveLength(1)
+    await dead.press("Close")
+    await dead.press("Bring it back…")
+    expect(dead.start()?.disabled, "opened anew, it asks anew").toBe(true)
 
     // Its machine may still run: the name twice. Refused: the store's words, and all of it asked again.
     const alive = await card(() => json({ data: { ...plan, old_runs: true, old_dead: false, old_said: "its machine still answers" } }))
+    expect(alive.text()).toContain("Tick this if its machine is broken: nobody gets that machine again.")
+    expect(alive.host.querySelector("form p.text-amber-700")?.textContent, "the reason not to go on stands out").toBe("Its machine still answers.")
+    expect(dead.host.querySelector("form p.text-amber-700")).toBeNull()
     await alive.type(0, "acme")
     expect(alive.start()?.disabled).toBe(true)
     await alive.type(1, "acme")

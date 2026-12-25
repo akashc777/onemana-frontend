@@ -63,7 +63,9 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
 
   const plan = known?.plan;
   const words = plan && bringBackPlanWords(plan, new Date());
-  const canStart = plan !== undefined && (plan.old_runs || plan.old_dead);
+  // Once one has run here nothing is asked again before Close: a second one
+  // would lose what was written since the first.
+  const canStart = !ran && plan !== undefined && (plan.old_runs || plan.old_dead);
   const ready = canStart && terminateConfirmed(typed, slug) && (!plan.old_runs || terminateConfirmed(again, slug));
 
   async function start(e: FormEvent) {
@@ -83,23 +85,24 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
   }
 
   return (
-    <form onSubmit={(e) => void start(e)} aria-busy={busy !== ""} className="w-full space-y-3 rounded-md border border-border p-3 text-sm">
+    <form onSubmit={(e) => void start(e)} aria-busy={busy !== ""} className="order-last w-full space-y-3 rounded-md border border-border p-3 text-sm">
       {busy === "look" && known === undefined && <p role="status">Looking at its copies and at its machine. This may take a minute.</p>}
       {failed && (
         <p role="alert">
           {known ? "This stood here before, and could not be read again:" : `Whether ${slug} can be brought back isn’t known just now.`} {failed}
         </p>
       )}
-      {known === null && <p role="status">This server can’t bring a workspace back yet.</p>}
+      {known === null && <p role="status">The store can’t bring a workspace back yet.</p>}
       {known?.said && (
         <div role="status" className="space-y-1">
           <p className="font-medium text-foreground">{known.said.running ? `${slug} is being brought back.` : `${slug} can’t be brought back now.`}</p>
           <p>{known.said.words}</p>
+          {known.said.running && <p>It goes on by itself, also with this page closed. A mail says how it went.</p>}
         </div>
       )}
-      {words && (
+      {words && ran && <p role="status">It isn’t being brought back any more. The store’s mail says how it went.</p>}
+      {words && !ran && (
         <div className="max-w-prose space-y-1">
-          {ran && <p role="status">It isn’t being brought back any more. The store’s mail says how it went.</p>}
           {notStarted && (
             <p role="alert" className="text-rose-700 dark:text-rose-300">
               It was not started. {notStarted}
@@ -108,8 +111,11 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
           <p className="font-medium text-foreground">
             {slug} would come back as of {words.asOf} (India). What was written in it after that is lost.
           </p>
-          <p className="text-muted-foreground">{words.copies} It gets another machine, and its address goes there by itself.</p>
-          <p className="text-foreground">{words.machine}</p>
+          <p className="text-muted-foreground">
+            {words.copies} It gets another machine, and its address goes there by itself. The machine it has now is stopped and kept. People get
+            in again before all files are back: copying them back can take a while. Once started, it can’t be stopped here.
+          </p>
+          <p className={plan?.old_runs ? "font-medium text-amber-700 dark:text-amber-300" : "text-foreground"}>{words.machine}</p>
         </div>
       )}
       {canStart && (
@@ -125,8 +131,8 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
                 <input value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className={FIELD} />
               </label>
               <label className="flex min-h-11 items-center gap-3 text-foreground sm:min-h-9">
-                <input type="checkbox" checked={broken} onChange={(e) => setBroken(e.target.checked)} className="size-5 shrink-0" />
-                <span>Its machine is broken: nobody gets that machine again.</span>
+                <input type="checkbox" checked={broken} onChange={(e) => setBroken(e.target.checked)} className="ui-check shrink-0" />
+                <span>Tick this if its machine is broken: nobody gets that machine again.</span>
               </label>
             </>
           )}
@@ -134,7 +140,7 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
       )}
       <div className="flex flex-wrap gap-2">
         {canStart && (
-          <button type="submit" disabled={!ready || busy !== ""} className={`btn-brand ${BUTTON}`}>
+          <button type="submit" disabled={!ready || busy !== ""} className={`btn-brand max-sm:w-full ${BUTTON}`}>
             {busy === "start" ? "Starting…" : `Bring ${slug} back`}
           </button>
         )}
@@ -148,6 +154,7 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
           onClick={() => {
             forget();
             setNotStarted("");
+            setRan(false);
             setOpen(false);
           }}
           disabled={busy === "start"}

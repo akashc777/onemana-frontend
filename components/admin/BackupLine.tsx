@@ -34,7 +34,8 @@ export function BackupLine({ backups, slug }: { backups: WorkspaceBackups; slug:
   return (
     <div className="mt-2 max-w-prose text-sm">
       <p className={warn ? "font-medium text-amber-700 dark:text-amber-300" : "text-foreground"}>{lead}</p>
-      {more && <p className="mt-0.5 text-xs text-muted-foreground">{more}</p>}
+      {/* What is wrong with a copy stands in here, so it isn't the palest text on the card. */}
+      {more && <p className={`mt-0.5 text-xs ${warn ? "text-foreground" : "text-muted-foreground"}`}>{more}</p>}
     </div>
   );
 }
