@@ -9,6 +9,7 @@ import { changesNow, switchConfirm, switchLabel } from "@/lib/billingSwitch";
 import { openSubscriptionCheckout } from "@/lib/razorpayCheckout";
 import { cloudCheckoutDescription, cloudPlanCode } from "@/lib/paymentTerms";
 import { defaultPricing, type Pricing } from "@/lib/pricing";
+import { NoServerError } from "@/lib/api";
 import { useCloudStock } from "@/hooks/useCloudStock";
 import { livePricing } from "@/hooks/useDayPricing";
 import { shut } from "@/lib/cloudStock";
@@ -429,7 +430,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
   const [note, setNote] = useState<Record<string, string>>({});
   const [pricing, setPricing] = useState<Pricing>(defaultPricing);
   // Moving up to Business now is charged now, on a larger machine: not while none can be had.
-  const { stock, ask: askStock } = useCloudStock(undefined);
+  const { stock, ask: askStock, refuse } = useCloudStock(undefined);
   const needsServer = (to: string, s: PortalSubscription) => to === "business" && changesNow(to, s.plan_code);
   const region = useVisitorRegion();
   const [confirm, confirmSheet] = useConfirm();
@@ -476,7 +477,9 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
         },
       });
     } catch (e) {
-      setNote((n) => ({ ...n, [s.id]: e instanceof Error ? e.message : "The change could not be made." }));
+      // The store asks once more itself. Its words then stand in the line under the buttons, so they aren't said twice.
+      if (e instanceof NoServerError && shut(e.stock)) refuse("business", { ...e.stock, said: e.message });
+      else setNote((n) => ({ ...n, [s.id]: e instanceof Error ? e.message : "The change could not be made." }));
       setBusy(null);
     }
   }

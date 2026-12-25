@@ -2,6 +2,8 @@
 // Auth is a passwordless email code that mints an httpOnly session cookie, so
 // every request is sent with credentials. There is no token in JS.
 
+import { NoServerError } from "./api";
+import type { StockAnswer } from "./cloudStock";
 import { site } from "./site";
 import type { Order, Invoice } from "./adminApi";
 
@@ -172,7 +174,8 @@ async function call<T>(
   fallback: string | ((status: number) => string),
 ): Promise<Envelope<T>> {
   const res = await send(path, init);
-  const env = (await res.json().catch(() => ({}))) as Envelope<T>;
+  const env = (await res.json().catch(() => ({}))) as Envelope<T> & { stock?: StockAnswer };
+  if (res.status === 409 && env?.stock) throw new NoServerError(env.msg, env.stock);
   if (!res.ok) throw new Error(env?.msg || (typeof fallback === "string" ? fallback : fallback(res.status)));
   return env;
 }

@@ -3,6 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PortalInstance, PortalOverview, PortalSubscription } from "@/lib/portalApi";
+import { NoServerError } from "@/lib/api";
 import { defaultPricing, type Pricing } from "@/lib/pricing";
 import { PEOPLE } from "@/lib/freePlan";
 
@@ -168,6 +169,21 @@ describe("the account page's money confirms", () => {
     expect(api.changePlan).toHaveBeenCalledTimes(1);
     expect((trigger() as HTMLButtonElement).disabled).toBe(true);
     expect(document.getElementById(trigger()!.getAttribute("aria-describedby")!)!.textContent).toBe("No server for 100 people is available right now, so we don't take your money. We check every few minutes.");
+
+    // Coming back to the page asks again, and a server to be had opens the button. The store may still refuse the move itself: its words stand under the buttons, once, and the button is shut.
+    day.held = Promise.resolve({ ...defaultPricing, business_seats: 100, cloud_stock: { business: { state: "available", can_buy: true } } });
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect((trigger() as HTMLButtonElement).disabled).toBe(false);
+    const said = "No server of this size is available right now, so nothing was charged.";
+    api.changePlan.mockRejectedValueOnce(new NoServerError(said, { state: "none", can_buy: false }));
+    await open(trigger());
+    await press(button("Go ahead", dialog()!.el));
+    await act(async () => {});
+    day.held = null;
+    expect(api.changePlan).toHaveBeenCalledTimes(2);
+    expect((trigger() as HTMLButtonElement).disabled).toBe(true);
+    expect(document.getElementById(trigger()!.getAttribute("aria-describedby")!)!.textContent).toBe(said);
+    expect(host.textContent!.split(said)).toHaveLength(2);
   });
 
   it("asks before Cancel subscription, with an action that reads as destructive", async () => {

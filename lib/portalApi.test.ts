@@ -87,6 +87,10 @@ describe("one place for every portal request", () => {
     await expect(portalApi.setAddress("i-1", "acme", "v2")).rejects.toThrow("Could not set that address.");
     record({ status: "success" });
     await expect(portalApi.addStorage("i-1")).rejects.toThrow("The purchase could not be started.");
+    // A move up refused for want of a server carries the store's answer with its words.
+    const stock = { state: "none", can_buy: false };
+    record({ msg: "No server of this size is available right now.", status: "failed", stock }, 409);
+    await expect(portalApi.changePlan("s-1", "business")).rejects.toMatchObject({ message: "No server of this size is available right now.", stock });
   });
 
   it("never fails a sign-out", async () => {
