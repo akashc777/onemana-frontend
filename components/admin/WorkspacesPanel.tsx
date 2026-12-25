@@ -14,6 +14,8 @@ import { AsyncState } from "./ui";
 import { stateBadgeClass, isWorkingState } from "@/lib/instanceState";
 import { timeAgo } from "@/lib/format";
 import { capacitySummary } from "@/lib/capacityLine";
+import { endingPaysBack, moneyBackDays } from "@/lib/moneyBack";
+import { livePricing } from "@/hooks/useDayPricing";
 import { usePoll } from "@/hooks/usePoll";
 
 // What the operator can see about managed workspaces.
@@ -33,8 +35,11 @@ export function WorkspacesPanel() {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
+  const [paysBackDays, setPaysBackDays] = useState(0);
 
   const load = useCallback(async () => {
+    // Asked again with the list: the promise may have been switched a moment ago.
+    void livePricing(60_000).then((p) => setPaysBackDays(moneyBackDays(p)));
     try {
       setRows(await adminApi.instances());
       setError("");
@@ -252,6 +257,7 @@ export function WorkspacesPanel() {
                     <TerminateWorkspace
                       id={r.id}
                       address={r.slug}
+                      moneyBack={endingPaysBack(r, paysBackDays)}
                       onDone={(msg) => {
                         setNote(msg);
                         void load();

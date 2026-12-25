@@ -10,11 +10,14 @@ import { terminateConfirmed } from "@/lib/adminGaps";
 export function TerminateWorkspace({
   id,
   address,
+  moneyBack = "",
   onDone,
   startOpen = false,
 }: {
   id: string;
   address: string;
+  /** What happens to the customer's money, when it goes back (lib/moneyBack endingPaysBack). */
+  moneyBack?: string;
   onDone: (msg: string) => void;
   startOpen?: boolean;
 }) {
@@ -36,8 +39,7 @@ export function TerminateWorkspace({
     setBusy(true);
     setError("");
     try {
-      await adminApi.terminateInstance(id, typed.trim());
-      onDone(`${address} was erased and its machine returned to the pool.`);
+      onDone(`${address}: ${await adminApi.terminateInstance(id, typed.trim())}`);
       setOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The workspace was not erased.");
@@ -52,6 +54,7 @@ export function TerminateWorkspace({
         Erase <strong>{address}</strong> now? Everything on its machine is destroyed, and this cannot be undone. Type{" "}
         <strong>{address}</strong> to confirm.
       </p>
+      {moneyBack && <p className="text-foreground">{moneyBack}</p>}
       <input
         value={typed}
         onChange={(e) => setTyped(e.target.value)}

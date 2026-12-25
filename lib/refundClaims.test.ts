@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { legalPages } from "./legalPages"
-import { finalRule, moneyBackAnswer, moneyBackDays, moneyBackPromise, termsWithException } from "./moneyBack"
+import { endingPaysBack, finalRule, moneyBackAnswer, moneyBackDays, moneyBackPromise, termsWithException } from "./moneyBack"
 import { defaultPricing } from "./pricing"
 
 /**
@@ -130,8 +130,8 @@ describe("refund claims in customer-facing copy", () => {
         expect([...new Set(saying)]).toEqual(["lib/moneyBack.ts"])
         for (const p of [{}, { money_back_days: 0 }, { money_back_days: -7 }, { money_back_days: 2.5 }, { money_back_days: 7, cloud_configured: false }]) {
             const days = moneyBackDays({ ...defaultPricing, cloud_configured: true, ...p })
-            expect([days, moneyBackPromise(days), moneyBackAnswer(days), termsWithException("Payments are final.", days), finalRule(days)], JSON.stringify(p))
-                .toEqual([0, "", "", "Payments are final.", "Payments are final."])
+            expect([days, moneyBackPromise(days), moneyBackAnswer(days), termsWithException("Payments are final.", days), finalRule(days), endingPaysBack({ subscription_id: "s1", state: "failed" }, days)], JSON.stringify(p))
+                .toEqual([0, "", "", "Payments are final.", "Payments are final.", ""])
         }
     })
 

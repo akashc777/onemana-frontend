@@ -12,7 +12,7 @@ function stubFetch() {
   const calls: { url: string; init: RequestInit }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     calls.push({ url: String(url), init });
-    return new Response(JSON.stringify({ status: "success", data: { recovered: 2 } }), { status: 200 });
+    return new Response(JSON.stringify({ status: "success", msg: "What the store did.", data: { recovered: 2 } }), { status: 200 });
   }));
   return calls;
 }
@@ -72,7 +72,8 @@ describe("the admin calls", () => {
   it("erases a workspace with its address as the confirmation", async () => {
     const calls = stubFetch();
     const { adminApi } = await import("./adminApi");
-    await adminApi.terminateInstance("i1", "acme");
+    // The store says what became of the workspace, and of the money.
+    expect(await adminApi.terminateInstance("i1", "acme")).toBe("What the store did.");
     expect(calls[0].url).toContain("/onecamp/admin/instance/i1/terminate");
     expect(calls[0].init.body).toBe(JSON.stringify({ confirm: "acme" }));
   });
@@ -85,5 +86,14 @@ describe("the erase panel", () => {
     expect(html).toContain("acme");
     expect(html).toMatch(/cannot be undone/i);
     expect(html).toMatch(/<button[^>]*disabled[^>]*>[^<]*Erase/);
+    // Paid and never open: the money goes back, and the question says so first, only while the store promises it.
+    const { endingPaysBack } = await import("./moneyBack");
+    const asks = (row: Parameters<typeof endingPaysBack>[0], days: number) =>
+      renderToString(<TerminateWorkspace id="i1" address="acme" moneyBack={endingPaysBack(row, days)} onDone={() => {}} startOpen />);
+    const paid = { subscription_id: "s1", live_at: null, state: "awaiting_hardware" };
+    for (const state of ["awaiting_setup", "awaiting_hardware", "adopting", "provisioning", "verifying", "failed"])
+      expect(asks({ ...paid, state }, 7), state).toContain("everything they paid goes back to them");
+    for (const [row, days] of [[paid, 0], [{ ...paid, subscription_id: null }, 7], [{ ...paid, live_at: "2026-12-01T00:00:00Z" }, 7], [{ ...paid, state: "live" }, 7], [{ ...paid, state: "suspended" }, 7]] as const)
+      expect(asks(row, days), JSON.stringify([row, days])).not.toContain("goes back");
   });
 });
