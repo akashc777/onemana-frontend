@@ -147,7 +147,7 @@ describe("legal pages", () => {
     // the privacy policy's one to the security page, that page's two back and the regulated teams' page's one.
     expect(links.length).toBeGreaterThanOrEqual(17);
     expect(new Set(links.map((l) => l.at))).toEqual(
-      new Set(["lib/site.ts", "lib/audiences.ts", "app/buy/BuyCheckout.tsx", "app/free/FreeInstall.tsx", "content/legal/terms-of-service.md", "content/legal/privacy-policy.md", "content/legal/security.md"]),
+      new Set(["lib/site.ts", "lib/audiences.ts", "components/site/AudienceView.tsx", "app/buy/BuyCheckout.tsx", "app/free/FreeInstall.tsx", "content/legal/terms-of-service.md", "content/legal/privacy-policy.md", "content/legal/security.md"]),
     );
   });
 

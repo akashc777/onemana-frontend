@@ -29,8 +29,6 @@ export interface Audience {
   faqs: { q: string; a: string }[];
   /** A doc or page that backs the argument up. */
   proof?: { label: string; href: string };
-  /** A second page, named after `proof`. */
-  alsoRead?: { label: string; href: string };
   /** On an "alternative to" page: the rival, honestly. */
   rival?: {
     name: string;
@@ -247,7 +245,6 @@ export const audiences: Audience[] = [
       },
     ],
     proof: { label: "Verifying a record", href: "/docs/verify-a-record" },
-    alsoRead: { label: "Security", href: "/security" },
     // The two-minute proof the page promises: an agent stopped, and the record.
     demo: "drill",
   },
