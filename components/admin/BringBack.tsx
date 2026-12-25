@@ -83,7 +83,7 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
   }
 
   return (
-    <form onSubmit={(e) => void start(e)} aria-busy={busy !== ""} className="w-full max-w-prose space-y-3 rounded-md border border-border p-3 text-sm">
+    <form onSubmit={(e) => void start(e)} aria-busy={busy !== ""} className="w-full space-y-3 rounded-md border border-border p-3 text-sm">
       {busy === "look" && known === undefined && <p role="status">Looking at its copies and at its machine. This may take a minute.</p>}
       {failed && (
         <p role="alert">
@@ -98,7 +98,7 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
         </div>
       )}
       {words && (
-        <div className="space-y-1">
+        <div className="max-w-prose space-y-1">
           {ran && <p role="status">It isn’t being brought back any more. The store’s mail says how it went.</p>}
           {notStarted && (
             <p role="alert" className="text-rose-700 dark:text-rose-300">
@@ -121,7 +121,7 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
           {plan.old_runs && (
             <>
               <label className="block text-foreground">
-                Its machine may still run, and what people write there now is lost too. Type <strong>{slug}</strong> once more.
+                What people still write on the machine it has now is lost too. Type <strong>{slug}</strong> once more.
                 <input value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className={FIELD} />
               </label>
               <label className="flex min-h-11 items-center gap-3 text-foreground sm:min-h-9">
@@ -134,7 +134,7 @@ export function BringBack({ id, slug }: { id: string; slug: string }) {
       )}
       <div className="flex flex-wrap gap-2">
         {canStart && (
-          <button type="submit" disabled={!ready || busy !== ""} className={`btn-primary ${BUTTON}`}>
+          <button type="submit" disabled={!ready || busy !== ""} className={`btn-brand ${BUTTON}`}>
             {busy === "start" ? "Starting…" : `Bring ${slug} back`}
           </button>
         )}
