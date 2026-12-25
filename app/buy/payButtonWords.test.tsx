@@ -111,5 +111,61 @@ describe("the pay button's words", () => {
     expect(pay(live).disabled).toBe(true)
     expect(said(pay(live))).toMatch(/^Subscribe for ₹22,000/)
     expect(live.textContent).toContain("Razorpay shows the amount in rupees (₹22,000).")
+
+    // The held price ran out while the form was filled in, so paying asks for
+    // it again. A new sum is shown first and nothing is sent until it is
+    // accepted; the same sum is paid at once. Either way with the new quote.
+    const priced = (paise: number) => ({
+      live: true, people: 30, period: "month", size: { code: "s30", people_to: 30, memory_gb: 32, cores: 4, disk_gb: 240, disk: "nvme" },
+      region: { code: "any", name: "Any country" }, server_region: { code: "ca", name: "Canada" }, regions: [{ code: "ca", name: "Canada", price_paise: paise }],
+      price_paise: paise, price_with_gst_paise: Math.round(paise * 1.18), months: 1, per_person_paise: Math.round(paise / 30), read_at: cloud_live.read_at, stale: false, reason: "",
+    })
+    const type = async (host: HTMLElement, selector: string, text: string) =>
+      act(async () => {
+        const field = host.querySelector(selector) as HTMLInputElement
+        set.call(field, text)
+        field.dispatchEvent(new Event("input", { bubbles: true }))
+        field.dispatchEvent(new Event("focusin", { bubbles: true }))
+      })
+    const send = (host: HTMLElement) =>
+      act(async () => {
+        ;(host.querySelector("form.pay-form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+      })
+    for (const now of [2500000, 2200000]) {
+      await act(async () => root?.unmount())
+      document.body.innerHTML = ""
+      sessionStorage.clear()
+      const paid: { quote_id?: string }[] = []
+      let quotes = 0
+      const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
+      vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+        const to = String(url)
+        if (to.endsWith("/checkout/cloud")) paid.push(JSON.parse(String(init?.body)))
+        if (to.includes("/slug-available")) return json({ data: { slug: "acme", available: true, checked: true } })
+        if (to.includes("/cloud/price")) return json(priced(2200000))
+        if (to.endsWith("/cloud/quote")) {
+          quotes++
+          return json({ ...priced(quotes === 1 ? 2200000 : now), quote_id: `q${quotes}`, held_until: new Date(Date.now() + (quotes === 1 ? -1000 : 1800000)).toISOString() })
+        }
+        return new Promise<Response>(() => {})
+      }))
+      const buying = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live }, initialChoice: { people: 30, region: "any", period: "month" } })
+      await type(buying, "#workspace-address", "acme")
+      await type(buying, 'input[type="email"]', "buyer@example.com")
+      await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The time for this price ran out.")))
+      await send(buying)
+      if (now !== 2200000) {
+        await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The price is now")))
+        expect(buying.textContent).toMatch(/₹25,000.*It was .*₹22,000.*Nothing has been charged/)
+        expect(pay(buying).disabled).toBe(true)
+        expect(paid).toEqual([])
+        const accept = [...buying.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Accept"))!
+        await act(async () => accept.click())
+        expect(paid).toEqual([])
+        await send(buying)
+      }
+      await act(async () => vi.waitFor(() => expect(paid.map((p) => p.quote_id)).toEqual(["q2"])))
+      expect(quotes).toBe(2)
+    }
   })
 })

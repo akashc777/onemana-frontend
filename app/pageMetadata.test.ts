@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import { describe, expect, it, vi } from "vitest"
 
 import { pageMetadata, shareCardUrl, SITE_LOCALE, SITE_TWITTER, twitterHandle } from "@/lib/pageMetadata"
+import type { Pricing } from "@/lib/pricing"
 import { site } from "@/lib/site"
 
 /**
@@ -32,9 +33,10 @@ vi.mock("@/lib/releases", async (orig) => ({
   ...(await orig<typeof import("@/lib/releases")>()),
   getChangelog: async () => [{ slug: "v2-82-0", title: "Tables grow into bases", publishedAt: "2026-12-11T01:00:00Z", story: "Tables grow into bases.", sections: [], version: "v2.82.0" }],
 }))
+const store = vi.hoisted(() => ({ cloud_live: undefined as Pricing["cloud_live"] }))
 vi.mock("@/lib/pricing", async (orig) => {
   const real = await orig<typeof import("@/lib/pricing")>()
-  return { ...real, getPricing: async () => real.defaultPricing }
+  return { ...real, getPricing: async () => ({ ...real.defaultPricing, ...store }) }
 })
 
 const APP = join(process.cwd(), "app")
@@ -157,6 +159,21 @@ describe("every page", () => {
       // Newer routes take their params as a promise; a plain object read through await works for both.
       const m = mod.metadata ?? (await mod.generateMetadata!({ params: Object.assign(Promise.resolve(params), params) }))
       expectSiteWide(m, rel)
+      if (rel !== "buy/layout.tsx" && rel !== "pricing/page.tsx") return
+      // A link's preview names Cloud's price: the fixed one, a live "from", or
+      // none while no server can be sold.
+      const said = async () => JSON.stringify(await mod.generateMetadata!({ params: {} }))
+      expect(await said()).toContain("₹9,999 a month")
+      const live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] }
+      try {
+        store.cloud_live = live
+        expect(await said()).toContain("from ₹22,000 a month")
+        expect(await said()).not.toContain("9,999 a month")
+        store.cloud_live = { ...live, from_paise: 0, sizes: [] }
+        expect(await said()).not.toContain("a month")
+      } finally {
+        store.cloud_live = undefined
+      }
     }, 30_000)
   }
 })

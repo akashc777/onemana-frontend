@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { CostCalculator, teamFromText } from "@/components/site/CostCalculator"
 import { defaultPricing } from "@/lib/pricing"
 
@@ -23,13 +23,14 @@ afterEach(async () => {
   if (root) await act(async () => root?.unmount())
   root = undefined
   document.body.innerHTML = ""
+  vi.unstubAllGlobals()
 })
 
-async function mount() {
+async function mount(pricing = defaultPricing) {
   const host = document.createElement("div")
   document.body.appendChild(host)
   root = createRoot(host)
-  await act(async () => root!.render(<CostCalculator lifetimeUsd={defaultPricing.lifetime_usd} pricing={defaultPricing} />))
+  await act(async () => root!.render(<CostCalculator lifetimeUsd={pricing.lifetime_usd} pricing={pricing} />))
   const field = host.querySelector("#team-size") as HTMLInputElement
   return { host, field }
 }
@@ -61,6 +62,16 @@ describe("the cost calculator's team field", () => {
     expect(field.value).toBe("120")
     expect(sentence(host)).toContain("for 120 people")
     expect(sentence(host)).not.toContain("for 1000 people")
+
+    // At a live price Cloud's year is twelve months of the size that carries
+    // the number typed, not of a fixed plan.
+    await act(async () => root?.unmount())
+    document.body.innerHTML = ""
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})))
+    const sizes = [[100, 2550000], [250, 5750000]].map(([people_to, price_paise]) => ({ code: `s${people_to}`, people_to, price_paise, region_name: "Canada" }))
+    const live = await mount({ ...defaultPricing, cloud_configured: true, cloud_live: { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2550000, sizes } })
+    await becomes(live.field, "120")
+    expect(sentence(live.host)).toMatch(/OneCamp Cloud for 120 people is .*₹6,?90,000/)
   })
 
   it("a pasted number replaces the field whole", async () => {
