@@ -10,6 +10,7 @@ import { TaxText } from "@/components/site/TaxText"
 import { Icon } from "@/components/ui/icons"
 import { CLOUD_HAS_LICENCE, lifetimeBenefits, planHighlights } from "@/lib/content"
 import { FREE_SEATS, PEOPLE, freeIncludes } from "@/lib/freePlan"
+import { cloudLive } from "@/lib/cloudPrice"
 import { choiceLabel, choicePerPerson, choicePrice, cloudBuyHref, cloudChoices, yearlySaving } from "@/lib/paymentTerms"
 import { PLAN } from "@/lib/plans"
 import type { Pricing } from "@/lib/pricing"
@@ -43,6 +44,7 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
     const saves = b === "yearly" ? yearlySaving(pricing) : ""
     return { id: b, name: choiceLabel(b, pricing).name, inr: c.inr, cadence: c.per, perPerson: choicePerPerson(b, pricing), fits: `Run by us, ${PEOPLE.cloud(b === "business" ? pricing.business_seats : pricing.cloud_seats)}${saves && `, ${saves}`}`, href: cloudBuyHref(b) }
   })
+  const live = cloudLive(pricing)
   return (
     <section className="ob-top !pt-14" style={{ "--floor": "46%" } as React.CSSProperties}>
       <div className="container-x">
@@ -67,7 +69,19 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
             <Link href={PLAN.licence.href} className="ob-plate-btn !min-h-14 text-[18px]">{PLAN.licence.cta}</Link>
           </Box>
           <Box paint="chat">
+            {live ? (
+              <>
+                <Name>{PLAN.cloud.name}</Name>
+                <p className="m-0 mt-3 text-small text-foreground">From</p>
+                <PlanPrice pricing={pricing} inr={live.from_paise / 100} cadence="/mo" />
+                <p className="m-0 mt-4 text-body font-[620] text-foreground">Run by us, on a server of your own. The price follows your team&apos;s size.</p>
+                <List items={[...planHighlights.cloud, "A self-host licence while Cloud is paid"]} />
+                <Gets>an address on onemana.dev, or your own domain</Gets>
+                <a href="#cloud" className="ob-plate-btn">See your team&apos;s price</a>
+              </>
+            ) : (
             <CloudChoice options={sizes} title={<Name>{PLAN.cloud.name}</Name>} pricing={pricing} list={<List items={[...planHighlights.cloud, CLOUD_HAS_LICENCE]} />} gets={<Gets>an address on onemana.dev, or your own domain</Gets>} />
+            )}
           </Box>
         </div>
         <div className="pb-14 pt-2">

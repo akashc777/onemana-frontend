@@ -18,6 +18,7 @@
 // priceWithEstimate. In India it is rupees throughout. currencyNote() goes
 // wherever money is paid.
 
+import type { CloudLive } from "./cloudPrice";
 import { site } from "./site";
 import { fmtLocal, type DisplayCurrency, type Region } from "./visitorCurrency";
 
@@ -64,6 +65,8 @@ export interface Pricing {
    *  pages then say no time at all rather than a guess of their own. */
   cloud_setup?: SetupEstimate;
   business_setup?: SetupEstimate;
+  /** Cloud's live prices (lib/cloudPrice). Absent or off: Cloud sells at the fixed prices above. */
+  cloud_live?: CloudLive;
 }
 
 /** How long a new Cloud workspace takes; see setupEstimateFor. */

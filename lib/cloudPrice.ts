@@ -1,0 +1,224 @@
+// The live price of a Cloud workspace: the one place that asks for it and puts
+// it into words.
+//
+// A Cloud workspace is a server of its own, so its price follows the server
+// that is in stock for the number of people. The store works the price out;
+// the site only asks and shows. While pricing.cloud_live is off or missing,
+// nothing here is drawn and Cloud is sold at its fixed prices, as before.
+
+import { FREE_SEATS } from "./freePlan";
+import type { Pricing } from "./pricing";
+import { site } from "./site";
+import { SEAT_COSTS } from "./teamCost";
+
+export type CloudPeriod = "month" | "year";
+export type NoPrice = "too_many_people" | "out_of_stock" | "not_read";
+
+export interface CloudSize {
+  code: string;
+  people_to: number;
+  memory_gb?: number;
+  cores?: number;
+  disk_gb?: number;
+  disk?: string;
+}
+
+export interface CloudPrice {
+  live: boolean;
+  people: number;
+  period: CloudPeriod;
+  size: CloudSize | null;
+  region: { code: string; name: string } | null;
+  /** Every country with a server of this size now, each with its own price. */
+  regions: { code: string; name: string; price_paise: number }[];
+  /** Before GST; a year's whole sum when the period is a year. Null when there is no price. */
+  price_paise: number | null;
+  price_with_gst_paise: number | null;
+  months: number;
+  /** One person's month. */
+  per_person_paise: number;
+  read_at: string;
+  stale: boolean;
+  reason: NoPrice | "";
+}
+
+export interface CloudQuote extends CloudPrice {
+  quote_id: string;
+  held_until: string;
+  state?: "held" | "expired" | "used";
+}
+
+/** What /onecamp/pricing says of the live prices. */
+export interface CloudLive {
+  on: boolean;
+  read_at: string;
+  stale: boolean;
+  from_paise: number;
+  sizes: { code: string; people_to: number; price_paise: number; region_name: string }[];
+}
+
+export interface CloudChoice {
+  people: number;
+  region: string;
+  period: CloudPeriod;
+}
+
+/** The number the page opens on when a link names none. */
+export const FIRST_PEOPLE = 30;
+export const MOST_PEOPLE = 100000;
+/** Numbers a buyer can press instead of typing. */
+export const USUAL_PEOPLE = [10, 30, 60, 100, 250] as const;
+
+/** The live prices, or null: off, missing, or with nothing in them to show. */
+export function cloudLive(p: Pricing): CloudLive | null {
+  const live = p.cloud_live;
+  return live?.on && live.from_paise > 0 && live.sizes?.length > 0 ? live : null;
+}
+
+/** The whole number of people in what was typed ("1,200" is twelve hundred), or null while it holds none. */
+export function peopleIn(text: string): number | null {
+  const digits = text.replace(/[\s,'\u00a0\u202f_]/g, "");
+  const n = /^\d+$/.test(digits) ? Number(digits) : 0;
+  return n >= 1 ? Math.min(MOST_PEOPLE, n) : null;
+}
+
+/** The next number up or down: ones to 30, fives to 100, then twenty-fives. */
+export function stepPeople(n: number, way: 1 | -1): number {
+  const at = way === 1 ? n : n - 1;
+  const step = at < 30 ? 1 : at < 100 ? 5 : 25;
+  const next = way === 1 ? (Math.floor(n / step) + 1) * step : (Math.ceil(n / step) - 1) * step;
+  return Math.min(MOST_PEOPLE, Math.max(1, next));
+}
+
+/** The choice a link names. */
+export function choiceFromParams(q: { people?: string | null; region?: string | null; period?: string | null }): CloudChoice {
+  return {
+    people: peopleIn(q.people ?? "") ?? FIRST_PEOPLE,
+    region: /^[a-z]{2,8}$/.test(q.region ?? "") ? q.region! : "any",
+    period: q.period === "year" ? "year" : "month",
+  };
+}
+
+export function buyHref(c: CloudChoice): string {
+  return `/buy?plan=cloud&people=${c.people}&region=${c.region}&period=${c.period}`;
+}
+
+/** What the page's own pricing already says for a number of people, before the first live answer. */
+export function priceFromSizes(live: CloudLive, people: number): CloudPrice | null {
+  const s = [...live.sizes].sort((a, b) => a.people_to - b.people_to).find((x) => x.people_to >= people && x.price_paise > 0);
+  if (!s) return null;
+  return {
+    live: true,
+    people,
+    period: "month",
+    size: { code: s.code, people_to: s.people_to },
+    region: { code: "", name: s.region_name },
+    regions: [],
+    price_paise: s.price_paise,
+    price_with_gst_paise: null,
+    months: 1,
+    per_person_paise: Math.round(s.price_paise / people),
+    read_at: live.read_at,
+    stale: live.stale,
+    reason: "",
+  };
+}
+
+const PATH = "/onecamp/cloud";
+
+/** The store's answer as a price, or null when it is not one. */
+export function asPrice<T extends CloudPrice>(json: unknown): T | null {
+  const body = ((json as { data?: unknown } | null)?.data ?? json) as T | null;
+  if (!body || body.live !== true || !Array.isArray(body.regions)) return null;
+  const sold = typeof body.price_paise === "number" && body.price_paise > 0 && !!body.size && !!body.region;
+  return sold || body.reason ? body : null;
+}
+
+async function ask<T extends CloudPrice>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${site.backendUrl}${PATH}${path}`, init);
+  const price = asPrice<T>(await res.json().catch(() => null));
+  // 409 carries the same body with the reason there is no price.
+  if (!price || (!res.ok && res.status !== 409)) throw new Error("no answer");
+  return price;
+}
+
+const post = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export function fetchCloudPrice(c: CloudChoice, signal?: AbortSignal): Promise<CloudPrice> {
+  return ask(`/price?people=${c.people}&region=${encodeURIComponent(c.region)}&period=${c.period}`, { signal });
+}
+
+/** Holds the price for half an hour. Without a price the answer has a reason and no quote_id. */
+export function askQuote(c: CloudChoice): Promise<CloudQuote> {
+  return ask<CloudQuote>("/quote", post(c));
+}
+
+/** Puts an address on the wait list. The answer never says whether it was known. */
+export async function joinWait(email: string, c: CloudChoice): Promise<boolean> {
+  const res = await fetch(`${site.backendUrl}${PATH}/wait`, post({ email, people: c.people, region: c.region })).catch(() => null);
+  return !!res?.ok;
+}
+
+/** Whether two answers are the same thing to a buyer: the sum, the period, the size and the country. */
+export function sameDeal(a: CloudPrice | null, b: CloudPrice | null): boolean {
+  return !!a && !!b && a.price_paise === b.price_paise && a.period === b.period && a.size?.code === b.size?.code && a.region?.name === b.region?.name;
+}
+
+/** "in Canada", "in the United Kingdom". */
+export function inCountry(name: string): string {
+  return `in ${/^(United|Netherlands)/.test(name) ? "the " : ""}${name}`;
+}
+
+/** What the price is made of, in one line. */
+export function machineLine(p: CloudPrice): string {
+  if (!p.region) return "";
+  const s = p.size;
+  const parts = [s?.memory_gb && `${s.memory_gb} GB of memory`, s?.disk_gb && `${s.disk_gb} GB of ${s.disk === "nvme" ? "NVMe" : "SSD"} storage`].filter(Boolean);
+  return `A server of your own ${inCountry(p.region.name)}${parts.length ? `, ${parts.join(", ")}` : ""}, in stock now.`;
+}
+
+/** "Read from our supplier 3 minutes ago." Without a clock (the server's HTML) it names the time instead. */
+export function readLine(readAt: string, now: number | null): string {
+  const at = Date.parse(readAt);
+  if (!Number.isFinite(at)) return "";
+  if (now === null) return `Read from our supplier at ${new Date(at).toISOString().slice(11, 16)} UTC.`;
+  const min = Math.max(0, Math.round((now - at) / 60000));
+  const ago = min < 1 ? "just now" : min === 1 ? "1 minute ago" : min < 60 ? `${min} minutes ago` : min < 120 ? "over an hour ago" : `${Math.floor(min / 60)} hours ago`;
+  return `Read from our supplier ${ago}.`;
+}
+
+/** Why there is no price, in the buyer's words. */
+export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: string): { title: string; text: string } {
+  if (reason === "too_many_people")
+    return { title: "Write to us", text: `We size a workspace for ${c.people.toLocaleString("en-US")} people by hand. Tell us about your team and we answer with a price.` };
+  if (reason === "out_of_stock")
+    return {
+      title: countryName ? `No server ${inCountry(countryName)} right now` : "No server of this size right now",
+      text: "Leave your email and we write when there is one. No price is promised for a wait.",
+    };
+  return { title: "We can't confirm a server right now", text: "Our supplier has not answered for a while. Leave your email and we write when we can sell again." };
+}
+
+/** What stays true of every Cloud workspace, said before paying. */
+export const CLOUD_FACTS = [
+  "Your own server, with nobody else on it.",
+  "The price you buy at stays yours while the subscription runs.",
+  "If your team outgrows the size for a whole month, we email you the next size's price and you decide. Nobody is locked out, and the charge never rises by itself.",
+  `A self-host licence comes with it for as long as Cloud is paid. After it ends you have 14 days to export your data; the free key runs OneCamp on your own server for up to ${FREE_SEATS} people.`,
+] as const;
+
+/** From here on the tools Cloud replaces are worth setting beside it. */
+const COMPARE_FROM = 16;
+
+/**
+ * Cloud's month beside the tools it replaces, in whole dollars at list price,
+ * and whether one of them alone costs less. Null for a small team, and
+ * without a rate to compare at.
+ */
+export function besideTools(people: number, monthPaise: number, usdRate: number): { chat: number; both: number; ours: number; oneIsLess: boolean } | null {
+  if (people < COMPARE_FROM || !(usdRate > 0) || !(monthPaise > 0)) return null;
+  const chat = SEAT_COSTS.find((t) => t.when === "always")!.usd * people;
+  const docs = SEAT_COSTS.find((t) => t.when === "noAi")!.usd * people;
+  const ours = monthPaise / 100 / usdRate;
+  return { chat: Math.round(chat), both: Math.round(chat + docs), ours: Math.round(ours), oneIsLess: Math.min(chat, docs) < ours };
+}

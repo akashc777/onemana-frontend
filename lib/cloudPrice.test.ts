@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { asPrice, besideTools, choiceFromParams, cloudLive, machineLine, peopleIn, priceFromSizes, readLine, sameDeal, stepPeople, type CloudPrice } from "./cloudPrice";
+import { defaultPricing } from "./pricing";
+
+const live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s100", people_to: 100, price_paise: 2550000, region_name: "Canada" }, { code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] };
+
+describe("the live Cloud price", () => {
+  it("is shown only when the store says it is on and has a price", () => {
+    expect(cloudLive(defaultPricing)).toBeNull();
+    expect(cloudLive({ ...defaultPricing, cloud_live: { ...live, on: false } })).toBeNull();
+    expect(cloudLive({ ...defaultPricing, cloud_live: { ...live, sizes: [] } })).toBeNull();
+    expect(cloudLive({ ...defaultPricing, cloud_live: live })).toBe(live);
+  });
+
+  it("takes the smallest size that carries the team, and none above the largest", () => {
+    expect(priceFromSizes(live, 30)?.price_paise).toBe(2200000);
+    expect(priceFromSizes(live, 31)?.price_paise).toBe(2550000);
+    expect(priceFromSizes(live, 101)).toBeNull();
+  });
+
+  it("reads a typed number and steps from it", () => {
+    expect([peopleIn("1,200"), peopleIn(""), peopleIn("0"), peopleIn("12a"), peopleIn("999999")]).toEqual([1200, null, null, null, 100000]);
+    expect([stepPeople(12, 1), stepPeople(30, 1), stepPeople(42, 1), stepPeople(42, -1), stepPeople(100, 1), stepPeople(100, -1), stepPeople(1, -1)]).toEqual([13, 35, 45, 40, 125, 95, 1]);
+    expect(choiceFromParams({ people: "x", region: "<b>", period: "week" })).toEqual({ people: 30, region: "any", period: "month" });
+  });
+
+  it("refuses an answer that is not a price, and says plainly what one is", () => {
+    const p = priceFromSizes(live, 30) as CloudPrice;
+    expect(asPrice({ ...p, price_paise: null })).toBeNull();
+    expect(asPrice({ ...p, price_paise: null, reason: "out_of_stock" })?.reason).toBe("out_of_stock");
+    expect(asPrice({ data: p })?.price_paise).toBe(2200000);
+    expect(sameDeal(p, { ...p, price_paise: 2300000 })).toBe(false);
+    expect(machineLine({ ...p, region: { code: "uk", name: "United Kingdom" } })).toBe("A server of your own in the United Kingdom, in stock now.");
+    expect([readLine(live.read_at, null), readLine(live.read_at, Date.parse(live.read_at) + 180000)]).toEqual(["Read from our supplier at 06:00 UTC.", "Read from our supplier 3 minutes ago."]);
+  });
+
+  it("says where one of the tools alone costs less", () => {
+    expect(besideTools(12, 2200000, 92.5)).toBeNull();
+    expect(besideTools(30, 2200000, 92.5)).toEqual({ chat: 218, both: 518, ours: 238, oneIsLess: true });
+    expect(besideTools(60, 2550000, 92.5)?.oneIsLess).toBe(false);
+  });
+});

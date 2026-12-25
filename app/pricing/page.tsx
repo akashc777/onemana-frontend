@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PlanBoxes } from "@/components/site/PlanBoxes";
 import { Questions } from "@/components/site/objects/parts";
+import { CloudSection } from "@/components/site/CloudSection";
+import { cloudLive } from "@/lib/cloudPrice";
 import { PlanComparison } from "@/components/site/PlanComparison";
 import { TaxQuestion } from "@/components/site/RegionalMoney";
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
@@ -15,7 +17,7 @@ export const revalidate = 300;
 // price somebody sees, and a fixed number there outlives the price.
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getPricing();
-  const description = `Free for up to ${FREE_SEATS} people. A licence for ${fmtINR(p.lifetime_inr)} once for ${PEOPLE.licence.toLowerCase()} on your server, or OneCamp Cloud from ${fmtINR(p.cloud_inr)} a month.`;
+  const description = `Free for up to ${FREE_SEATS} people. A licence for ${fmtINR(p.lifetime_inr)} once for ${PEOPLE.licence.toLowerCase()} on your server, or OneCamp Cloud from ${fmtINR((cloudLive(p)?.from_paise ?? p.cloud_paise) / 100)} a month.`;
   return pageMetadata({ title: "Pricing", description, path: "/pricing", shareTitle: `${site.name} pricing` });
 }
 
@@ -31,6 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function PricingPage() {
   const pricing = await getPricing();
+  const live = cloudLive(pricing);
   const questions = [
     {
       q: "Is there a free trial, or a refund?",
@@ -50,6 +53,8 @@ export default async function PricingPage() {
   return (
     <>
       <PlanBoxes pricing={pricing} />
+
+      {live && <CloudSection pricing={pricing} live={live} />}
 
       <PlanComparison pricing={pricing} />
 
