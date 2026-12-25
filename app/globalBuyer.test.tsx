@@ -201,6 +201,18 @@ describe("a buyer outside India", () => {
     const cloud_live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] }
     const sold = { ...live, cloud_configured: true, cloud_live }
     expect(words(as(INDIA, <PlanBoxes pricing={sold} />))).toContain("₹25,960")
+    // While no orders are taken the box says so once, in the same words at
+    // either kind of price, and has no button to a price that isn't there.
+    const shut = { state: "paused", can_buy: false }
+    const paused = { cloud_stock: { team: shut, business: shut } }
+    for (const pricing of [{ ...live, cloud_configured: true, ...paused }, { ...sold, cloud_live: { ...cloud_live, from_paise: 0, sizes: [] }, ...paused }]) {
+      const box = words(as(INDIA, <PlanBoxes pricing={pricing} />))
+      expect(box.split("We aren't taking new Cloud orders at the moment")).toHaveLength(2)
+      expect(box).toContain("so we don't take your money.")
+      expect(box).toContain("Install it on your own server, free for up to 25 people")
+      expect(box).not.toMatch(/See your team's price|Start Cloud/)
+      if ("cloud_live" in pricing) expect(box).toContain("Or buy the licence, for any number of people")
+    }
     const both = words(as(INDIA, <PlanComparison pricing={sold} />))
     expect(both).toContain("From ₹25,960/mo, GST included")
     expect(both).toContain("₹24,999 once, GST included")

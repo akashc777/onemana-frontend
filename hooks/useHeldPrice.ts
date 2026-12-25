@@ -31,6 +31,10 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
   const [failed, setFailed] = useState("");
   /** The store did not know the quote it was given, and this price was asked for after that. */
   const [again, setAgain] = useState(false);
+  /** What the store said when it took no order for want of a server, until the buyer does something. */
+  const [said, setSaid] = useState("");
+  /** The answer that stood on the page when it said so: nothing in it is true any more. */
+  const [dropped, setDropped] = useState<CloudPrice | null>(null);
   const asked = useRef("");
   const { people, region, period } = choice;
   const key = `${people}|${region}|${period}`;
@@ -42,13 +46,15 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     setGone(null);
     setFailed("");
     setAgain(false);
+    setSaid("");
     setQuote((q) => (q && answers(q, { people, region, period }) ? q : null));
   }, [people, region, period]);
 
   const mine = quote && answers(quote, choice) ? quote : null;
-  const fresh = live.price && answers(live.price, choice) ? live.price : null;
+  const read = live.price === dropped ? null : live.price;
+  const fresh = read && answers(read, choice) ? read : null;
   // A new price to accept is the page's price already: the sum above the question is never the old one.
-  const price: CloudPrice | null = (changed && answers(changed.now, choice) ? changed.now : null) ?? mine ?? gone ?? fresh ?? (live.failed && !live.asking ? null : live.price);
+  const price: CloudPrice | null = (changed && answers(changed.now, choice) ? changed.now : null) ?? mine ?? gone ?? fresh ?? (live.failed && !live.asking ? null : read);
   const settled = mine ?? fresh;
   // The page's own price may still be there to read, but the store did not confirm it: nothing is sold on it.
   const lost = failed || (mine ? "" : live.failed);
@@ -106,6 +112,7 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
   /** The id to pay with, or null when there is a new price or none to look at first. */
   async function ready(): Promise<string | null> {
     if (changed || checking || !settled?.price_paise) return null;
+    setSaid("");
     if (good(mine, choice)) return mine.quote_id;
     setChecking(true);
     setFailed("");
@@ -144,16 +151,51 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     }
   }
 
+  /**
+   * The store found no server as the order was made, and said so in `words`.
+   * What the page promised is dropped at once, and the price is read again,
+   * once, for the buyer to look at: a new one with its own time, or none.
+   */
+  async function refuse(words: string) {
+    asked.current = key;
+    setSaid(words);
+    setDropped(live.price);
+    setQuote(null);
+    setGone(null);
+    setChanged(null);
+    setAgain(false);
+    setFailed("");
+    try {
+      sessionStorage.removeItem(KEPT);
+    } catch {
+      // As above.
+    }
+    setChecking(true);
+    try {
+      if (await backToFixed()) return;
+      const q = await askQuote(choice);
+      if (asked.current === key) take(q, q);
+    } catch (why) {
+      if (asked.current === key) setFailed(notLoadedWords(why));
+    } finally {
+      setChecking(false);
+    }
+  }
+
   return {
     price,
     changed,
     again,
+    said,
+    /** The buyer went on: what the store said before has been read. */
+    heard: () => setSaid(""),
     checking,
     asking: live.asking && !mine,
     /** Why the price could not be read or held just now, in words; "" when it was. */
     failed: lost,
     /** Reads the price again; a store that sells at fixed prices by now has no live one to wait for. */
     retry: async () => {
+      setSaid("");
       if (await backToFixed()) return;
       setFailed("");
       if (gone) {
@@ -169,6 +211,7 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     begin: () => setBegun(true),
     ready,
     renew,
+    refuse,
     accept: () => {
       if (!changed) return;
       setQuote(changed.now);

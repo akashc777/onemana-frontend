@@ -20,15 +20,16 @@ export function StockLine({ stock, size, pricing, id, customer, className = "" }
   );
 }
 
-/** Under a size that can't be had: OneCamp on the reader's own server, and the other Cloud size when that one can be bought. */
-export function StockWaysOn({ stock, size, pricing, onSize, className = "" }: { stock: CloudStock | undefined; size: CloudSize; pricing: Pricing; onSize?: (size: CloudSize) => void; className?: string }) {
+/** Under a size that can't be had: OneCamp on the reader's own server, and the other Cloud size when that one can be bought. `licence`: at live prices, where Cloud has no second size, the licence is the other way. */
+export function StockWaysOn({ stock, size, pricing, onSize, licence, className = "" }: { stock: CloudStock | undefined; size: CloudSize; pricing: Pricing; onSize?: (size: CloudSize) => void; licence?: boolean; className?: string }) {
   if (!shut(stock?.[size])) return null;
   const other: CloudSize = size === "team" ? "business" : "team";
   const link = "link inline-flex min-h-11 items-center text-small sm:min-h-8";
   return (
     <ul className={`m-0 list-none p-0 ${className}`}>
       <li><Link href={PLAN.free.href} className={link}>Install it on your own server, free for up to {FREE_SEATS} people</Link></li>
-      {stock?.[other]?.can_buy && (other === "team" || businessOffered(pricing)) && (
+      {licence && <li><Link href={PLAN.licence.href} className={link}>Or buy the licence, for any number of people</Link></li>}
+      {!licence && stock?.[other]?.can_buy && (other === "team" || businessOffered(pricing)) && (
         <li>
           <Link
             href={cloudBuyHref(other === "business" ? "business" : "monthly")}

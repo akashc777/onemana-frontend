@@ -39,7 +39,7 @@ export function HeldNote({ pricing, held }: { pricing: Pricing; held: HeldPrice 
   const region = useVisitorRegion();
   const { sum, per } = usePriceWords(pricing);
   const { price, changed } = held;
-  const again = held.again ? "The price you saw was no longer held, so we asked for it again. " : "";
+  const again = held.again ? "The price you saw was no longer held, so we asked for it again. " : held.said ? "We asked again just now, and there is a server. " : "";
   if (changed) {
     const moved = changed.now.server_region?.name !== changed.was.server_region?.name && changed.now.server_region;
     return (
@@ -52,13 +52,14 @@ export function HeldNote({ pricing, held }: { pricing: Pricing; held: HeldPrice 
       </div>
     );
   }
+  if (held.checking && !price) return <p role="status" className="m-0 text-small text-foreground">We are reading the price again.</p>;
   if (held.failed)
     return (
       <p role="alert" className="m-0 text-small text-foreground">
         {held.failed} Nothing can be paid yet. <button type="button" onClick={held.retry} className="link">Try again</button>
       </p>
     );
-  if (!price?.price_paise) return price ? <p role="status" className="m-0 text-small text-foreground">{price.reason === "paused" ? `${NOT_TAKING} Nothing can be paid.` : "There is no server for this choice right now, so nothing can be paid."}</p> : null;
+  if (!price?.price_paise) return price && !held.said ? <p role="status" className="m-0 text-small text-foreground">{price.reason === "paused" ? `${NOT_TAKING} Nothing can be paid.` : "There is no server for this choice right now, so nothing can be paid."}</p> : null;
   return (
     <p role="status" className="m-0 min-h-10 text-small text-foreground">
       {again}{heldWords(held.until, held.over, region?.locale)} {price.server_region && `Your server stands ${inCountry(price.server_region.name)}.`}

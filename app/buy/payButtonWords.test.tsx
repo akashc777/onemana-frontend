@@ -212,6 +212,73 @@ describe("the pay button's words", () => {
       act(async () => {
         ;(host.querySelector("form.pay-form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
       })
+    // The store finds no server as the order is made. From then on nothing on
+    // the page promises the old price or a server: the price is read again,
+    // once, with the button busy, and then the page shows what is true.
+    const promised = /held for you until|hold the price|Your server stands|available in Canada/
+    const nobody = "No server of this size is available right now, so we don't take your money. We check every few minutes."
+    for (const then of ["none", "again", "unread"] as const) {
+      await act(async () => root?.unmount())
+      document.body.innerHTML = ""
+      sessionStorage.clear()
+      const paid: (string | undefined)[] = []
+      let quotes = 0
+      let reread = (_: Response) => {}
+      const say = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+      const quoted = (paise: number, id: string) => say({ ...priced(paise), quote_id: id, held_until: new Date(Date.now() + 1800000).toISOString() })
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+        const to = String(url)
+        if (to.endsWith("/checkout/cloud")) {
+          paid.push(JSON.parse(String(init?.body)).quote_id)
+          return say({ msg: nobody, status: "failed", reason: "stock", stock: { state: "none", can_buy: false } }, 409)
+        }
+        if (to.includes("/slug-available")) return say({ data: { slug: "acme", available: true, checked: true } })
+        if (to.endsWith("/onecamp/pricing")) return say({ data: { cloud_configured: true, cloud_live } })
+        if (to.includes("/cloud/price")) return say(priced(2200000))
+        if (to.endsWith("/cloud/quote")) return ++quotes === 1 ? quoted(2200000, "q1") : new Promise<Response>((done) => { reread = done })
+        return new Promise<Response>(() => {})
+      }))
+      const buying = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live }, initialChoice: { people: 30, region: "any", period: "month" } })
+      await enter(buying, "#workspace-address", "acme")
+      await enter(buying, "#buy-email", "buyer@example.com")
+      await act(async () => vi.waitFor(() => expect(buying.textContent).toMatch(/held for you until .*Your server stands in Canada/)))
+      await send(buying)
+      await act(async () => vi.waitFor(() => expect(buying.textContent).toContain(nobody)))
+      expect(buying.textContent, then).not.toMatch(promised)
+      expect(pay(buying).disabled).toBe(true)
+      expect(said(pay(buying))).toBe("Processing…")
+      expect(buying.textContent).toContain("We are reading the price again.")
+      await act(async () => vi.waitFor(() => expect(quotes).toBe(2)))
+      // A reload must not take up the price that was refused.
+      expect(sessionStorage.getItem("cloud-quote")).toBeNull()
+      const none = { ...priced(0), price_paise: null, price_with_gst_paise: null, per_person_paise: null, server_region: null, regions: [{ code: "ca", name: "Canada", price_paise: null }], reason: "out_of_stock" }
+      await act(async () => reread(then === "none" ? say(none, 409) : then === "again" ? quoted(2500000, "q2") : say({}, 502)))
+      // The store's words stay until the buyer does something, and so does what was typed.
+      await act(async () => vi.waitFor(() => expect(said(pay(buying))).not.toBe("Processing…")))
+      expect(buying.textContent!.split(nobody), then).toHaveLength(2)
+      expect((buying.querySelector("#workspace-address") as HTMLInputElement).value).toBe("acme")
+      expect((buying.querySelector("#buy-email") as HTMLInputElement).value).toBe("buyer@example.com")
+      if (then === "again") {
+        expect(buying.textContent).toMatch(/We asked again just now, and there is a server\. This price is held for you until .*Your server stands in Canada/)
+        expect(pay(buying).disabled).toBe(false)
+        expect(said(pay(buying))).toMatch(/^Subscribe for ₹25,000/)
+        await enter(buying, "#buy-email", "other@example.com")
+        expect(buying.textContent).not.toContain(nobody)
+        await send(buying)
+        await act(async () => vi.waitFor(() => expect(paid).toEqual(["q1", "q2"])))
+        continue
+      }
+      expect(buying.textContent, then).not.toMatch(promised)
+      expect(pay(buying).disabled).toBe(true)
+      expect(said(pay(buying))).toBe("Subscribe")
+      if (then === "none") {
+        expect(buying.textContent).toContain("Tell me when there is one")
+        expect(buying.textContent).toContain("buy the licence")
+      } else expect(buying.textContent).toContain("The live price did not load. Nothing can be paid yet.")
+      expect(paid).toEqual(["q1"])
+      expect(quotes).toBe(2)
+    }
+
     // `fixed`: the store went back to fixed prices while the page was open.
     for (const [now, unknown, fixed] of [[2500000, false, false], [2200000, false, false], [2500000, true, false], [2200000, true, false], [0, true, false], [0, true, true]] as const) {
       await act(async () => root?.unmount())

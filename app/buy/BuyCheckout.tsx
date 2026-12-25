@@ -44,6 +44,16 @@ import { Icon } from "@/components/ui/icons";
 export type Plan = "lifetime" | "cloud";
 const PLANS: readonly Plan[] = ["lifetime", "cloud"];
 
+/** The store's own words when it took no order for want of a server, over the pay button. */
+function StoreSaid({ words }: { words: string }) {
+  return (
+    <p role="alert" className="flex gap-2.5 rounded-ctl bg-muted px-3.5 py-3 text-small text-foreground ring-1 ring-inset ring-border">
+      <Icon name="info" className="mt-0.5 text-muted-foreground" />
+      <span>{words}</span>
+    </p>
+  );
+}
+
 /**
  * The checkout: the plan, its price, and the form that opens Razorpay.
  *
@@ -262,7 +272,7 @@ export function BuyCheckout({
       pressed.current = true;
       const quote_id = await held.ready();
       if (!quote_id) return;
-      await startCloud({ ...input, quote_id, slug, edition }, contactForCheckout(phone), undefined, { description: liveCheckoutDescription(held.price), renew: held.renew });
+      await startCloud({ ...input, quote_id, slug, edition }, contactForCheckout(phone), (a) => void held.refuse(a.said ?? ""), { description: liveCheckoutDescription(held.price), renew: held.renew });
     } else if (isCloud) await startCloud({ ...input, plan_code: cloudPlanCode(choice), slug, edition }, contactForCheckout(phone), (a) => refuse(size, a));
     else await start(input, contactForCheckout(phone));
   }
@@ -428,7 +438,7 @@ export function BuyCheckout({
             </div>
           </aside>
 
-          <form onSubmit={handleSubmit} onFocus={live ? held.begin : undefined} className="pay-form h-fit space-y-5 rounded-2xl bg-card p-6 shadow-e2 sm:p-7 lg:sticky lg:top-[88px] lg:col-start-2 lg:row-span-2 lg:row-start-1" noValidate>
+          <form onSubmit={handleSubmit} onFocus={live ? held.begin : undefined} onChange={live ? held.heard : undefined} className="pay-form h-fit space-y-5 rounded-2xl bg-card p-6 shadow-e2 sm:p-7 lg:sticky lg:top-[88px] lg:col-start-2 lg:row-span-2 lg:row-start-1" noValidate>
             {isCloud && (
               <>
                 <Field label="Workspace address" required error={errorFor("address")}>
@@ -562,7 +572,8 @@ export function BuyCheckout({
 
             {live && (
               <RegionProvider region={region}>
-                <div ref={noteBox} className="empty:hidden">
+                <div ref={noteBox} className="grid gap-3 empty:hidden">
+                  {held.said && <StoreSaid words={held.said} />}
                   <HeldNote pricing={pricing} held={held} />
                 </div>
               </RegionProvider>
@@ -580,12 +591,7 @@ export function BuyCheckout({
               </p>
             )}
 
-            {mine?.said && (
-              <p role="alert" className="flex gap-2.5 rounded-ctl bg-muted px-3.5 py-3 text-small text-foreground ring-1 ring-inset ring-border">
-                <Icon name="info" className="mt-0.5 text-muted-foreground" />
-                <span>{mine.said}</span>
-              </p>
-            )}
+            {mine?.said && <StoreSaid words={mine.said} />}
 
             {/* On a phone the button stays in reach while the form is in view
                 (site.md B4): sticky at the foot, on the page at 90% with an e3

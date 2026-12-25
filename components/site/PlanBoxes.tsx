@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 
-import { StockNote } from "@/components/site/CloudStock"
+import { StockLine, StockNote, StockWaysOn } from "@/components/site/CloudStock"
 import { CloudChoice, type CloudOption } from "@/components/site/CloudChoice"
 import { CloudFrom } from "@/components/site/CloudPicker"
 import { MoneyRule } from "@/components/site/MoneyRule"
@@ -48,6 +48,9 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
     return { id: b, size: b === "business" ? "business" : "team", name: choiceLabel(b, pricing).name, inr: c.inr, cadence: c.per, perPerson: choicePerPerson(b, pricing), fits: `Run by us, ${PEOPLE.cloud(b === "business" ? pricing.business_seats : pricing.cloud_seats)}${saves && `, ${saves}`}`, href: cloudBuyHref(b) }
   })
   const live = cloudLive(pricing)
+  const stock = pricing.cloud_stock
+  // No orders at all: there is no price further down the page to lead to.
+  const paused = !!live && !live.from_paise && stock?.team?.state === "paused"
   return (
     <section className="ob-top !pt-14" style={{ "--floor": "46%" } as React.CSSProperties}>
       <div className="container-x">
@@ -75,11 +78,11 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
             {live ? (
               <>
                 <Name>{PLAN.cloud.name}</Name>
-                <CloudFrom pricing={pricing} live={live} className="mt-3" />
+                {paused ? <StockLine stock={stock} size="team" pricing={pricing} className="mt-3" /> : <CloudFrom pricing={pricing} live={live} className="mt-3" />}
                 <p className="m-0 mt-4 text-body font-[620] text-foreground">Run by us, on a server of your own. The price follows your team&apos;s size.</p>
                 <List items={[...planHighlights.cloud, "A self-host licence while Cloud is paid"]} />
                 <Gets>an address on onemana.dev, or your own domain</Gets>
-                <a href="#cloud" className="ob-plate-btn">See your team&apos;s price</a>
+                {paused ? <StockWaysOn stock={stock} size="team" pricing={pricing} licence /> : <a href="#cloud" className="ob-plate-btn">See your team&apos;s price</a>}
               </>
             ) : (
             <CloudChoice options={sizes} title={<Name>{PLAN.cloud.name}</Name>} pricing={pricing} list={<List items={[...planHighlights.cloud, CLOUD_HAS_LICENCE]} />} gets={<Gets>an address on onemana.dev, or your own domain</Gets>} />
