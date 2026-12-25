@@ -22,6 +22,7 @@ export const CARD_PAGES: Record<string, string> = {
   "/about": "a dark box with a person's mark",
   "/templates": "a sheet listing the templates and how many tasks each sets up",
   "/privacy-policy": "a dark box with the policy's mark and the day it was updated",
+  "/security": "a dark box with a shield and the day the page was updated",
   "/terms-of-service": "a dark box with the terms' mark and the day they were updated",
   "/refund-policy": "a dark box with the policy's mark and the day it was updated",
   "/taxes-on-services": "a dark box with a receipt mark and the day it was updated",

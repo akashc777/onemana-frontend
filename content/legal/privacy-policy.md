@@ -1,4 +1,4 @@
-**Effective 16 October 2026.** This policy covers onemana.dev, the OneCamp demo, the account page and OneCamp Cloud. It is run by OneMana Solutions (OPC) Private Limited, Bengaluru, India (“we”). Questions or requests: [support@onemana.dev](mailto:support@onemana.dev).
+**Effective 25 December 2026.** This policy covers onemana.dev, the OneCamp demo, the account page and OneCamp Cloud. It is run by OneMana Solutions (OPC) Private Limited, Bengaluru, India (“we”). Questions or requests: [support@onemana.dev](mailto:support@onemana.dev).
 
 ### The short version
 
@@ -40,7 +40,7 @@ You sign in with a one-time code sent to your email. Signing in sets one cookie 
 
 ### OneCamp Cloud
 
-If we host a workspace for you, its content belongs to you and we process it only to run the service. It is stored on servers rented from OVHcloud, and we do not read it, except when you ask for help or to keep the service running and secure.
+If we host a workspace for you, its content belongs to you and we process it only to run the service. It is stored on servers rented from OVHcloud, and we do not read it, except when you ask for help or to keep the service running and secure. What is backed up, and what we do not do, is on the page called [Security](/security).
 
 ### Self-hosted OneCamp
 

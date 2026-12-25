@@ -20,7 +20,8 @@ import { LegalPageView } from "@/components/site/LegalPageView";
  * The page's title is its name, held to the site's sentence case below.
  */
 const PINS: Record<string, { updated: string; words: string }> = {
-  "privacy-policy": { updated: "2026-10-16", words: "aa0746f8c553" },
+  "privacy-policy": { updated: "2026-12-25", words: "6a5cf72e2cf1" },
+  security: { updated: "2026-12-25", words: "db1b4cb69773" },
   "refund-policy": { updated: "2026-06-10", words: "ba704d7017ce" },
   "terms-of-service": { updated: "2026-10-16", words: "2309ccfd9251" },
   "taxes-on-services": { updated: "2026-10-15", words: "3ae2e71c30b3" },
