@@ -21,7 +21,7 @@ import { LegalPageView } from "@/components/site/LegalPageView";
  */
 const PINS: Record<string, { updated: string; words: string }> = {
   "privacy-policy": { updated: "2026-12-25", words: "f09c18f146e8" },
-  security: { updated: "2026-12-25", words: "ae24956e5c26" },
+  security: { updated: "2026-12-25", words: "1838c556c522" },
   "refund-policy": { updated: "2026-06-10", words: "ba704d7017ce" },
   "terms-of-service": { updated: "2026-10-16", words: "2309ccfd9251" },
   "taxes-on-services": { updated: "2026-10-15", words: "3ae2e71c30b3" },
@@ -144,8 +144,8 @@ describe("legal pages", () => {
   it("find every link to a legal page that the site has", () => {
     const links = legalLinks();
     // The footer's six, the India page's, the checkout's two, /free's, the terms' three,
-    // the privacy policy's one to the security page and that page's two back.
-    expect(links.length).toBeGreaterThanOrEqual(16);
+    // the privacy policy's one to the security page, that page's two back and the regulated teams' page's one.
+    expect(links.length).toBeGreaterThanOrEqual(17);
     expect(new Set(links.map((l) => l.at))).toEqual(
       new Set(["lib/site.ts", "lib/audiences.ts", "app/buy/BuyCheckout.tsx", "app/free/FreeInstall.tsx", "content/legal/terms-of-service.md", "content/legal/privacy-policy.md", "content/legal/security.md"]),
     );

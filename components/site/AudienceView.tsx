@@ -191,6 +191,14 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
             <a href={a.proof.href} className="au-link">
               {a.proof.label}
             </a>
+            {a.alsoRead && (
+              <>
+                {", "}
+                <a href={a.alsoRead.href} className="au-link">
+                  {a.alsoRead.label}
+                </a>
+              </>
+            )}
           </p>
         )}
       </Section>
