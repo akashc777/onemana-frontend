@@ -28,7 +28,10 @@ export interface CloudPrice {
   people: number;
   period: CloudPeriod;
   size: CloudSize | null;
+  /** The country that was asked for: "any", or one by name, also when it has no server. */
   region: { code: string; name: string } | null;
+  /** The country the machine of this price stands in; null when there is no price. */
+  server_region: { code: string; name: string } | null;
   /** Every country with a server of this size now, each with its own price. */
   regions: { code: string; name: string; price_paise: number }[];
   /** Before GST; a year's whole sum when the period is a year. Null when there is no price. */
@@ -112,7 +115,8 @@ export function priceFromSizes(live: CloudLive, people: number): CloudPrice | nu
     people,
     period: "month",
     size: { code: s.code, people_to: s.people_to },
-    region: { code: "", name: s.region_name },
+    region: { code: "any", name: "Any country" },
+    server_region: { code: "", name: s.region_name },
     regions: [],
     price_paise: s.price_paise,
     price_with_gst_paise: null,
@@ -139,7 +143,7 @@ export function chargedOf(p: CloudPrice, inIndia: boolean | undefined): number {
 
 /** Whether an answer is for this choice, and not for the one before it. */
 export function answers(p: CloudPrice, c: CloudChoice): boolean {
-  return p.people === c.people && p.period === c.period && (c.region === "any" || p.region?.code === c.region);
+  return p.people === c.people && p.period === c.period && p.region?.code === c.region;
 }
 
 const PATH = "/onecamp/cloud";
@@ -148,7 +152,7 @@ const PATH = "/onecamp/cloud";
 export function asPrice<T extends CloudPrice>(json: unknown): T | null {
   const body = ((json as { data?: unknown } | null)?.data ?? json) as T | null;
   if (!body || body.live !== true || !Array.isArray(body.regions)) return null;
-  const sold = typeof body.price_paise === "number" && body.price_paise > 0 && !!body.size && !!body.region;
+  const sold = typeof body.price_paise === "number" && body.price_paise > 0 && !!body.size && !!body.server_region;
   return sold || body.reason ? body : null;
 }
 
@@ -184,7 +188,7 @@ export async function joinWait(email: string, c: CloudChoice): Promise<boolean> 
 
 /** Whether two answers are the same thing to a buyer: the sum, the period, the size and the country. */
 export function sameDeal(a: CloudPrice | null, b: CloudPrice | null): boolean {
-  return !!a && !!b && a.price_paise === b.price_paise && a.period === b.period && a.size?.code === b.size?.code && a.region?.name === b.region?.name;
+  return !!a && !!b && a.price_paise === b.price_paise && a.period === b.period && a.size?.code === b.size?.code && a.server_region?.name === b.server_region?.name;
 }
 
 /** What a quote means to a buyer who sees this price: the same deal, a new one to accept, or none. */
@@ -207,10 +211,10 @@ export function inCountry(name: string): string {
 
 /** What the price is made of, in one line. */
 export function machineLine(p: CloudPrice): string {
-  if (!p.region) return "";
+  if (!p.server_region) return "";
   const s = p.size;
   const parts = [s?.memory_gb && `${s.memory_gb} GB of memory`, s?.disk_gb && `${s.disk_gb} GB of ${s.disk === "nvme" ? "NVMe" : "SSD"} storage`].filter(Boolean);
-  return `A server of your own ${inCountry(p.region.name)}${parts.length ? `, ${parts.join(", ")}` : ""}, in stock now.`;
+  return `A server of your own ${inCountry(p.server_region.name)}${parts.length ? `, ${parts.join(", ")}` : ""}, in stock now.`;
 }
 
 /** "Read from our supplier 3 minutes ago." Without a clock (the server's HTML) it names the time instead. */
@@ -237,7 +241,7 @@ export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: stri
 
 /** What the payment window says is being bought. */
 export function liveCheckoutDescription(p: CloudPrice | null): string {
-  return p?.size && p.region ? `OneCamp Cloud for up to ${p.size.people_to} people, ${p.period === "year" ? "yearly" : "monthly"}, server ${inCountry(p.region.name)}` : "OneCamp Cloud";
+  return p?.size && p.server_region ? `OneCamp Cloud for up to ${p.size.people_to} people, ${p.period === "year" ? "yearly" : "monthly"}, server ${inCountry(p.server_region.name)}` : "OneCamp Cloud";
 }
 
 /** What stays true of every Cloud workspace, said before paying. */

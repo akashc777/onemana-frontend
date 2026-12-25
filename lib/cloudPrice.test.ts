@@ -32,7 +32,7 @@ describe("the live Cloud price", () => {
     expect(sameDeal(p, { ...p, price_paise: 2300000 })).toBe(false);
     expect([chargedPaise(2200000, true), chargedPaise(2200000, false), chargedPaise(2200000, undefined)]).toEqual([2596000, 2200000, 2200000]);
     expect([answers(p, { people: 30, region: "any", period: "month" }), answers(p, { people: 31, region: "any", period: "month" }), answers(p, { people: 30, region: "ca", period: "month" })]).toEqual([true, false, false]);
-    expect(machineLine({ ...p, region: { code: "uk", name: "United Kingdom" } })).toBe("A server of your own in the United Kingdom, in stock now.");
+    expect(machineLine({ ...p, server_region: { code: "uk", name: "United Kingdom" } })).toBe("A server of your own in the United Kingdom, in stock now.");
     expect([readLine(live.read_at, null), readLine(live.read_at, Date.parse(live.read_at) + 180000)]).toEqual(["Read from our supplier at 06:00 UTC.", "Read from our supplier 3 minutes ago."]);
   });
 
@@ -45,7 +45,7 @@ describe("the live Cloud price", () => {
   it("lets a quote through only at the price, size and country on the page", () => {
     const p = priceFromSizes(live, 30) as CloudPrice;
     const q: CloudQuote = { ...p, quote_id: "q1", held_until: "2026-12-25T06:30:00Z" };
-    const moved = { ...q, region: { code: "fr", name: "France" } };
+    const moved = { ...q, server_region: { code: "fr", name: "France" } };
     expect([q, { ...q, price_paise: q.price_paise! - 1 }, { ...q, price_paise: q.price_paise! + 1 }, moved, { ...q, price_paise: null }, null].map((x) => quoteOutcome(p, x))).toEqual(["held", "changed", "changed", "changed", "gone", "gone"]);
     expect(quoteOutcome(null, q)).toBe("gone");
     expect([heldWords("", false), heldWords(q.held_until, true)]).toEqual(["We hold the price for 30 minutes once you begin.", "The time for this price ran out. We check it again before you pay."]);

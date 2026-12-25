@@ -161,7 +161,7 @@ export function LivePrice({ pricing, price, asking, people, why }: { pricing: Pr
 export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<"" | "sending" | "yes" | "no">("");
-  const words = noPriceWords(price.reason as NoPrice, choice, price.region?.name);
+  const words = noPriceWords(price.reason as NoPrice, choice, price.region?.code === "any" ? undefined : price.region?.name);
   const others = price.regions.filter((r) => r.code !== choice.region);
   return (
     <div aria-live="polite" className="min-w-0">

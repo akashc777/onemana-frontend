@@ -28,7 +28,7 @@ export function HeldNote({ pricing: page, held }: { pricing: Pricing; held: Held
   const per = (p: CloudPrice) => `${p.period === "year" ? "a year" : "a month"}${region?.inIndia ? " with GST" : ""}`;
   const { price, changed } = held;
   if (changed) {
-    const moved = changed.now.region?.name !== changed.was.region?.name && changed.now.region;
+    const moved = changed.now.server_region?.name !== changed.was.server_region?.name && changed.now.server_region;
     return (
       <div role="alert" className="grid gap-3 rounded-xl bg-muted p-4 text-body text-foreground">
         <p className="m-0">
@@ -48,7 +48,7 @@ export function HeldNote({ pricing: page, held }: { pricing: Pricing; held: Held
   if (!price?.price_paise) return price ? <p role="status" className="m-0 text-small text-foreground">There is no server for this choice right now, so nothing can be paid.</p> : null;
   return (
     <p role="status" className="m-0 min-h-10 text-small text-foreground">
-      {heldWords(held.until, held.over, region?.locale)} {price.region && `Your server stands ${inCountry(price.region.name)}.`}
+      {heldWords(held.until, held.over, region?.locale)} {price.server_region && `Your server stands ${inCountry(price.server_region.name)}.`}
     </p>
   );
 }
