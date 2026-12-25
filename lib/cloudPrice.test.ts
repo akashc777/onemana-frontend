@@ -20,7 +20,7 @@ describe("the live Cloud price", () => {
     expect(liveOffers(cloudLive(none)!, 0)).toEqual([]);
     expect(cloudFromInr(defaultPricing)).toBe(defaultPricing.cloud_inr);
     expect(cloudFromInr({ ...defaultPricing, cloud_live: live })).toBe(22000);
-    expect(planOptions({ ...defaultPricing, cloud_live: live })[2]!.price).toEqual({ lead: "From ", inr: 22000, per: "/mo" });
+    expect(planOptions({ ...defaultPricing, cloud_live: live })[2]!.price).toEqual({ lead: "From ", inr: 22000, per: "/mo", beforeGst: true });
     expect(liveOffers(live, Date.parse("2026-12-25T06:00:00Z"))).toMatchObject([{ "@type": "AggregateOffer", lowPrice: "22000", highPrice: "25500", offerCount: 2, priceValidUntil: "2026-12-26" }]);
     expect(cloudLive({ ...defaultPricing, cloud_live: live })).toBe(live);
     // The words that must not outlive the fixed prices: the sentence is still there to be changed.

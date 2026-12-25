@@ -6,7 +6,7 @@ import { FIELD_HINT, FIELD_LABEL, Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { Select } from "@/components/ui/Select";
-import { About } from "@/components/site/MoneyText";
+import { About, MoneyText } from "@/components/site/MoneyText";
 import { PlanPrice } from "@/components/site/PlanPrice";
 import { useDayPricing } from "@/hooks/useDayPricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
@@ -110,6 +110,17 @@ export function CloudFrom({ pricing, live, why, className }: { pricing: Pricing;
       <p className="m-0 text-small text-foreground">From</p>
       <PlanPrice pricing={pricing} inr={chargedPaise(live.from_paise, region?.inIndia) / 100} cadence="/mo" why={why} />
     </div>
+  );
+}
+
+/** A price in the plan table while Cloud's is live: in India the sum with GST, as the plan boxes give it, and it says so. */
+export function TablePrice({ pricing, inr, lead, per = "", beforeGst, licence }: { pricing: Pricing; inr: number; lead?: string; per?: string; beforeGst?: boolean; licence?: boolean }) {
+  const inIndia = useVisitorRegion()?.inIndia;
+  return (
+    <>
+      {lead}
+      <MoneyText pricing={pricing} inr={beforeGst ? chargedPaise(inr * 100, inIndia) / 100 : inr} per={inIndia ? `${per} with GST` : per} licence={licence} />
+    </>
   );
 }
 

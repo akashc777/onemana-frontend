@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { TablePrice } from "@/components/site/CloudPicker";
 import { MoneyText } from "@/components/site/MoneyText";
 import { Section } from "@/components/ui/Section";
 import { Arrow } from "@/components/ui/v3";
+import { cloudLive } from "@/lib/cloudPrice";
 import type { Pricing } from "@/lib/pricing";
 import { PLAN_ROWS, planOptions, type PlanOption, type PlanRowKey } from "@/lib/plans";
 
@@ -82,11 +84,13 @@ export function PlanComparison({ pricing }: { pricing: Pricing }) {
 function cell(p: PlanOption, key: PlanRowKey, pricing: Pricing): ReactNode {
   if (key !== "price") return p[key];
   if (typeof p.price === "string") return p.price;
+  const licence = p.key === "lifetime";
+  if (cloudLive(pricing)) return <TablePrice pricing={pricing} {...p.price} licence={licence} />;
   const { lead = "", inr, per } = p.price;
   return (
     <>
       {lead}
-      <MoneyText pricing={pricing} inr={inr} per={per} licence={p.key === "lifetime"} />
+      <MoneyText pricing={pricing} inr={inr} per={per} licence={licence} />
     </>
   );
 }

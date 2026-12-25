@@ -65,9 +65,10 @@ export interface PlanOption {
  * A plan's price: words ("Free"), or rupees the page writes in the reader's
  * own money with the rupee charge beside it (lib/pricing displayPrice). Not
  * a finished string, because the reader's money is only known in the
- * browser.
+ * browser. `beforeGst`: a live Cloud price, which a buyer in India pays GST on
+ * top of; every other sum here includes it.
  */
-export type PlanPrice = string | { inr: number; per?: string; lead?: string };
+export type PlanPrice = string | { inr: number; per?: string; lead?: string; beforeGst?: true };
 
 /** A row of the comparison: every part of a plan but its name, summary and button. */
 export type PlanRowKey = keyof Omit<PlanOption, "key" | "name" | "summary" | "cta">;
@@ -127,7 +128,7 @@ export function planOptions(p: Pricing): PlanOption[] {
       key: "cloud",
       name: PLAN.cloud.name,
       summary: "We run it for you on a server of your own, with backups and updates.",
-      price: from ? { lead: "From ", inr: from, per: "/mo" } : "Priced for your team",
+      price: from ? { lead: "From ", inr: from, per: "/mo", ...(live && { beforeGst: true }) } : "Priced for your team",
       runs: "We do",
       people: live ? "Sized for your team" : cloudPeople,
       install: "Nothing to install",

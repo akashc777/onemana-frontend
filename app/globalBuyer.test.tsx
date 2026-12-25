@@ -195,6 +195,19 @@ describe("a buyer outside India", () => {
     const india = words(as(INDIA, <PlanComparison pricing={live} />))
     expect(india).toContain("₹24,999 once")
     expect(india).not.toContain("≈")
+
+    // A live Cloud price is before GST. In India the boxes show it with GST,
+    // so the table under them does too, and says so.
+    const cloud_live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] }
+    const sold = { ...live, cloud_configured: true, cloud_live }
+    expect(words(as(INDIA, <PlanBoxes pricing={sold} />))).toContain("₹25,960")
+    const both = words(as(INDIA, <PlanComparison pricing={sold} />))
+    expect(both).toContain("From ₹25,960/mo with GST")
+    expect(both).toContain("₹24,999 once with GST")
+    expect(both).not.toContain("₹22,000")
+    const abroad = words(as(regionFor("US", "en-US"), <PlanComparison pricing={sold} />))
+    expect(abroad).toMatch(/From ≈ [^(]+\/mo \(charged ₹22,000\)/)
+    expect(abroad).not.toContain("GST")
   })
 
   // Under the pay button the note named "Dollar amounts" and the dollar's
