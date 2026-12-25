@@ -33,8 +33,11 @@ export interface SetupStep {
 }
 
 export interface SetupAnswer {
+  /** waiting, open or ended. Only this says which; the sentence is never read for it. */
+  state: string;
+  /** Always five, in the order they are drawn in, whatever their times are. */
   steps: SetupStep[];
-  /** One sentence or two; {told}, {next} and {again} are the running step's times. */
+  /** Shown word for word; {told}, {next} and {again} are the running step's times. */
   sentence: string;
 }
 
@@ -53,7 +56,7 @@ export async function readSetup(token: string): Promise<SetupRead | "away"> {
     if (res.status === 404) return "gone";
     const body = res.ok ? ((await res.json()) as Partial<SetupAnswer> | null) : null;
     if (!Array.isArray(body?.steps) || body.steps.length === 0) return "away";
-    return { steps: body.steps, sentence: typeof body.sentence === "string" ? body.sentence : "" };
+    return { state: String(body.state), steps: body.steps, sentence: typeof body.sentence === "string" ? body.sentence : "" };
   } catch {
     return "away";
   }
@@ -62,27 +65,14 @@ export async function readSetup(token: string): Promise<SetupRead | "away"> {
 /** The step that runs: neither done nor to come. -1 when all are done. */
 export const runningStep = (page: SetupAnswer): number => page.steps.findIndex((s) => s.state !== "done" && s.state !== "todo");
 
-/**
- * Where a wait stands: it runs; the workspace is open; the order ended before
- * it was; or it was open and is no more. The last one has all its steps done
- * too, so only the sentence tells it from an open one, and a sentence we don't
- * know claims nothing.
- */
-export function setupPhase(page: SetupAnswer): "wait" | "open" | "ended" | "over" {
-  const run = runningStep(page);
-  if (run >= 0) return page.steps[run].state === "stopped" ? "ended" : "wait";
-  if (!page.steps.every((s) => s.state === "done")) return "wait";
-  return page.sentence.startsWith("Your workspace is open") ? "open" : "over";
-}
+/** Where it stands. An answer that says nothing we know is waited on, and never called open. */
+export const setupPhase = ({ state }: SetupAnswer): "wait" | "open" | "ended" => (state === "open" || state === "ended" ? state : "wait");
 
 /** The tab's title, so a tab in the back says how far it is. */
 export function setupTitle(read: SetupRead | null): string {
   if (read === "gone") return `Page not available · ${site.name}`;
-  if (!read) return `Your workspace · ${site.name}`;
-  const phase = setupPhase(read);
-  if (phase === "open") return `Ready · ${site.name}`;
-  if (phase === "ended") return `Order ended · ${site.name}`;
-  return `${(phase === "wait" && stepOf(read)) || "Your workspace"} · ${site.name}`;
+  const says = read && { wait: stepOf(read), open: "Ready", ended: "Ended" }[setupPhase(read)];
+  return `${says || "Your workspace"} · ${site.name}`;
 }
 
 /** "Step 3 of 5", or nothing when none runs. */
@@ -108,13 +98,10 @@ function day(t: Date, now: Date): string {
   return t.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 }
 
-/** After "by": "tomorrow, 15:00". */
-const dayTime = (t: Date, now: Date, locale?: string) => `${day(t, now)}, ${clock(t, locale)}`;
-
-/** After "at": "15:00", "15:00 yesterday", "15:00 on Mon 28 Dec". */
-function atTime(t: Date, now: Date, locale?: string): string {
+/** After "at", "by" and "since": "15:00 today", "15:00 tomorrow", "15:00 on Mon 28 Dec". */
+function when(t: Date, now: Date, locale?: string): string {
   const d = day(t, now);
-  return clock(t, locale) + (d === "today" ? "" : /^[a-z]/.test(d) ? ` ${d}` : ` on ${d}`);
+  return `${clock(t, locale)} ${/^[a-z]/.test(d) ? d : `on ${d}`}`;
 }
 
 /** "about 40 minutes", "about 3 hours", "about 2 days". */
@@ -126,28 +113,24 @@ function about(minutes: number): string {
 }
 
 /**
- * The store's sentence with its times written in. A part whose time is missing
- * is left out: the reader never sees a brace. When we have promised to write
- * again and the sentence doesn't say when, the page does.
+ * The store's sentence, word for word, with the running step's times written
+ * in. A part whose time is missing is left out: the reader never sees a brace.
  */
 export function setupSentence(page: SetupAnswer, now: Date, locale?: string): string {
-  const step = page.steps[runningStep(page)];
-  const next = read(step?.next);
-  const times: Record<string, string | null> = {
-    told: ((t) => t && atTime(t, now, locale))(read(step?.told)),
-    again: ((t) => t && atTime(t, now, locale))(read(step?.again)),
-    next: next && dayTime(next, now, locale),
-  };
-  const said = page.sentence
-    .replace(/\{(\w+)\}/g, (brace, name: string) => times[name] ?? brace)
+  const { told, next, again }: Partial<SetupStep> = page.steps[runningStep(page)] ?? {};
+  const times: Record<string, string | undefined> = { told, next, again };
+  return page.sentence
+    .replace(/\{(\w+)\}/g, (brace, name: string) => {
+      const t = read(times[name]);
+      return t ? when(t, now, locale) : brace;
+    })
     .replace(/[^.]*\{\w*\}[^.]*(\.\s*|$)/g, "")
     .trim();
-  const silent = times.next && !page.sentence.includes("{next}");
-  return silent ? `${said} We write to you again by ${times.next}.`.trim() : said;
 }
 
-/** How a step that runs is doing, when it is more than "it runs". */
-const DOING: Record<string, string> = {
+/** How the step that runs is doing, when it is more than "it runs". */
+export const DOING: Record<string, string> = {
+  waiting: "Waiting for a server.",
   late: "Later than we said.",
   retry: "Being tried again.",
   held: "On hold.",
@@ -156,25 +139,23 @@ const DOING: Record<string, string> = {
   stopped: "Ended here.",
 };
 
-/** The line under a step's name: when it was done, or since when it runs and by when we expect it. */
+/** The line under a step's name: when it was done, or since when it runs and when we write if it isn't done. */
 export function stepLine(step: SetupStep, index: number, now: Date, locale?: string): string {
   if (step.state === "todo") return "";
   if (step.state === "done") {
     const at = read(step.at);
     if (!at) return "Done";
-    const s = dayTime(at, now, locale);
-    return s.charAt(0).toUpperCase() + s.slice(1);
+    const d = day(at, now);
+    return `${d.charAt(0).toUpperCase()}${d.slice(1)}, ${clock(at, locale)}`;
   }
-  const out = DOING[step.state] ? [DOING[step.state]] : [];
   const since = read(step.since);
-  if (since && step.state !== "retry") out.push(`Since ${day(since, now) === "today" ? clock(since, locale) : dayTime(since, now, locale)}.`);
   const latest = read(step.latest);
-  if (latest && (step.state === "now" || step.state === "retry")) {
-    const by = dayTime(latest, now, locale);
-    out.push(step.usual_minutes ? `Usually ${about(step.usual_minutes)}. At the latest by ${by}.` : `We expect it by ${by}.`);
+  return [
+    since && `Since ${when(since, now, locale)}.`,
+    DOING[step.state],
+    step.usual_minutes && `Usually ${about(step.usual_minutes)}.`,
     // The first step is a payment nobody has made yet, perhaps: there is
     // nobody to write to.
-    if (index > 0) out.push("If it isn't done by then, we write to you.");
-  }
-  return out.join(" ");
+    index > 0 && latest && latest > now && `If it isn't done by ${when(latest, now, locale)}, we write to you.`,
+  ].filter(Boolean).join(" ");
 }

@@ -7,7 +7,9 @@ import { readPurchase } from "@/lib/purchaseHandoff";
 import { readSetup, setupPhase, setupTitle, type SetupRead } from "@/lib/setup";
 import { WORKSPACE_ZONE } from "@/lib/workspaceAddress";
 
+// Every 15 seconds; a store that is away, or asked too often, is given a minute.
 const EVERY_MS = 15000;
+const AWAY_MS = 60000;
 
 const phaseOf = (read: SetupRead | null) => (read && read !== "gone" ? setupPhase(read) : null);
 // What the checkout left in this tab doesn't change while the page shows it.
@@ -47,7 +49,7 @@ export function SetupPage({ token }: { token: string }) {
   }, [ask]);
 
   const waits = at.read === null || phaseOf(at.read) === "wait";
-  usePoll(waits && seen, EVERY_MS, ask);
+  usePoll(waits && seen, at.away ? AWAY_MS : EVERY_MS, ask);
 
   useEffect(() => {
     document.title = setupTitle(at.read);

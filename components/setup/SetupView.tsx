@@ -1,10 +1,9 @@
-import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Tile } from "@/components/ui/graphics/Tile";
-import { CampCanvas } from "@/components/ui/v3";
+import { Arrow, CampCanvas } from "@/components/ui/v3";
 import { Celebration } from "@/components/site/Celebration";
 import { glyphs } from "@/components/account/AccountParts";
-import { clock, runningStep, setupPhase, setupSentence, stepLine, stepOf, type SetupRead, type SetupStep } from "@/lib/setup";
+import { clock, DOING, runningStep, setupPhase, setupSentence, stepLine, stepOf, type SetupRead, type SetupStep } from "@/lib/setup";
 import { site } from "@/lib/site";
 
 /** Everything the page can show, as it is told: what asks the store is SetupPage. */
@@ -23,13 +22,15 @@ export interface SetupViewProps {
   opened?: boolean;
 }
 
+/** Its rows before the first answer: five numbers, nothing said. */
+const NOT_YET: SetupStep[] = Array.from({ length: 5 }, () => ({ name: "", state: "todo" }));
+
 const TITLES = {
   loading: "Your workspace",
   gone: "This page isn't available",
   wait: "Your workspace is being set up",
-  open: "Your workspace is open",
-  ended: "This order has ended",
-  over: "Your workspace",
+  open: "Your workspace is ready",
+  ended: "Your workspace",
 };
 
 const MARKS = {
@@ -38,29 +39,32 @@ const MARKS = {
   wait: { hue: "lake", glyph: glyphs.cloud },
   open: { hue: "moss", glyph: glyphs.check },
   ended: { hue: "ink", glyph: glyphs.receipt },
-  over: { hue: "ink", glyph: glyphs.cloud },
 } as const;
 
 export function SetupView({ read, away = false, asked, now, locale, address, opened = false }: SetupViewProps) {
   const page = read && read !== "gone" ? read : null;
   const phase = page ? setupPhase(page) : read === "gone" ? "gone" : "loading";
-  const title = TITLES[phase];
   const waits = phase === "wait";
   const step = page && waits ? stepOf(page) : "";
   const said = page ? setupSentence(page, now, locale) : "";
-  const running = page?.steps[runningStep(page)];
+  const run = page ? runningStep(page) : -1;
+  const running = page?.steps[run];
+  // Nothing is being set up before the payment, nor while the order is held.
+  const title = TITLES[waits && (run < 1 || running?.state === "held") ? "loading" : phase];
   const mark = <Tile hue={MARKS[phase].hue} size="lg">{MARKS[phase].glyph}</Tile>;
-  // The one thing only they can do, whichever way the store says it.
-  const choose = waits && (running?.state === "yours" || /choose your workspace's address/i.test(said));
+  const steps = page ? page.steps.filter((s) => phase !== "ended" || s.state !== "todo") : NOT_YET;
+  // The one state in which the set-up waits for its reader.
+  const yours = waits && running?.state === "yours";
+  const account = phase === "gone" ? "Sign in" : phase === "open" ? "Go to your account" : yours ? "Choose your address" : "";
 
-  let lead: ReactNode = "Looking up your workspace.";
-  if (page) lead = [step && `${step}.`, said.startsWith(`${title}. `) ? said.slice(title.length + 2) : said].filter(Boolean).join(" ");
+  let lead = "Looking up your workspace.";
+  if (page) lead = `${step && `${step}. `}${said}`;
   else if (phase === "gone") lead = "The link may be mistyped, or its time is over. If you bought OneCamp Cloud, sign in to see your workspace.";
-  else if (away) lead = "We can't read this just now. This page tries again every 15 seconds.";
+  else if (away) lead = "We can't read this just now. This page tries again in a minute.";
 
   return (
     <section className="container-x min-h-[calc(100dvh-3.5rem)] pb-24 pt-6 sm:pt-10">
-      <CampCanvas rings="quiet" className="flex h-[220px] flex-col justify-end rounded-[20px] p-6 sm:h-[280px] sm:rounded-4xl sm:p-10">
+      <CampCanvas rings="quiet" className="flex min-h-[176px] flex-col justify-end rounded-[20px] p-6 sm:min-h-[280px] sm:rounded-4xl sm:p-10">
         {opened ? <Celebration>{mark}</Celebration> : mark}
         <h1 className="mt-5 max-w-2xl text-balance text-page text-foreground">{title}</h1>
       </CampCanvas>
@@ -72,56 +76,45 @@ export function SetupView({ read, away = false, asked, now, locale, address, ope
             The address you chose: <span className="break-all font-medium text-foreground">{address}</span>
           </p>
         )}
-        {choose && <Next href="/account">Choose your address</Next>}
-        {phase === "open" && (
-          <>
-            <Next href="/account">Go to your account</Next>
-            <p className="mt-3 text-small text-muted-foreground">No mail? Your account page sends a new link.</p>
-          </>
-        )}
-        {(phase === "ended" || phase === "over") && <Next href="/account">Go to your account</Next>}
-        {phase === "gone" && <Next href="/account">Sign in</Next>}
+        {/* Their account is one step away in every state, and the main thing in few. */}
+        <div className="mt-6 flex max-sm:flex-col">
+          {account ? (
+            <ButtonLink href="/account" variant="brand">{account}</ButtonLink>
+          ) : (
+            <a href="/account" className="go tap-target self-start">
+              Go to your account <Arrow />
+            </a>
+          )}
+        </div>
       </div>
 
       {(page || (phase === "loading" && !away)) && (
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <div className="rounded-2xl bg-card px-5 py-3 shadow-e1 sm:px-6 sm:py-4">
-              {page ? (
-                <ol aria-label="The steps of your set-up">
-                  {page.steps.map((s, i) => (
-                    <Step key={i} step={s} index={i} last={i === page.steps.length - 1} line={stepLine(s, i, now, locale)} />
-                  ))}
-                </ol>
-              ) : (
-                <div role="status" aria-label="Looking up your workspace" className="h-[300px]" />
-              )}
+              <ol aria-label="The steps of your set-up" aria-hidden={!page}>
+                {steps.map((s, i) => (
+                  <Step key={i} step={s} index={i} last={i === steps.length - 1} line={stepLine(s, i, now, locale)} />
+                ))}
+              </ol>
             </div>
             {waits && asked && (
               <p className="mt-4 text-small text-muted-foreground">
                 {away
-                  ? `We couldn't check just now. This is from ${clock(asked, locale)}, and we try again every 15 seconds.`
+                  ? `We couldn't check just now. This is from ${clock(asked, locale)}, and we try again in a minute.`
                   : `Last checked at ${clock(asked, locale)}. This page checks again every 15 seconds.`}
               </p>
             )}
           </div>
-          {waits && <WhileYouWait />}
+          {waits && !yours && <WhileYouWait />}
         </div>
       )}
 
-      {/* A change of step is said once, politely; the time of the last check is not. */}
+      {/* A change of step, or its end, is said once, politely; the time of the last check is not. */}
       <p aria-live="polite" className="sr-only">
-        {page && [title, step && `${step}: ${running?.name}`].filter(Boolean).join(". ")}
+        {page && `${title}. ${step ? `${step}: ${running?.name}` : said}`}
       </p>
     </section>
-  );
-}
-
-function Next({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <div className="mt-6 flex max-sm:flex-col">
-      <ButtonLink href={href} variant="brand">{children}</ButtonLink>
-    </div>
   );
 }
 
@@ -138,7 +131,7 @@ function Step({ step, index, last, line }: { step: SetupStep; index: number; las
           {index + 1}
         </span>
       ) : (
-        <Tile hue={done ? "moss" : state === "stopped" ? "ink" : state === "now" ? "lake" : "sun"} size="md" shape="round" className="relative">
+        <Tile hue={done ? "moss" : state === "stopped" ? "ink" : DOING[state] ? "sun" : "lake"} size="md" shape="round" className="relative">
           {done ? glyphs.check : glyphs.clock}
         </Tile>
       )}
@@ -165,9 +158,6 @@ function WhileYouWait() {
         <ButtonLink href={site.demoStartUrl} external variant="ghost">Open the live demo</ButtonLink>
         <ButtonLink href="/docs/cloud" variant="ghost">How OneCamp Cloud works</ButtonLink>
       </div>
-      <p className="mt-6 text-small text-muted-foreground">
-        Is this your workspace? Your <a href="/account" className="font-medium text-foreground underline underline-offset-4">account page</a> has its address and your invoice.
-      </p>
     </aside>
   );
 }
