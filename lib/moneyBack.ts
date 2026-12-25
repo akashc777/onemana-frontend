@@ -16,7 +16,7 @@ export interface MoneyBack {
   state: string;
   /** The day it goes back if no server has come; none once that day is over. */
   by?: string;
-  /** All that was charged, in the currency's smallest unit; a part of it may have gone back before the rest. */
+  /** In the currency's smallest unit: all that was charged, or only the rest where a part had gone back before. */
   sum?: number;
   currency?: string;
   at?: string;
@@ -57,7 +57,7 @@ export const endingPaysBack = (w: { subscription_id?: string | null; live_at?: s
     : "";
 
 const sumWords = ({ sum, currency = "INR" }: MoneyBack) =>
-  "everything you paid" +
+  "your money back" +
   (sum ? ` (${(currency === "INR" ? formatINR(sum) : new Intl.NumberFormat("en-US", { style: "currency", currency }).format(sum / 100)).replace(/\.00$/, "")})` : "");
 
 /**
@@ -76,6 +76,6 @@ function lineOf(m: MoneyBack | undefined, settingUp: boolean): string {
   if (m?.state === "due" && settingUp) return "We're setting up your server right now. If it isn't ready within one more day, we send back everything you paid.";
   if (m?.state === "due") return "No working server came in time, so we're sending back everything you paid. You don't have to ask.";
   if (m?.state !== "sent" && m?.state !== "done") return "";
-  const sent = m.at ? `we sent back ${sumWords(m)} on ${formatDay(m.at)}` : `we've sent back ${sumWords(m)}`;
+  const sent = m.at ? `we sent ${sumWords(m)} on ${formatDay(m.at)}` : `we've sent ${sumWords(m)}`;
   return `No working server came in time, so ${sent}. Your bank usually shows it within 5 to 7 working days. The subscription for that order has ended and nothing more is charged for it.`;
 }

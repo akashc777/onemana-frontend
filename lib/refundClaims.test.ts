@@ -126,7 +126,7 @@ describe("refund claims in customer-facing copy", () => {
 
         // The policy's one exception is said from one file, which says nothing at 0 days.
         const saying = [...COPY_ROOTS, "components/account", "components/ui"].flatMap((root) => walk(root))
-            .filter((f) => !f.startsWith("content/legal/") && /\bwe(?:'ve|’ve| have| will|'ll)? (?:send|sent) (?:back|all|everything)\b/i.test(stripComments(readFileSync(f, "utf8"))))
+            .filter((f) => !f.startsWith("content/legal/") && /\bwe(?:'ve|’ve| have| will|'ll)? (?:send|sent) (?:back|all|everything|your money)\b/i.test(stripComments(readFileSync(f, "utf8"))))
         expect([...new Set(saying)]).toEqual(["lib/moneyBack.ts"])
         for (const p of [{}, { money_back_days: 0 }, { money_back_days: -7 }, { money_back_days: 2.5 }, { money_back_days: 7, cloud_configured: false }]) {
             const days = moneyBackDays({ ...defaultPricing, cloud_configured: true, ...p })

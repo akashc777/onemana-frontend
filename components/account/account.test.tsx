@@ -153,26 +153,26 @@ describe("the workspace card past the number its plan is sized for", () => {
     // The day is over and it has been ended, but the money hasn't left yet.
     expect(says({ state: "due" }, ended)).toContain("No working server came in time, so we're sending back everything you paid. You don't have to ask.");
     const sent = says({ ...back, state: "sent" }, ended, "onecamp_cloud_team_yearly");
-    expect(sent).toContain(`No working server came in time, so we've sent back everything you paid (₹9,999). ${after}`);
+    expect(sent).toContain(`No working server came in time, so we've sent your money back (₹9,999). ${after}`);
     expect(sent).toMatch(/<a [^>]*href="\/buy\?plan=cloud&amp;billing=yearly"[^>]*>Order again<\/a>/);
-    expect(says({ ...back, sum: 10950, currency: "USD", state: "done", at: "2027-01-01T06:30:00Z" }, ended)).toContain(`No working server came in time, so we sent back everything you paid ($109.50) on 1 Jan 2027. ${after}`);
-    expect(says({ ...back, state: "sent", at: "2027-01-01T06:30:00Z" }, ended)).toContain(`so we sent back everything you paid (₹9,999) on 1 Jan 2027. ${after}`);
+    expect(says({ ...back, sum: 10950, currency: "USD", state: "done", at: "2027-01-01T06:30:00Z" }, ended)).toContain(`No working server came in time, so we sent your money back ($109.50) on 1 Jan 2027. ${after}`);
+    expect(says({ ...back, state: "sent", at: "2027-01-01T06:30:00Z" }, ended)).toContain(`so we sent your money back (₹9,999) on 1 Jan 2027. ${after}`);
     // Two that both went back: each has its line, and only the newest the way to order again.
     const twice = [["onecamp_cloud_team", "2026-12-01T09:00:00Z"], ["onecamp_cloud_business", "2026-12-20T09:00:00Z"], ["onecamp_cloud_team_yearly", "2026-12-10T09:00:00Z"]].map(
       ([plan, created_at], i): PortalSubscription => ({ ...sub(plan, []), id: `s${i}`, created_at, status: "cancelled", money_back: { ...back, state: "done" } }));
-    expect(card(twice, ended).match(/everything you paid \(₹9,999\)/g)).toHaveLength(3);
+    expect(card(twice, ended).match(/sent your money back \(₹9,999\)/g)).toHaveLength(3);
     expect(card(twice, ended).match(/<a [^>]*>Order again/g)).toEqual([expect.stringMatching(/(?=.*size=business")(?=.*ui-btn-primary)/)]);
     // More than one order: each sentence begins with its own order's day, beside a workspace that runs or waits too.
     for (const day of ["1 Dec 2026", "20 Dec 2026", "10 Dec 2026"]) expect(card(twice, ended)).toContain(`Your order of ${day}: no working server came in time`);
     const next: PortalSubscription = { ...sub("onecamp_cloud_team", []), id: "s9", created_at: "2026-12-25T09:00:00Z" };
     const running = card([next, twice[0]], live("team", team, 1)).replace(/&#x27;/g, "'");
-    expect(running).toContain(`Your order of 1 Dec 2026: no working server came in time, so we've sent back everything you paid (₹9,999). ${after}`);
+    expect(running).toContain(`Your order of 1 Dec 2026: no working server came in time, so we've sent your money back (₹9,999). ${after}`);
     expect(running).not.toMatch(/Order again|Your order of 25 Dec/);
     const both = card([{ ...next, money_back: { state: "due" } }, { ...twice[0], money_back: { state: "due" } }], waiting).replace(/&#x27;/g, "'");
     expect(both).toContain(`Your order of 25 Dec 2026: w${lastDay}`);
     expect(both).toContain("Your order of 1 Dec 2026: no working server came in time, so we're sending back everything you paid.");
     for (const [m, inst] of [[undefined, waiting], [undefined, ended], [{ ...back, state: "later" }, ended], [{ ...back, state: "later" }, waiting]] as const) {
-      expect(says(m, inst)).not.toMatch(/sen(d|t|ding) back|Order again/);
+      expect(says(m, inst)).not.toMatch(/sen(d|t|ding) (your money )?back|Order again/);
     }
   });
 });
