@@ -9,13 +9,13 @@ import { businessOffered, cloudBuyHref } from "@/lib/paymentTerms";
 import { CLOUD_SIZE, PLAN } from "@/lib/plans";
 import type { Pricing } from "@/lib/pricing";
 
-/** Whether a server can be had, in a line that has its room from the first paint. Nothing to say, no line and no room. `customer`: on the account page, where a workspace runs already, how soon one opens isn't said, and a refused move up is told in the store's own words. */
+/** Whether a server can be had, in a line that has its room from the first paint. Nothing to say, no line and no room. `customer`: on the account page, where a workspace runs already, how soon one opens isn't said. */
 export function StockLine({ stock, size, pricing, id, customer, className = "" }: { stock: CloudStock | undefined; size: CloudSize; pricing: Pricing; id?: string; customer?: boolean; className?: string }) {
   const words = stockWords(stock?.[size], peopleOn(pricing, size));
   if (!stock?.[size] || !words) return null;
   return (
     <p id={id} aria-live="polite" data-stock={size} className={`m-0 min-h-[4.5rem] text-body text-foreground ${className}`}>
-      {customer && stock[size]!.said ? stock[size]!.said : <><span className="font-[560]">{words.fact}</span> {!(customer && stock[size]!.can_buy) && words.rest}</>}
+      <span className="font-[560]">{words.fact}</span> {!(customer && stock[size]!.can_buy) && words.rest}
     </p>
   );
 }

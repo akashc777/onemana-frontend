@@ -2,6 +2,7 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { NoServerError } from "@/lib/api"
 import type { PortalOverview, PortalSubscription } from "@/lib/portalApi"
 
 /**
@@ -210,12 +211,28 @@ describe("two subscriptions: one money action at a time", () => {
   })
 
   it("the first one's window closing puts both subscriptions' buttons back", async () => {
-    const host = await mount([sub("s1"), sub("s2")])
+    const up = { plan_code: "onecamp_cloud_team", switch_options: ["business", "yearly"] }
+    const host = await mount([{ ...sub("s1"), ...up }, { ...sub("s2"), ...up }])
     await newCard(host, 0)
     await cardAnswered()
     await act(async () => checkout.on!.closed())
     expect(money(host).filter((b) => b.disabled)).toHaveLength(0)
     expect(money(host)).toHaveLength(6)
+
+    // Refused for want of a server: no window opens, the store's words stand once, on the subscription they are about, and the move up is shut on both.
+    checkout.on = null
+    const words = "No server of this size is available right now. This payment is for the bigger plan you asked for earlier."
+    await newCard(host, 0)
+    await act(async () => {
+      api.replacement.shift()!(Promise.reject(new NoServerError(words, { state: "none", can_buy: false })))
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(checkout.on).toBeNull()
+    expect(money(host).filter((b) => b.disabled)).toHaveLength(0)
+    const moves = buttons(host).filter((b) => /Upgrade to Business/.test(said(b)))
+    expect(moves.map((b) => b.disabled)).toEqual([true, true])
+    expect(moves.map((b) => document.getElementById(b.getAttribute("aria-describedby")!)!.textContent)).toEqual([words, expect.stringMatching(/^No server for \d+ people is available right now/)])
+    expect(host.textContent!.split("No server")).toHaveLength(3)
   })
 })
 

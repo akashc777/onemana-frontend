@@ -33,7 +33,7 @@ export function Boxes({ pricing }: { pricing: Pricing }) {
             <h3>{b.name}</h3>
             {b.price}
             <p className="hm-fits">{b.fits}</p>
-            <ul>{b.list.map((l) => <li key={l}>{l.replace(`${PEOPLE.licence}, n`, "N")}</li>)}</ul>
+            <ul className="hm-list">{b.list.map((l) => <li key={l}>{l.replace(`${PEOPLE.licence}, n`, "N")}</li>)}</ul>
             <p className="hm-gets">You get {b.gets}.</p>
             {b.key === "cloud" && pricing.cloud_stock ? <StockNote pricing={pricing} className="!mb-4">{open(b)}</StockNote> : open(b)}
           </div>

@@ -92,6 +92,8 @@ describe("one place for every portal request", () => {
     const stock = { state: "none", can_buy: false };
     record({ msg: "No server of this size is available right now.", status: "failed", stock }, 409);
     await expect(portalApi.changePlan("s-1", "business")).rejects.toMatchObject({ message: "No server of this size is available right now.", stock });
+    for (const kind of ["card", "keep"] as const)
+      await expect(portalApi.replacement("s-1", kind)).rejects.toMatchObject({ message: "No server of this size is available right now.", stock });
     // A new first link: a refusal is an answer, with its code and how long to wait.
     const seen = record({ msg: "Sent to asha@example.com. It works for 7 days.", data: { email: "asha@example.com", retry_after_seconds: 300 } });
     expect(await portalApi.newLink("i-1")).toEqual({ sent: true, msg: "Sent to asha@example.com. It works for 7 days.", code: undefined, restFor: 300 });

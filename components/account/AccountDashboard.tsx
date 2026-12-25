@@ -427,10 +427,21 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
   const setBusy = (id: string | null, action = "") => setBusyNow(id ? { id, action } : null);
   const waiting = busy !== null;
   const running = (s: PortalSubscription, action: string) => busy?.id === s.id && busy.action === action;
-  const [note, setNote] = useState<Record<string, string>>({});
+  // What is told on a subscription. `none`: a payment was refused for want of
+  // a server; those words take the stock line's place while none can be had.
+  const [note, setNote] = useState<Record<string, { text: string; none?: boolean }>>({});
+  const say = (s: PortalSubscription, text: string, none = false) => setNote((n) => ({ ...n, [s.id]: { text, none } }));
   const [pricing, setPricing] = useState<Pricing>(defaultPricing);
   // Moving up to Business now is charged now, on a larger machine: not while none can be had.
   const { stock, ask: askStock, refuse } = useCloudStock(undefined);
+  const told = (s: PortalSubscription) => (note[s.id]?.none && !shut(stock?.business) ? undefined : note[s.id]);
+  /** A payment the store refused: its words, and with no server to be had its answer about that too. */
+  const refused = (s: PortalSubscription, e: unknown, otherwise: string) => {
+    const none = e instanceof NoServerError && shut(e.stock);
+    if (none) refuse("business", e.stock);
+    say(s, e instanceof Error ? e.message : otherwise, none);
+    setBusy(null);
+  };
   const needsServer = (to: string, s: PortalSubscription) => to === "business" && changesNow(to, s.plan_code);
   const region = useVisitorRegion();
   const [confirm, confirmSheet] = useConfirm();
@@ -451,7 +462,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
     // Asked anew before anything is charged; the line under the buttons then says why nothing was.
     if (needsServer(to, s) && shut((await askStock())?.business)) return setBusy(null);
     const done = async (detail: string) => {
-      setNote((n) => ({ ...n, [s.id]: detail }));
+      say(s, detail);
       setSubs(await portalApi.subscriptions());
       onChanged();
     };
@@ -464,7 +475,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
       }
       // A UPI or eMandate subscription cannot change in place: the customer
       // confirms the new plan in Razorpay's window.
-      setNote((n) => ({ ...n, [s.id]: res.detail }));
+      say(s, res.detail);
       openSubscriptionCheckout(res.checkout, cloudCheckoutDescription(planCodeFor(to)), {
         paid: () => {
           setBusy(null);
@@ -473,14 +484,11 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
         closed: () => setBusy(null),
         failed: (msg) => {
           setBusy(null);
-          setNote((n) => ({ ...n, [s.id]: msg }));
+          say(s, msg);
         },
       });
     } catch (e) {
-      // The store asks once more itself. Its words then stand in the line under the buttons, so they aren't said twice.
-      if (e instanceof NoServerError && shut(e.stock)) refuse("business", { ...e.stock, said: e.message });
-      else setNote((n) => ({ ...n, [s.id]: e instanceof Error ? e.message : "The change could not be made." }));
-      setBusy(null);
+      refused(s, e, "The change could not be made.");
     }
   }
 
@@ -493,12 +501,9 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
       openSubscriptionCheckout(checkout, cloudCheckoutDescription(s.plan_code), {
         paid: () => {
           setBusy(null);
-          setNote((n) => ({
-            ...n,
-            [s.id]: kind === "keep"
-              ? "Thank you. Your workspace carries on; this page updates within a minute."
-              : "Thank you. The next renewal is charged to the new card; this page updates within a minute.",
-          }));
+          say(s, kind === "keep"
+            ? "Thank you. Your workspace carries on; this page updates within a minute."
+            : "Thank you. The next renewal is charged to the new card; this page updates within a minute.");
           window.setTimeout(() => {
             void portalApi.subscriptions().then(setSubs).then(onChanged).catch(() => {});
           }, 8000);
@@ -506,12 +511,12 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
         closed: () => setBusy(null),
         failed: (msg) => {
           setBusy(null);
-          setNote((n) => ({ ...n, [s.id]: msg }));
+          say(s, msg);
         },
       });
     } catch (e) {
-      setNote((n) => ({ ...n, [s.id]: e instanceof Error ? e.message : "That did not work just now." }));
-      setBusy(null);
+      // A bigger plan asked for earlier and still unpaid is what this would pay for, so it can need a server too.
+      refused(s, e, "That did not work just now.");
     }
   }
 
@@ -532,7 +537,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
       onChanged();
     } catch (e) {
       // Said beside the subscription, where the button was, not in a browser alert.
-      setNote((n) => ({ ...n, [s.id]: e instanceof Error ? e.message : "Failed to cancel" }));
+      say(s, e instanceof Error ? e.message : "Failed to cancel");
     } finally {
       setBusy(null);
     }
@@ -621,12 +626,12 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
             ) : null}
           </div>
 
-          {s.can_cancel && s.switch_options?.some((to) => needsServer(to, s)) && (
+          {s.can_cancel && s.switch_options?.some((to) => needsServer(to, s)) && !told(s)?.none && (
             <StockLine id={`stock-${s.id}`} stock={stock} size="business" pricing={pricing} customer className="mt-3 !min-h-10 !text-small" />
           )}
-          {note[s.id] && (
-            <p role="status" className="mt-3 text-small text-foreground/80">
-              {note[s.id]}
+          {told(s) && (
+            <p role="status" id={told(s)!.none ? `stock-${s.id}` : undefined} className={`mt-3 text-small ${told(s)!.none ? "min-h-10 text-foreground" : "text-foreground/80"}`}>
+              {told(s)!.text}
             </p>
           )}
           {s.can_keep && (
