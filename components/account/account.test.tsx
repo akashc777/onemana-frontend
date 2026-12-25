@@ -143,7 +143,7 @@ describe("the workspace card past the number its plan is sized for", () => {
     const says = (money_back: PortalSubscription["money_back"], inst: PortalInstance, plan = "onecamp_cloud_team") =>
       card([{ ...sub(plan, []), status: inst.terminal ? "cancelled" : "active", money_back }], inst).replace(/&#x27;/g, "'");
     const back = { sum: 999900, currency: "INR", by: "2027-01-01T06:30:00Z" };
-    const after = "Your bank usually shows it within 5 to 7 working days. Your subscription has ended and nothing more is charged.";
+    const after = "Your bank usually shows it within 5 to 7 working days. The subscription for that order has ended and nothing more is charged for it.";
     const due = says({ ...back, state: "due" }, waiting);
     expect(due).toContain("If your server isn't ready by 1 Jan 2027, we send back everything you paid. You don't have to ask.");
     expect(due).not.toContain("Order again");

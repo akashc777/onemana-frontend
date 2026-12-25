@@ -66,5 +66,5 @@ export function moneyBackLine(m: MoneyBack | undefined): string {
   if (m?.state === "due") return "No working server came in time, so we're sending back everything you paid. You don't have to ask.";
   if (m?.state !== "sent" && m?.state !== "done") return "";
   const sent = m.at ? `we sent back ${sumWords(m)} on ${formatDay(m.at)}` : `we've sent back ${sumWords(m)}`;
-  return `No working server came in time, so ${sent}. Your bank usually shows it within 5 to 7 working days. Your subscription has ended and nothing more is charged.`;
+  return `No working server came in time, so ${sent}. Your bank usually shows it within 5 to 7 working days. The subscription for that order has ended and nothing more is charged for it.`;
 }
