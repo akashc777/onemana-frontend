@@ -5,7 +5,7 @@ import { CloudControls, LivePrice, NoPriceNow } from "@/components/site/CloudPic
 import { HeldNote, usePriceWords } from "@/components/site/HeldPrice";
 import { Button } from "@/components/ui/Button";
 import { useHeldPrice } from "@/hooks/useHeldPrice";
-import { paidBy, sizeConfirm } from "@/lib/billingSwitch";
+import { paidBy, sizeConfirm, sizeStartsNow } from "@/lib/billingSwitch";
 import { FIRST_PEOPLE, liveCheckoutDescription, type CloudChoice, type CloudQuote } from "@/lib/cloudPrice";
 import type { PortalSubscription } from "@/lib/portalApi";
 import type { Pricing } from "@/lib/pricing";
@@ -35,10 +35,10 @@ export function ChangeSize({ id, sub, pricing, onFixed, disabled, confirm, onOrd
   confirm: (ask: ConfirmAsk) => Promise<boolean>;
   onOrder: (order: SizeOrder) => Promise<void>;
 }) {
-  const now: CloudChoice = { people: sub.seats || FIRST_PEOPLE, region: "any", period: paidBy(sub.plan_code) };
+  const now: CloudChoice = { people: sub.seats || FIRST_PEOPLE, region: sub.server_region?.code ?? "any", period: paidBy(sub.plan_code) };
   const [wanted, setWanted] = useState(now);
   const held = useHeldPrice(wanted, setWanted, null, true, onFixed, false);
-  const { sum, per } = usePriceWords(pricing);
+  const { say } = usePriceWords(pricing);
   const { price } = held;
   const same = wanted.people === now.people && wanted.period === now.period;
   const act = `Change to ${wanted.people.toLocaleString("en-US")} ${wanted.people === 1 ? "person" : "people"}${wanted.period === now.period ? "" : wanted.period === "year" ? ", paid yearly" : ", paid monthly"}`;
@@ -46,17 +46,17 @@ export function ChangeSize({ id, sub, pricing, onFixed, disabled, confirm, onOrd
   async function order() {
     const quote_id = await held.ready();
     if (!quote_id || !price) return;
-    const yes = await confirm({ title: `${act}?`, body: sizeConfirm(price, sub, `${sum(price)} ${per(price)}`), yes: wanted.period === now.period ? "Go ahead" : "Schedule it" });
+    const yes = await confirm({ title: `${act}?`, body: sizeConfirm(price, sub, say), yes: sizeStartsNow(price, sub) === false ? "Schedule it" : "Go ahead" });
     if (yes) await onOrder({ quote_id, description: liveCheckoutDescription(price), renew: held.renew });
   }
 
   return (
     <div id={id} className="mt-4 grid gap-5 border-t border-border pt-4">
       <CloudControls pricing={pricing} choice={wanted} onChange={setWanted} price={price} />
-      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={wanted.people} /> : <NoPriceNow pricing={pricing} price={price} choice={wanted} onChange={setWanted} />)}
+      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={wanted.people} /> : <NoPriceNow pricing={pricing} price={price} choice={wanted} onChange={setWanted} licence={false} />)}
       {(held.changed || held.failed) && <HeldNote pricing={pricing} held={held} />}
       {same ? (
-        <p className="m-0 text-small text-muted-foreground">This is what you have now. Choose another number of people, or another period.</p>
+        <p className="m-0 text-small text-muted-foreground">You have this size already, at the price you bought it for. Choose another number of people, or another period.</p>
       ) : (
         <Button type="button" variant="brand" disabled={disabled || !held.canPay} aria-busy={held.checking || undefined} onClick={order} className="min-h-11 w-full whitespace-normal sm:w-fit">
           {act}

@@ -83,6 +83,8 @@ describe("the live Cloud price", () => {
     // What an address is kept for is said once, beside the field.
     expect(WAIT_KEEPS).toMatch(/once.*then delete your address/);
     for (const reason of ["out_of_stock", "not_read"] as const) expect(noPriceWords(reason, choice).text).not.toMatch(/email|write/i);
+    // No price of today stands there, so none is spoken of.
+    expect(noPriceWords("out_of_stock", choice, "United Kingdom").text).toBe("We can't say yet what a server in the United Kingdom will cost.");
   });
 
   it("says where one of the tools alone costs less", () => {

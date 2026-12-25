@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import type { HeldPrice } from "@/hooks/useHeldPrice";
 import { useDayPricing } from "@/hooks/useDayPricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
-import { chargedOf, heldWords, inCountry, type CloudChoice, type CloudPrice } from "@/lib/cloudPrice";
+import { chargedOf, chargedPaise, heldWords, inCountry, type CloudChoice, type CloudPrice } from "@/lib/cloudPrice";
 import { priceWithEstimate, type Pricing } from "@/lib/pricing";
 
 /** The checkout's plan card while Cloud's price is live: the price, then what it follows from. */
@@ -24,9 +24,13 @@ export function LiveCloudPlan({ pricing, choice, onChange, held }: { pricing: Pr
 export function usePriceWords(page: Pricing) {
   const region = useVisitorRegion();
   const pricing = useDayPricing(page);
+  const per = (p: Pick<CloudPrice, "period">) => `${p.period === "year" ? "a year" : "a month"}${region?.inIndia ? " with GST" : ""}`;
   return {
     sum: (p: CloudPrice) => priceWithEstimate(pricing, chargedOf(p, region?.inIndia) / 100, region),
-    per: (p: CloudPrice) => `${p.period === "year" ? "a year" : "a month"}${region?.inIndia ? " with GST" : ""}`,
+    per,
+    /** Any sum before GST, as this reader is charged it. */
+    say: (paise: number, period?: CloudPrice["period"]) =>
+      `${priceWithEstimate(pricing, chargedPaise(paise, region?.inIndia) / 100, region)}${period ? ` ${per({ period })}` : region?.inIndia ? " with GST" : ""}`,
   };
 }
 
@@ -44,7 +48,7 @@ export function HeldNote({ pricing, held }: { pricing: Pricing; held: HeldPrice 
           {again}The price is now <strong className="font-[620]">{sum(changed.now)} {per(changed.now)}</strong>. It was {sum(changed.was)}.
           {moved && ` The server would stand ${inCountry(moved.name)}.`} Nothing has been charged.
         </p>
-        <Button type="button" variant="brand" onClick={held.accept} className="min-h-11 whitespace-normal">Accept {sum(changed.now)} {per(changed.now)}</Button>
+        <Button type="button" variant="brand" onClick={held.accept} className="min-h-11 w-full whitespace-normal sm:w-fit">Accept {sum(changed.now)} {per(changed.now)}</Button>
       </div>
     );
   }

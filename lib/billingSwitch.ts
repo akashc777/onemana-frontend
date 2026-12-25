@@ -1,5 +1,7 @@
 import { inCountry, type CloudPrice } from "./cloudPrice";
+import { formatDay } from "./format";
 import { PEOPLE } from "./freePlan";
+import type { PortalSubscription } from "./portalApi";
 import { priceWithEstimate, type Pricing } from "./pricing";
 import type { Region } from "./visitorCurrency";
 
@@ -53,21 +55,56 @@ export function switchConfirm(to: string, fromPlanCode: string, p: Pricing, regi
   return `This takes effect when ${when}. Nothing is charged until then, and what you have paid for is not refunded. Schedule it?`;
 }
 
+/** What a change to a live price is made from. */
+type SizedFrom = Pick<PortalSubscription, "plan_code" | "seats" | "price_paise" | "server_region" | "next_due_date">;
+
+/** A sum before GST as this reader pays it; with a period, "a month" or "a year" after it. */
+type Say = (paise: number, period?: CloudPrice["period"]) => string;
+
 /**
- * The sentence confirmed before a change to a live price. The page isn't told
- * what the customer pays now, so it says the store's rule: a dearer price for
- * the same period starts now, everything else waits. `sum` is the new price as
- * the page shows it.
+ * Whether a change to a live price starts now, by the store's rule: a dearer
+ * price for the same period does, everything else waits for the paid period to
+ * end. Null when the store doesn't say what is paid now.
  */
-export function sizeConfirm(q: CloudPrice, from: { plan_code: string; seats: number }, sum: string): string {
+export function sizeStartsNow(q: CloudPrice, from: SizedFrom): boolean | null {
+  if (q.period !== paidBy(from.plan_code)) return false;
+  return from.price_paise ? (q.price_paise ?? 0) > from.price_paise : null;
+}
+
+/** How much of the paid period is still to come, from 0 to 1; null when its end isn't known. */
+function restOfPeriod(period: CloudPrice["period"], ends: string | null, now: number): number | null {
+  const end = new Date(ends ?? "");
+  if (Number.isNaN(end.getTime())) return null;
+  const [y, m, d] = [end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()];
+  const lastOfMonthBefore = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const start = period === "year" ? Date.UTC(y - 1, m, d) : Date.UTC(y, m - 1, Math.min(d, lastOfMonthBefore));
+  return Math.min(1, Math.max(0, (end.getTime() - now) / (Date.UTC(y, m, d) - start)));
+}
+
+/** The sentence confirmed before a change to a live price: what is paid now, the new price, the server, and what leaves today. */
+export function sizeConfirm(q: CloudPrice, from: SizedFrom, say: Say, now = Date.now()): string {
+  const here = from.server_region;
+  const there = q.server_region;
   const server =
     q.people === from.seats
-      ? " Your workspace stays on the server it has."
-      : q.server_region
-        ? ` If your workspace needs another server, that one stands ${inCountry(q.server_region.name)}.`
-        : "";
-  const price = `The new price is ${sum}.${server}`;
-  if (q.period !== paidBy(from.plan_code))
-    return `${price} It starts when your paid ${paidBy(from.plan_code)} ends. Nothing is charged until then, and what you have paid for is not refunded. Schedule it?`;
-  return `${price} If that is more than you pay now, it starts now and Razorpay charges the difference for the rest of this ${q.period}. If it is not, it starts when your paid ${q.period} ends. Payments are final; we do not offer refunds. Go ahead?`;
+      ? ` Your workspace stays on the server it has${here ? `, ${inCountry(here.name)}` : ""}.`
+      : here && there?.code === here.code
+        ? ` Your server stays ${inCountry(here.name)}, also when it has to be another machine.`
+        : there
+          ? `${here ? ` Your server stands ${inCountry(here.name)} now.` : ""} If your workspace needs another server, that one stands ${inCountry(there.name)}.`
+          : "";
+  const own = paidBy(from.plan_code);
+  const sum = say(q.price_paise ?? 0, q.period);
+  const price = `${from.price_paise ? `You pay ${say(from.price_paise, own)} now; the new price is` : "The new price is"} ${sum}.${server}`;
+  const starts = sizeStartsNow(q, from);
+  if (starts === false) {
+    const day = from.next_due_date ? ` on ${formatDay(from.next_due_date)},` : "";
+    return `${price} It starts${day} when your paid ${own} ends. Nothing is charged today, and what you have paid for is not refunded. Schedule it?`;
+  }
+  const charged = `Razorpay charges the difference for the rest of this ${own}`;
+  if (starts === null)
+    return `${price} If that is more than you pay now, it starts now and ${charged}. If it is not, it starts when your paid ${own} ends. Payments are final; we do not offer refunds. Go ahead?`;
+  const rest = restOfPeriod(own, from.next_due_date, now);
+  const today = rest === null ? 0 : Math.round((((q.price_paise ?? 0) - (from.price_paise ?? 0)) * rest) / 100) * 100;
+  return `${price} It starts now: ${charged} today${today > 0 ? `, about ${say(today)}` : ""}. Payments are final; we do not offer refunds. Go ahead?`;
 }

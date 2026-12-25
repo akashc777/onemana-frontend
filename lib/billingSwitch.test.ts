@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesNow, sizeConfirm, switchConfirm, switchLabel } from "./billingSwitch";
+import { changesNow, sizeConfirm, sizeStartsNow, switchConfirm, switchLabel } from "./billingSwitch";
 import type { CloudPrice } from "./cloudPrice";
 import { defaultPricing } from "./pricing";
 import { regionFor } from "./visitorCurrency";
@@ -42,19 +42,35 @@ describe("plan change words", () => {
     expect(down).toContain("Nothing is charged");
     expect(down).toContain("not refunded");
     expect(switchConfirm("monthly", "onecamp_cloud_team_yearly", p, null)).toContain("the paid year ends");
-    // At a live price: the page doesn't know the present price, so it says the rule; the country is named wherever a server may change.
-    const q = { people: 60, period: "month", server_region: { code: "gb", name: "United Kingdom" } } as CloudPrice;
-    const month = { plan_code: "onecamp_cloud_team", seats: 30 };
-    const bigger = sizeConfirm(q, month, "₹25,500 a month");
-    expect(bigger).toContain("The new price is ₹25,500 a month.");
-    expect(bigger).toContain("that one stands in the United Kingdom");
-    expect(bigger).toContain("If that is more than you pay now, it starts now and Razorpay charges the difference for the rest of this month.");
+    // At a live price: only the branch that applies, with what is paid now and what leaves today; the country is named wherever a server may change.
+    const [ca, gb] = [{ code: "ca", name: "Canada" }, { code: "gb", name: "United Kingdom" }];
+    const q = { people: 60, period: "month", price_paise: 2550000, server_region: gb } as CloudPrice;
+    const month = { plan_code: "onecamp_cloud_team", seats: 30, price_paise: 2200000, server_region: ca, next_due_date: "2027-01-23T00:00:00Z" };
+    const say = (paise: number, period?: string) => `₹${(paise / 100).toLocaleString("en-IN")}${period ? ` a ${period}` : ""}`;
+    const at = Date.parse("2027-01-08T00:00:00Z");
+    const bigger = sizeConfirm(q, month, say, at);
+    expect(bigger).toContain("You pay ₹22,000 a month now; the new price is ₹25,500 a month.");
+    expect(bigger).toContain("Your server stands in Canada now. If your workspace needs another server, that one stands in the United Kingdom.");
+    // 15 of the period's 31 days are left: 15/31 of ₹3,500.
+    expect(bigger).toContain("It starts now: Razorpay charges the difference for the rest of this month today, about ₹1,694.");
     expect(bigger).toContain("we do not offer refunds");
-    const yearly = sizeConfirm({ ...q, people: 30, period: "year" }, month, "₹2,80,500 a year");
-    expect(yearly).toContain("Your workspace stays on the server it has.");
-    expect(yearly).toContain("when your paid month ends. Nothing is charged until then");
+    expect(bigger).not.toMatch(/If that is|Nothing is charged/);
+    expect(sizeConfirm({ ...q, server_region: ca }, { ...month, next_due_date: null }, say, at)).toMatch(/stays in Canada, also when it has to be another machine\..*this month today\. Payments/);
+    // No dearer, or another period: nothing leaves today, and the day it starts is named.
+    for (const [to, from] of [[{ ...q, price_paise: 2200000 }, month], [{ ...q, people: 30, period: "year" as const, price_paise: 28050000 }, month]] as const) {
+      expect(sizeStartsNow(to, from)).toBe(false);
+      const waits = sizeConfirm(to, from, say, at);
+      expect(waits).toContain("It starts on 23 Jan 2027, when your paid month ends. Nothing is charged today");
+      expect(waits).not.toMatch(/Razorpay|If that is/);
+    }
+    const yearly = sizeConfirm({ ...q, people: 30, period: "year" }, month, say, at);
+    expect(yearly).toContain("Your workspace stays on the server it has, in Canada.");
     expect(yearly).not.toContain("United Kingdom");
-    expect(sizeConfirm(q, { ...month, plan_code: "onecamp_cloud_team_yearly" }, "₹25,500 a month")).toContain("when your paid year ends");
+    expect(sizeConfirm(q, { ...month, plan_code: "onecamp_cloud_team_yearly" }, say, at)).toContain("when your paid year ends");
+    // A store that doesn't say what is paid now: its rule in words.
+    const rule = sizeConfirm(q, { ...month, price_paise: null, server_region: null }, say, at);
+    expect(rule).toContain("The new price is ₹25,500 a month. If your workspace needs another server, that one stands in the United Kingdom.");
+    expect(rule).toContain("If that is more than you pay now, it starts now and Razorpay charges the difference for the rest of this month.");
   });
 
   // The estimate beside a price is in the reader's money, as on every other

@@ -175,26 +175,27 @@ describe("a subscription's buttons while one action runs", () => {
       return new Response(JSON.stringify(priced(people, 2550000)), { status: 200 })
     }))
     const sent: unknown[] = []
-    const sized = { ...sub("s9"), plan_code: "onecamp_cloud_team", switch_options: undefined, can_change_size: true }
+    const sized = { ...sub("s9"), plan_code: "onecamp_cloud_team", switch_options: undefined, can_change_size: true, price_paise: 2200000 }
     const note = "We're checking with the payment company whether your change to 35 people went through."
     api.change = async (to) => {
       sent.push(to)
       if (sent.length === 1) throw new QuoteExpired(priced(35, 2600000) as unknown as CloudQuote)
       api.subs = [{ ...sized, can_change_size: false, pending_label: "Another size", pending_note: note }]
-      return { detail: "Changing to 35 people." }
+      return { detail: "Changing to 35 people.", at_cycle_end: false }
     }
     const page = await mount([sized])
+    expect(page.textContent).toContain("You pay ₹25,960 a month with GST. Next payment on")
     // The page redraws when an act ends, so it is looked at between short ones.
     const until = (look: () => void) => vi.waitFor(async () => {
       await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
       look()
     }, 2000)
-    const ready = async (words: RegExp) => {
-      await until(() => expect(byText(page, words)?.disabled).toBe(false))
-      await press(byText(page, words))
+    const ready = async (words: RegExp, on = page) => {
+      await until(() => expect(byText(on, words)?.disabled).toBe(false))
+      await press(byText(on, words))
     }
     await ready(/Change the number of people/)
-    expect(page.textContent).toContain("This is what you have now.")
+    expect(page.textContent).toContain("You have this size already, at the price you bought it for.")
     expect(byText(page, /^Change to/)).toBeUndefined()
     await press(page.querySelector<HTMLButtonElement>('button[aria-label="More people"]')!)
     await ready(/^Change to 35 people$/)
@@ -203,6 +204,8 @@ describe("a subscription's buttons while one action runs", () => {
     // Refused, and the new price is another one: nothing went through, and it waits to be accepted.
     await until(() => expect(page.textContent).toContain("The price is now"))
     expect(sent).toEqual([{ quote_id: "q-2550000" }])
+    // The sum above the question is the new one already.
+    expect(page.textContent).toMatch(/₹30,680.*The price is now ₹30,680 a month with GST\. It was ₹30,090/)
     expect(byText(page, /^Change to 35/).disabled).toBe(true)
     expect(byText(page, /Cancel/).disabled).toBe(false)
     await ready(/^Accept/)
@@ -215,6 +218,25 @@ describe("a subscription's buttons while one action runs", () => {
     expect(page.textContent).toContain(note)
     expect(page.textContent).not.toContain("Switches to")
     expect(byText(page, /Change the number|^Change to/)).toBeUndefined()
+    // A change that started now has no later date, whatever the store says of a plan to come; one that waits says its date once.
+    for (const [at_cycle_end, detail] of [[false, "Changing to 35 people."], [true, "You move to 35 people on 23 Jan 2027."]] as const) {
+      api.change = async () => {
+        api.subs = [{ ...sized, pending_label: "35 people" }]
+        return { detail, at_cycle_end }
+      }
+      const again = await mount([sized])
+      await ready(/Change the number of people/, again)
+      await press(again.querySelector<HTMLButtonElement>('button[aria-label="More people"]')!)
+      await ready(/^Change to 35 people$/, again)
+      await confirmYes(/Go ahead/)
+      await until(() => expect(again.textContent).toContain(detail))
+      expect(again.textContent).not.toContain("Switches to")
+    }
+    // Read again later, the card says it; a price of the plan's own is said in words.
+    const later = await mount([{ ...sized, pending_label: "35 people", price_paise: null, server_region: { code: "ca", name: "Canada" } }])
+    await until(() => expect(later.textContent).toContain("You keep the price you bought at. Next payment on"))
+    expect(later.textContent).toContain("Switches to 35 people on")
+    expect(later.textContent).toContain("people, in Canada")
   })
 
   it("a failed payment for a switch puts every button back and says why", async () => {

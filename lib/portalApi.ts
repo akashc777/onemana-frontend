@@ -45,6 +45,10 @@ export interface PortalSubscription {
   pending_note?: string;
   /** Bought at a live price: another number of people or period is a new quote (ChangeSize), not one of switch_options. */
   can_change_size?: boolean;
+  /** What each payment is before GST, for this subscription's own period; null at the plan's own price. */
+  price_paise?: number | null;
+  /** The country its server stands in now; null while there is none, or it isn't known. */
+  server_region?: { code: string; name: string } | null;
   status: string;
   seats: number;
   next_due_date: string | null;
@@ -60,6 +64,8 @@ export interface PortalSubscription {
 /** What a change of plan or size did, in the store's sentence. */
 export interface PlanChange {
   detail: string;
+  /** False: it starts now. */
+  at_cycle_end?: boolean;
   checkout?: PortalCheckout;
 }
 

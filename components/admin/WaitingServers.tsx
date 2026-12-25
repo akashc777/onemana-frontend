@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useConfirm } from "@/components/account/ConfirmSheet";
 import { adminApi, type CloudWait } from "@/lib/adminApi";
 import { CLOUD_COUNTRIES } from "@/lib/cloudPrice";
 import { formatDateTime, formatINR, timeAgo } from "@/lib/format";
@@ -34,6 +35,14 @@ function peopleOf(w: CloudWait): string {
   return /^s\d+$/.test(w.size) ? `up to ${w.size.slice(1)} people` : w.size;
 }
 
+function countryOf(w: CloudWait): string {
+  return w.country === "any" ? "any country" : (CLOUD_COUNTRIES.find((c) => c.code === w.country)?.name ?? w.country);
+}
+
+function profitOf(p: NonNullable<CloudWait["profit"]>): string {
+  return `${p.after_tax_pct.toFixed(1)}%, about ${formatINR(Math.round((p.revenue_paise * p.after_tax_pct) / 10000) * 100)} a month`;
+}
+
 function Fact({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <div>
@@ -51,11 +60,21 @@ function WaitingRow({ w, onChanged }: { w: CloudWait; onChanged: () => Promise<v
   const [taken, setTaken] = useState("");
   const [refused, setRefused] = useState("");
   const pressed = useRef(false);
+  const [confirm, confirmSheet] = useConfirm();
   const accepted = (w.owner_rent_paise !== null && !w.why) || (taken !== "" && taken === figures);
 
   async function accept() {
     if (!m || pressed.current) return;
     pressed.current = true;
+    const ask = {
+      title: "Order this server?",
+      body: `For ${w.customer_email || `subscription ${w.subscription_id}`}: ${peopleOf(w)}, ${countryOf(w)}. The server: ${m.plan_code} in ${m.region_name}, ${figures}, before GST. They pay ${formatINR(w.month_paise)} a month before GST.${w.profit ? ` Your profit after every cost and tax: ${profitOf(w.profit)}.` : ""} An order can't be taken back.`,
+      yes: "Order it",
+    };
+    if (!(await confirm(ask))) {
+      pressed.current = false;
+      return;
+    }
     setBusy(true);
     setRefused("");
     try {
@@ -80,9 +99,9 @@ function WaitingRow({ w, onChanged }: { w: CloudWait; onChanged: () => Promise<v
       </div>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Fact name="Bought for">
-          {peopleOf(w)}, {w.country === "any" ? "any country" : (CLOUD_COUNTRIES.find((c) => c.code === w.country)?.name ?? w.country)}
+          {peopleOf(w)}, {countryOf(w)}
         </Fact>
-        <Fact name="What is left of their payment">{formatINR(w.month_paise)} a month before GST</Fact>
+        <Fact name="They pay, before GST">{formatINR(w.month_paise)} a month</Fact>
         <Fact name="Cheapest server now">
           {m ? (
             <>
@@ -96,9 +115,9 @@ function WaitingRow({ w, onChanged }: { w: CloudWait; onChanged: () => Promise<v
           )}
         </Fact>
         {w.profit && (
-          <Fact name="Left after every cost and tax">
+          <Fact name="Your profit after every cost and tax">
             <span className={w.profit.after_tax_pct < 0 ? "text-rose-700 dark:text-rose-300" : undefined}>
-              {w.profit.after_tax_pct.toFixed(1)}%, about {formatINR(Math.round((w.profit.revenue_paise * w.profit.after_tax_pct) / 10000) * 100)} a month
+              {profitOf(w.profit)}
             </span>
           </Fact>
         )}
@@ -119,6 +138,7 @@ function WaitingRow({ w, onChanged }: { w: CloudWait; onChanged: () => Promise<v
           )}
         </>
       )}
+      {confirmSheet}
       {refused && (
         <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
           {sentence(refused)}

@@ -5,9 +5,10 @@ import { FREE_PLAN_CODE, FREE_SEATS, PEOPLE } from "@/lib/freePlan";
 import { PLAN } from "@/lib/plans";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import Script from "next/script";
-import { changesNow, switchConfirm, switchLabel } from "@/lib/billingSwitch";
+import { usePriceWords } from "@/components/site/HeldPrice";
+import { changesNow, paidBy, switchConfirm, switchLabel } from "@/lib/billingSwitch";
 import { QuoteExpired } from "@/lib/api";
-import { cloudLive } from "@/lib/cloudPrice";
+import { cloudLive, inCountry } from "@/lib/cloudPrice";
 import { openSubscriptionCheckout } from "@/lib/razorpayCheckout";
 import { cloudCheckoutDescription, cloudPlanCode } from "@/lib/paymentTerms";
 import { defaultPricing, type Pricing } from "@/lib/pricing";
@@ -427,8 +428,15 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
   const waiting = busy !== null;
   const running = (s: PortalSubscription, action: string) => busy?.id === s.id && busy.action === action;
   const [note, setNote] = useState<Record<string, string>>({});
+  // The change last made here on each. One that started now has no later date, and one whose answer stands on the card has named its own.
+  const [made, setMade] = useState<Record<string, PlanChange>>({});
+  const answered = (s: PortalSubscription) => !!made[s.id] && (made[s.id].at_cycle_end === false || note[s.id] === made[s.id].detail);
   const [pricing, setPricing] = useState<Pricing>(defaultPricing);
   const region = useVisitorRegion();
+  const { say } = usePriceWords(pricing);
+  /** What the customer pays, before the day of the next payment: beside today's live prices a card must say its own. */
+  const pays = (s: PortalSubscription) =>
+    s.price_paise ? `You pay ${say(s.price_paise, paidBy(s.plan_code))}. ` : s.price_paise === null && cloudLive(pricing) ? "You keep the price you bought at. " : "";
   const [confirm, confirmSheet] = useConfirm();
   // The subscription whose number of people is being changed.
   const [sizing, setSizing] = useState("");
@@ -462,8 +470,9 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
   /** Makes a change and says what the store did. Null: nothing was changed, and the page says why already. */
   async function change(s: PortalSubscription, action: string, send: () => Promise<PlanChange | null>, buying: string) {
     setBusy(s.id, action);
-    const done = async (detail: string) => {
+    const done = async (detail: string, by: PlanChange) => {
       setNote((n) => ({ ...n, [s.id]: detail }));
+      setMade((n) => ({ ...n, [s.id]: by }));
       setSizing("");
       setSubs(await portalApi.subscriptions());
       onChanged();
@@ -471,7 +480,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
     try {
       const res = await send();
       if (!res?.checkout) {
-        if (res) await done(res.detail);
+        if (res) await done(res.detail, res);
         setBusy(null);
         return;
       }
@@ -481,7 +490,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
       openSubscriptionCheckout(res.checkout, buying, {
         paid: () => {
           setBusy(null);
-          window.setTimeout(() => void done("Thank you. The new plan takes over as described; this page updates within a minute."), 8000);
+          window.setTimeout(() => void done("Thank you. The new plan takes over as described; this page updates within a minute.", res), 8000);
         },
         closed: () => setBusy(null),
         failed: (msg) => {
@@ -568,7 +577,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             <div className="min-w-0">
               <p className="text-body font-semibold text-foreground">{s.label || "OneCamp Cloud"}</p>
-              <p className="mt-0.5 text-caption text-muted-foreground">{s.seats > 0 ? `A machine ${PEOPLE.cloud(s.seats)}` : s.plan_code}</p>
+              <p className="mt-0.5 text-caption text-muted-foreground">{s.seats > 0 ? `A machine ${PEOPLE.cloud(s.seats)}${s.server_region ? `, ${inCountry(s.server_region.name)}` : ""}` : s.plan_code}</p>
             </div>
             <StatusDot tone={subscriptionTone(s.status)}>{statusLabel(s.status)}</StatusDot>
           </div>
@@ -585,14 +594,12 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
                 ? "A payment did not go through. Once it ends you can keep your workspace from here with another card."
               : s.cancel_at_period_end
                 ? `Cancels on ${s.next_due_date ? formatDay(s.next_due_date) : "period end"}. No further charges.`
-                : s.next_due_date
-                  ? `Next payment on ${formatDay(s.next_due_date)}.`
-                  : "Active."}
+                : `${pays(s)}${s.next_due_date ? `Next payment on ${formatDay(s.next_due_date)}.` : "Active."}`}
           </p>
           {s.pending_note ? (
             // The store's whole sentence, unless the answer just given below says it already.
             !note[s.id]?.includes(s.pending_note) && <p className="mt-1 text-caption text-muted-foreground">{s.pending_note}</p>
-          ) : s.pending_label && (
+          ) : s.pending_label && !answered(s) && (
             <p className="mt-1 text-caption text-muted-foreground">
               Switches to {s.pending_label.toLowerCase()} on {s.next_due_date ? formatDay(s.next_due_date) : "the next renewal"}.
             </p>

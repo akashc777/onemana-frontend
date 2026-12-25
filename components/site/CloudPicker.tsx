@@ -17,6 +17,7 @@ import {
 } from "@/lib/cloudPrice";
 import { FREE_SEATS } from "@/lib/freePlan";
 import { ix } from "@/lib/interactive";
+import { PLAN } from "@/lib/plans";
 import { displayPrice, fmtINRFor, fromUsd, type Pricing } from "@/lib/pricing";
 
 const PERIODS: readonly CloudPeriod[] = ["month", "year"];
@@ -169,8 +170,8 @@ export function LivePrice({ pricing, price, asking, people, why }: { pricing: Pr
   );
 }
 
-/** No price: why, the countries that do have a server, and the wait list. */
-export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void }) {
+/** No price: why, the countries that do have a server, and the wait list. `licence`: whether to name the way that needs no server of ours. */
+export function NoPriceNow({ pricing, price, choice, onChange, licence = true }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void; licence?: boolean }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<"" | "sending" | "yes">("");
   const [wrong, setWrong] = useState("");
@@ -184,7 +185,7 @@ export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pric
         <ul className="mt-1 grid gap-1">
           {others.map((r) => (
             <li key={r.code}>
-              <button type="button" onClick={() => onChange({ ...choice, region: r.code })} {...ix("row")} className="flex min-h-11 w-full items-center justify-between gap-4 rounded-md px-3 text-left text-body text-foreground">
+              <button type="button" onClick={() => onChange({ ...choice, region: r.code })} {...ix("row")} className="-mx-3 flex min-h-11 w-[calc(100%+24px)] items-center justify-between gap-4 rounded-md px-3 text-left text-body text-foreground">
                 <span className="link">{r.name}</span>
                 <RowPrice pricing={pricing} paise={r.price_paise} per={price.period === "year" ? "a year" : "a month"} />
               </button>
@@ -192,7 +193,10 @@ export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pric
           ))}
         </ul>
       )}
-      <p className="mt-3 text-small text-muted-foreground">{words.text}</p>
+      <p className="mt-3 text-small text-muted-foreground">
+        {words.text}
+        {licence && price.reason === "out_of_stock" && <> Don&apos;t want to wait? Run OneCamp on a server you have: <a href={PLAN.licence.href} className="link">buy the licence</a>.</>}
+      </p>
       {price.reason === "too_many_people" ? (
         <a href="mailto:support@onemana.dev" className="link mt-3 inline-flex min-h-11 items-center">support@onemana.dev</a>
       ) : sent === "yes" ? (

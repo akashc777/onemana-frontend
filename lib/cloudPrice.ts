@@ -319,7 +319,7 @@ export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: stri
   if (reason === "out_of_stock")
     return {
       title: countryName ? `No server ${inCountry(countryName)} right now` : "No server of this size right now",
-      text: "When there is one, the price may differ from today's. The licence, for your own server, has no wait.",
+      text: `We can't say yet what ${countryName ? `a server ${inCountry(countryName)}` : "one"} will cost.`,
     };
   return { title: "We can't confirm a server right now", text: "Our supplier has not answered for a while, so there is no price we can promise." };
 }

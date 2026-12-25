@@ -57,13 +57,24 @@ it("lists paid orders without a server, and says yes once, at the figures shown"
   const { host, posts } = await draw(() => list(now)(), () => answer)
   const text = () => host.textContent ?? ""
   const button = () => host.querySelector("button")
-  for (const words of ["1 paid Cloud order waits for a server. 1 isn't bought by itself. See Workspaces.", "asha@example.com", "42 people, any country", "₹25,500.00 a month before GST", "₹8,000.00 a month and ₹8,000.00 setup, before GST", "in Canada (BHS)", "41.2%, about ₹10,506.00 a month", "Not bought by itself: every machine"])
+  for (const words of ["1 paid Cloud order waits for a server. 1 isn't bought by itself. See Workspaces.", "asha@example.com", "42 people, any country", "They pay, before GST₹25,500.00 a month", "₹8,000.00 a month and ₹8,000.00 setup, before GST", "in Canada (BHS)", "41.2%, about ₹10,506.00 a month", "Not bought by itself: every machine"])
     expect(text()).toContain(words)
   expect(button()?.textContent).toBe("Order it at ₹8,000.00 a month and ₹8,000.00 setup")
+
+  // One touch orders nothing: it asks first, naming what is ordered and for whom.
+  const sheet = () => document.querySelector<HTMLElement>('[role="alertdialog"]')
+  const answers = async (words: string) => act(async () => [...sheet()!.querySelectorAll("button")].find((b) => b.textContent === words)!.click())
+  await act(async () => { button()!.click(); button()!.click() })
+  for (const words of ["asha@example.com", "42 people, any country", machine.plan_code, machine.region_name, "₹8,000.00 a month and ₹8,000.00 setup", "They pay ₹25,500.00 a month before GST", "Your profit after every cost and tax"])
+    expect(sheet()?.textContent).toContain(words)
+  await act(async () => [...sheet()!.querySelectorAll("button")].find((b) => b.textContent !== "Order it")!.click())
+  expect(sheet()).toBeNull()
+  expect(posts).toEqual([])
 
   // Refused: the store's words, and the figures as they are now.
   now = { ...wait, machine: { ...machine, rent_paise: 900000 } }
   await act(async () => { button()!.click(); button()!.click() })
+  await answers("Order it")
   expect(posts).toEqual([{ url: expect.stringContaining("/onecamp/admin/cloud/waiting/s1/accept"), body: JSON.stringify({ rent_paise: 800000, setup_paise: 800000 }) }])
   expect(host.querySelector("[role=alert]")?.textContent).toBe("That server is gone and the next one costs more; look at the new figures and decide again.")
   expect(button()?.textContent).toContain("₹9,000.00 a month")
@@ -71,6 +82,7 @@ it("lists paid orders without a server, and says yes once, at the figures shown"
   // Taken: no button, also while the list still shows the order as it was.
   answer = json({ msg: "Saved." })
   await act(async () => { button()!.click(); button()!.click() })
+  await answers("Order it")
   expect(posts).toHaveLength(2)
   expect(posts[1].body).toBe(JSON.stringify({ rent_paise: 900000, setup_paise: 800000 }))
   expect(text()).toContain("Accepted, bought at the next pass.")

@@ -47,7 +47,8 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
 
   const mine = quote && answers(quote, choice) ? quote : null;
   const fresh = live.price && answers(live.price, choice) ? live.price : null;
-  const price: CloudPrice | null = mine ?? gone ?? fresh ?? (live.failed && !live.asking ? null : live.price);
+  // A new price to accept is the page's price already: the sum above the question is never the old one.
+  const price: CloudPrice | null = (changed && answers(changed.now, choice) ? changed.now : null) ?? mine ?? gone ?? fresh ?? (live.failed && !live.asking ? null : live.price);
   const settled = mine ?? fresh;
   // The page's own price may still be there to read, but the store did not confirm it: nothing is sold on it.
   const lost = failed || (mine ? "" : live.failed);

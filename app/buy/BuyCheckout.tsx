@@ -28,7 +28,7 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { SECTION_END } from "@/components/ui/Section";
 import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
 import { Select } from "@/components/ui/Select";
-import { FIELD_LABEL, Field } from "@/components/ui/Field";
+import { FIELD_HINT, FIELD_LABEL, Field } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
 import { WorkspaceAddressField } from "@/components/site/WorkspaceAddressField";
 import { EDITION_CHOICES, type EditionChoice, type SlugVerdict } from "@/lib/workspaceAddress";
@@ -459,7 +459,10 @@ export function BuyCheckout({
             <Field label="Name">
               <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Your name or company…" autoComplete="name" />
             </Field>
-            <Select label="Country" value={country} onChange={changeCountry} options={COUNTRY_OPTIONS} />
+            <div>
+              <Select label="Country" value={country} onChange={changeCountry} options={COUNTRY_OPTIONS} />
+              {live && !isIndia && <span className={FIELD_HINT}>Paying with a card issued in India? Choose India: GST is added.</span>}
+            </div>
             {isIndia && (
               <>
                 <Select
@@ -626,14 +629,14 @@ export function BuyCheckout({
             <div className="border-t border-border pt-6 lg:mt-2">
               <p className="font-[590] text-foreground">Not buying today?</p>
               <p className="mt-1 text-small text-muted-foreground">
-                Leave your address and we will tell you when the price or the licence terms
+                Leave your address and we will tell you when the {live ? "licence terms" : "price or the licence terms"}{" "}
                 change, and when something ships that you asked for.
               </p>
               <div className="mt-3">
                 <SubscribeForm
                   source="buy"
                   cta="Email me updates"
-                  hint="Only product announcements: new releases, and changes to the price or licence terms. Unsubscribe in one click."
+                  hint={`Only product announcements: new releases, and changes to the ${live ? "" : "price or "}licence terms. Unsubscribe in one click.`}
                 />
               </div>
             </div>
