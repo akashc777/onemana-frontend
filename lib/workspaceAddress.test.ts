@@ -47,7 +47,9 @@ describe("what the live check says", () => {
     const v = slugVerdict({ slug: "acme", available: false, checked: false, reason: "could not check existing DNS records" })
     expect(v.tone).toBe("unknown")
     expect(v.canPay).toBe(true)
-    expect(v.text).toContain("check it again when your payment arrives")
+    // The checkout refuses a taken name before the payment window opens, so
+    // losing it after paying is said only for a second check that fails too.
+    expect(v.text).toContain("we check it again before you pay. If that check fails too, we check after your payment")
   })
 
   it("asks the backend, and treats an answer it cannot read as unknown", async () => {

@@ -54,8 +54,9 @@ export async function checkSlug(slug: string, signal?: AbortSignal): Promise<Slu
 }
 
 /** How the field reads after a check: ok (free), bad (refused, with why) or
- *  unknown (nobody could say; the payment goes ahead and the name is checked
- *  again when it arrives). */
+ *  unknown (nobody could say; the buyer goes on. The checkout checks the name
+ *  before the payment window opens and refuses a taken one there; only when it
+ *  could not check either is the name checked after the payment). */
 export interface SlugVerdict {
   tone: "ok" | "bad" | "unknown";
   text: string;
@@ -75,7 +76,7 @@ export function slugVerdict(check: SlugCheck): SlugVerdict {
   }
   return {
     tone: "unknown",
-    text: `We could not check ${address} just now. You can still go ahead: we check it again when your payment arrives, and if it is taken you choose another after paying.`,
+    text: `We could not check ${address} just now. You can still go ahead: we check it again before you pay. If that check fails too, we check after your payment, and you choose another address if this one is taken.`,
     canPay: true,
   };
 }
