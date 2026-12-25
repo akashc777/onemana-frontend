@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PlanBoxes } from "@/components/site/PlanBoxes";
+import { saleLine, type ServerStock } from "./adminGaps";
 import { shut, standingStock, stockWords, type CloudStock, type StockAnswer } from "./cloudStock";
 import { planOptions, PLAN_ROWS } from "./plans";
 import { FREE_SEATS } from "./freePlan";
@@ -51,6 +52,25 @@ describe("planOptions", () => {
       expect(said && `${said.fact} ${said.rest}`, JSON.stringify(answer)).toBe(words);
       expect(shut(answer), JSON.stringify(answer)).toBe(isShut);
     }
+    // The account, where a workspace runs already: only what stands in the way of the move.
+    expect(stockWords({ state: "none", can_buy: false }, 100, "Business")).toEqual({ fact: "No server for 100 people is available right now, so you can't move to Business yet.", rest: "We check every few minutes." });
+    expect(stockWords({ state: "paused", can_buy: false }, 100, "Business")!.fact).toBe("We aren't taking new Cloud orders at the moment, so you can't move to Business yet.");
+    expect(stockWords({ state: "available", can_buy: true, where, ready: "hours" }, 100, "Business")).toBeNull();
+    // The owner's line: which plans are on sale, and why the others aren't.
+    const sold = { ...defaultPricing, cloud_configured: true, business_configured: true };
+    const limit = "a first bill is over the limit (ovh_unsettled_limit_paise)";
+    for (const [stock, pricing, line, more] of [
+      [{ team: { state: "available", reason: "a delivered server is unused" }, business: { state: "available", reason: "in gra" } }, sold, "Cloud is on sale: Team, Business.", ""],
+      [{ team: { state: "paused", reason: limit, cause: "limit_reached" }, business: { state: "paused", reason: limit, cause: "limit_reached" } }, sold, "Cloud isn't sold right now: the limit on your card at OVH is reached, or isn't set.", limit],
+      [{ team: { state: "paused", reason: limit }, business: { state: "paused", reason: limit } }, sold, `Cloud isn't sold right now: ${limit}.`, ""],
+      [{ team: { state: "available", reason: "in gra" }, business: { state: "none", reason: "nothing over 64 GB", cause: "no_server" } }, null, "Cloud is on sale: Team. Business isn't sold right now: no server in stock fits your prices and settings.", "Business: nothing over 64 GB"],
+      [{ team: { state: "none", reason: "nothing", cause: "no_server" }, business: { state: "available", reason: "in gra" } }, { ...sold, business_configured: false, cloud_stock: { team: { state: "none", can_buy: true } } }, "Cloud is on sale: Team. Business isn't sold right now: no Razorpay plan is set for it.", "Team: nothing"],
+      [{ team: { state: "unknown", reason: "OVH didn't answer" }, business: { state: "unknown", reason: "OVH didn't answer" } }, sold, "Cloud is on sale: Team, Business.", "OVH didn't answer"],
+      [{ team: { state: "paused", cause: "no_card" }, business: { state: "paused", cause: "key_rights" } }, null, "Team isn't sold right now: OVH has no valid card on file. Business isn't sold right now: the store's key may not ask OVH about your card, so the key must be approved again.", ""],
+    ] as [ServerStock, typeof sold | null, string, string][]) {
+      expect(saleLine(stock, pricing), JSON.stringify(stock)).toEqual({ line, more, shut: line.includes("isn't sold") });
+    }
+    expect(saleLine({}, sold)).toBeNull();
     const now = Date.parse("2026-12-25T12:00:00Z");
     const at = (checked_at: string) => ({ state: "none", can_buy: false, checked_at });
     expect(standingStock({ team: at("2026-12-25T11:29:00Z"), business: at("2026-12-25T11:31:00Z") }, now)).toEqual({ business: at("2026-12-25T11:31:00Z") });

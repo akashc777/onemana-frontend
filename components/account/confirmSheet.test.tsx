@@ -168,7 +168,7 @@ describe("the account page's money confirms", () => {
     day.held = null;
     expect(api.changePlan).toHaveBeenCalledTimes(1);
     expect((trigger() as HTMLButtonElement).disabled).toBe(true);
-    expect(document.getElementById(trigger()!.getAttribute("aria-describedby")!)!.textContent).toBe("No server for 100 people is available right now, so we don't take your money. We check every few minutes.");
+    expect(document.getElementById(trigger()!.getAttribute("aria-describedby")!)!.textContent).toBe("No server for 100 people is available right now, so you can't move to Business yet. We check every few minutes.");
 
     // Coming back to the page asks again, and a server to be had opens the button. The store may still refuse the move itself: its words stand under the buttons, once, and the button is shut.
     day.held = Promise.resolve({ ...defaultPricing, business_seats: 100, cloud_stock: { business: { state: "available", can_buy: true } } });

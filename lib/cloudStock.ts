@@ -47,15 +47,16 @@ const READY: Record<string, string> = {
 };
 const country = (name: string) => (name === "United Kingdom" ? `the ${name}` : name);
 
-/** What a buyer reads: the fact, then what follows from it. Null when there is nothing to say. */
-export function stockWords(a: StockAnswer | undefined, people: number): { fact: string; rest: string } | null {
+/** What a buyer reads: the fact, then what follows from it. Null when there is nothing to say. `moveTo`: the plan a running workspace would move to; its owner reads only what stands in the way. */
+export function stockWords(a: StockAnswer | undefined, people: number, moveTo?: string): { fact: string; rest: string } | null {
   if (!a) return null;
   if (!shut(a)) {
-    if (a.state !== "available" || !a.can_buy) return null;
+    if (moveTo || a.state !== "available" || !a.can_buy) return null;
     return { fact: `A server for ${people} people is available now${a.where?.name ? `, in ${country(a.where.name)}` : ""}.`, rest: READY[a.ready ?? ""] ?? "" };
   }
-  if (a.state === "paused") return { fact: "We aren't taking new Cloud orders at the moment, so we don't take your money.", rest: "" };
-  return { fact: `No server for ${people} people is available right now, so we don't take your money.`, rest: a.state === "none" ? "We check every few minutes." : "" };
+  const so = moveTo ? `so you can't move to ${moveTo} yet` : "so we don't take your money";
+  if (a.state === "paused") return { fact: `We aren't taking new Cloud orders at the moment, ${so}.`, rest: "" };
+  return { fact: `No server for ${people} people is available right now, ${so}.`, rest: a.state === "none" ? "We check every few minutes." : "" };
 }
 
 /** The shut pay button's own words. */

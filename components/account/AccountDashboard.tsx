@@ -135,7 +135,7 @@ export function AccountDashboard({
               onClick={() => choose(t.key)}
               onPointerEnter={t.key === "invoices" ? () => void loadInvoices(c.id).catch(() => {}) : undefined}
               onFocus={t.key === "invoices" ? () => void loadInvoices(c.id).catch(() => {}) : undefined}
-              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 py-2.5 text-small font-medium transition-colors ${
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 py-2.5 text-small max-md:min-h-11 font-medium transition-colors ${
                 selected ? "border-brand text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -596,7 +596,7 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
                   key={to}
                   onClick={() => changePlan(s, to)}
                   disabled={waiting || (needsServer(to, s) && shut(stock?.business))}
-                  aria-describedby={needsServer(to, s) && stock?.business ? `stock-${s.id}` : undefined}
+                  aria-describedby={needsServer(to, s) && shut(stock?.business) ? `stock-${s.id}` : undefined}
                   aria-busy={running(s, `switch:${to}`) || undefined}
                   className={`${secondary} ${held(running(s, `switch:${to}`))}`}
                 >

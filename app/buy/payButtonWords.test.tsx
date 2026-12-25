@@ -120,6 +120,11 @@ describe("the pay button's words", () => {
       expect(pay(page).disabled, state).toBe(true)
       expect(said(pay(page)), state).toBe(words)
       expect(page.querySelector(`#${pay(page).getAttribute("aria-describedby")}`)!.textContent, state).toContain("we don't take your money.")
+      // The way on stands right under the news, once, before the form.
+      const own = [...page.querySelectorAll("a")].filter((a) => a.textContent!.startsWith("Install it on your own server"))
+      expect(own, state).toHaveLength(1)
+      expect(page.querySelector("#cloud-stock")!.nextElementSibling!.contains(own[0]!), state).toBe(true)
+      expect(own[0]!.compareDocumentPosition(page.querySelector("form")!) & Node.DOCUMENT_POSITION_FOLLOWING, state).toBeTruthy()
       expect(asked("/onecamp/checkout/cloud"), state).toBe(0)
     }
 

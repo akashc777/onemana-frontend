@@ -50,6 +50,9 @@ describe("spot illustrations", () => {
     const sub = { id: "s", plan_code: "onecamp_cloud_team", status: "active", seats: 30, next_due_date: null, cancel_at_period_end: false, can_cancel: true, created_at: "" } as PortalSubscription;
     const html = renderToString(<WorkspaceSection onReload={() => {}} subscriptions={[sub]} initial={[]} />);
     expect(html).toContain("Your workspace is on its way");
+    // The buy page says hours or days, so this card names no minutes.
+    expect(html).toContain("We email you when it&#x27;s ready");
+    expect(html).not.toMatch(/minutes/);
     expect(html).toContain("stroke-brand");
   });
 });

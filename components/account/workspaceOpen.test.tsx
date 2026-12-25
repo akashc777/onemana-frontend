@@ -118,7 +118,9 @@ async function askForLink([status, code, wait, role, then]: (typeof LINK_ANSWERS
   expect(way(host)!.textContent, row).not.toMatch(/Not signed in yet/)
   // Only after a link has gone out: where to look, and what an earlier one still does.
   expect(/Look in your spam folder/.test(way(host)!.textContent!), row).toBe(status === 200)
-  expect(/Your earlier link still works until its own day is over\./.test(way(host)!.textContent!), row).toBe(status === 200)
+  expect(/Your earlier link works until it runs out\./.test(way(host)!.textContent!), row).toBe(status === 200)
+  // Its own wait, said while the button is shut. A refusal says it in the store's words.
+  expect(way(host)!.textContent!.includes(` You can ask for another in ${wait / 60} minutes.`), row).toBe(status === 200)
   if (wait) {
     await act(async () => vi.advanceTimersByTime(wait * 1000 - 1))
     expect(linkButton(host)!.disabled, row).toBe(true)

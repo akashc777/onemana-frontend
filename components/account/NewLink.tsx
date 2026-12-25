@@ -10,6 +10,8 @@ const UNREACHED = "We couldn't reach the store. Check your connection and try ag
 /** Answers after which a first link is of no use, so the button goes until the page is read again. */
 const OVER = ["signed_in", "not_running"];
 
+const wait = (seconds: number) => (seconds > 60 ? `${Math.ceil(seconds / 60)} minutes` : "1 minute");
+
 /**
  * The way in for somebody who has not signed in to their new workspace: the
  * first link is mailed once and runs out, and the workspace's own sign-in page
@@ -68,8 +70,11 @@ export function NewLink({ inst, onSignedOut }: { inst: PortalInstance; onSignedO
         )}
         {answer?.sent && (
           <>
-            <p>Nothing there after a few minutes? Look in your spam folder.</p>
-            <p>Your earlier link still works until its own day is over. Once you choose a password, the others stop working.</p>
+            <p>
+              Nothing there after a few minutes? Look in your spam folder.
+              {resting && ` You can ask for another in ${wait(answer.restFor)}.`}
+            </p>
+            <p>Your earlier link works until it runs out. Once you choose a password, the others stop working.</p>
           </>
         )}
       </div>

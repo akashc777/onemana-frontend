@@ -3,7 +3,7 @@
 // the browser (sessionStorage) for this self-hosted single-admin tool.
 
 import { site } from "./site";
-import type { JourneyReport } from "./adminGaps";
+import type { JourneyReport, ServerStock } from "./adminGaps";
 
 const TOKEN_KEY = "onemana_admin_token";
 
@@ -862,6 +862,12 @@ export const adminApi = {
   async serverOrderPreview(size: "team" | "business"): Promise<ServerOrderPreview> {
     const data = await adminGet<{ data: ServerOrderPreview }>(`/onecamp/admin/servers/order-preview?size=${size}`);
     return data.data;
+  },
+
+  /** Whether a server is available for one more customer, by size, and why not, as the store last asked. */
+  async serverStock(): Promise<ServerStock> {
+    const data = await adminGet<{ data?: ServerStock }>("/onecamp/admin/servers/stock");
+    return data?.data ?? {};
   },
 
   async workspaceEmailCheck(): Promise<WorkspaceEmailCheck> {

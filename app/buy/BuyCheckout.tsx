@@ -357,6 +357,7 @@ export function BuyCheckout({
                 />
               )}
               {isCloud && <StockLine id="cloud-stock" stock={stock} size={size} pricing={pricing} className="mt-4" />}
+              {isCloud && <StockWaysOn stock={stock} size={size} pricing={pricing} onSize={(s) => setBilling(s === "business" ? "business" : "monthly")} />}
               {/* All of OneCamp, in each area's colour (v3.1). */}
               <AreaRow className="mt-5" />
               <ul className="mt-5 space-y-2.5 border-t border-border pt-5 text-small text-foreground">
@@ -562,7 +563,6 @@ export function BuyCheckout({
             </Button>
             {isCloud && <p role="status" className="sr-only">{asking && mine ? "Checking for a server. This can take a few seconds." : ""}</p>}
             </div>
-            {isCloud && <StockWaysOn stock={stock} size={size} pricing={pricing} onSize={(s) => setBilling(s === "business" ? "business" : "monthly")} />}
             {/* The one sentence about money that has to be read before it is
                 spent. The policy says it; here is where the buyer is. */}
             {/* Under the button, where they reassure at the moment of paying (B4). */}
