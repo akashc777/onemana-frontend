@@ -8,6 +8,7 @@ import { backupLine } from "@/lib/backupLine";
 import { capacityLine } from "@/lib/capacityLine";
 import { moveLine, sizeLabel } from "@/lib/moveLine";
 import { moneyBackLine } from "@/lib/moneyBack";
+import { setupHref } from "@/lib/setup";
 import { cloudBuyHref, cloudPlanCode } from "@/lib/paymentTerms";
 import { NewLink } from "@/components/account/NewLink";
 import { StorageAddon } from "@/components/account/StorageAddon";
@@ -132,6 +133,11 @@ export function WorkspaceSection({
                 onReload();
               }}
             />
+            {waiting.includes(inst) && setupHref(inst.setup_token) && (
+              <Link href={setupHref(inst.setup_token)!} className={buttonClasses("ghost", "md", "max-sm:w-full")}>
+                See each step
+              </Link>
+            )}
             {due[waiting.indexOf(inst)] && <p className="text-small text-foreground">{due[waiting.indexOf(inst)]}</p>}
           </div>
         ))}

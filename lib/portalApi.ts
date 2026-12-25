@@ -126,6 +126,8 @@ export interface PortalInstance {
   chosen_slug?: string;
   chosen_edition?: string;
   choice_note?: string;
+  /** Opens the page with the five steps of its set-up; absent from an older store. */
+  setup_token?: string;
   /** How long the rest takes, while on its way: the backend's one estimate. */
   estimate?: string;
   /** True while a server is waited for and another country may be chosen for it. */

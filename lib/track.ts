@@ -253,13 +253,16 @@ async function send(path: string, referrer: string): Promise<void> {
  * android-app:// and anything unparseable are cut the same way.
  */
 export function referrerToSend(raw: string): string {
-  return raw.split(/[?#]/, 1)[0];
+  return raw.split(/[?#]/, 1)[0].replace(/(\/setup)\/.*/, "$1");
 }
+
+/** /setup/<token> opens for whoever has it (lib/setup), so a visit to it is not counted. */
+const isKey = (path: string) => path.startsWith("/setup/");
 
 /** Fire-and-forget anonymous pageview beacon. Never blocks or throws. */
 export function trackPageview(path: string): void {
   try {
-    if (optedOut() || isInternal()) return;
+    if (isKey(path) || optedOut() || isInternal()) return;
     const referrer = typeof document !== "undefined" ? referrerToSend(document.referrer) : "";
     if (currentVisitorId() || noStore) {
       void send(path, referrer).catch(() => {});

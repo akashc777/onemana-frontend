@@ -68,6 +68,15 @@ describe("the purchase hand-off", () => {
       store.set("om_purchase", JSON.stringify({ email: "buyer@example.com", slug }))
       expect((await load()).readPurchase(), slug).toEqual({ email: "buyer@example.com" })
     }
+    // The link to follow the set-up goes with it, when the store gives one.
+    const setup = "abcdefghijklmnopqrstuvwxyz234567"
+    const paid = await load()
+    paid.savePurchase({ email: "buyer@example.com", slug: "acme-labs", setup })
+    expect(paid.readPurchase()).toEqual({ email: "buyer@example.com", slug: "acme-labs", setup })
+    for (const not of ["", undefined, "../account", setup.toUpperCase(), setup + "a"]) {
+      paid.savePurchase({ email: "buyer@example.com", setup: not })
+      expect(paid.readPurchase(), String(not)).toEqual({ email: "buyer@example.com" })
+    }
   })
 
   it("has nothing for a direct visit, or for something that is not ours", async () => {
