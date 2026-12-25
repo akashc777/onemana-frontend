@@ -2,7 +2,10 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { QuoteExpired } from "@/lib/api"
+import type { CloudQuote } from "@/lib/cloudPrice"
 import type { PortalOverview, PortalSubscription } from "@/lib/portalApi"
+import { defaultPricing } from "@/lib/pricing"
 
 /**
  * EACH ACTION SAYS ITS OWN STATE. One busy flag a subscription drove every
@@ -36,11 +39,17 @@ const api = vi.hoisted(() => ({
   cancel: null as null | (() => void),
   replacement: [] as ((v: unknown) => void)[],
   subs: [] as PortalSubscription[],
+  change: null as null | ((to: unknown) => Promise<unknown>),
+  pricing: null as unknown,
 }))
+vi.mock("@/hooks/useDayPricing", async (actual) => {
+  const real = await actual<typeof import("@/hooks/useDayPricing")>()
+  return { ...real, livePricing: () => (api.pricing ? Promise.resolve(api.pricing) : real.livePricing()) }
+})
 vi.mock("@/lib/portalApi", async (actual) => ({
   ...(await actual<typeof import("@/lib/portalApi")>()),
   portalApi: {
-    changePlan: async () => ({ detail: "Confirm the new plan in the payment window.", checkout: { subscription_id: "sub_x", razorpay_key_id: "k", name: "", email: "" } }),
+    changePlan: async (_id: string, to: unknown) => api.change ? api.change(to) : ({ detail: "Confirm the new plan in the payment window.", checkout: { subscription_id: "sub_x", razorpay_key_id: "k", name: "", email: "" } }),
     cancelSubscription: () => new Promise<void>((resolve) => { api.cancel = resolve }),
     replacement: () => new Promise((resolve) => { api.replacement.push(resolve) }),
     subscriptions: async () => api.subs,
@@ -65,6 +74,8 @@ beforeEach(() => {
   checkout.on = null
   api.cancel = null
   api.replacement = []
+  api.change = null
+  api.pricing = null
   api.subs = [SUB]
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })))
   window.history.replaceState(null, "", "/account?tab=subscription")
@@ -148,6 +159,62 @@ describe("a subscription's buttons while one action runs", () => {
     await act(async () => checkout.on!.closed())
     expect(live(host)).toHaveLength(3)
     expect(money(host).filter((b) => b.disabled)).toHaveLength(0)
+    await act(async () => root!.unmount())
+
+    // Another number of people at a live price: the same one action at a time,
+    // and nothing is changed at a price the customer has not seen.
+    const read_at = new Date().toISOString()
+    api.pricing = { ...defaultPricing, cloud_live: { on: true, read_at, stale: false, from_paise: 2200000, sizes: [{ code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] } }
+    const priced = (people: number, paise: number) => ({
+      live: true, people, period: "month", size: { code: "s100", people_to: 100 }, region: { code: "any", name: "Any country" }, server_region: { code: "ca", name: "Canada" }, regions: [],
+      price_paise: paise, price_with_gst_paise: Math.round(paise * 1.18), months: 1, per_person_paise: Math.round(paise / people), read_at, stale: false, reason: "",
+      quote_id: `q-${paise}`, held_until: new Date(Date.now() + 1800000).toISOString(),
+    })
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      const people = Number(new URL(url, "http://x").searchParams.get("people")) || (JSON.parse(String(init?.body ?? "{}")) as { people?: number }).people || 30
+      return new Response(JSON.stringify(priced(people, 2550000)), { status: 200 })
+    }))
+    const sent: unknown[] = []
+    const sized = { ...sub("s9"), plan_code: "onecamp_cloud_team", switch_options: undefined, can_change_size: true }
+    const note = "We're checking with the payment company whether your change to 35 people went through."
+    api.change = async (to) => {
+      sent.push(to)
+      if (sent.length === 1) throw new QuoteExpired(priced(35, 2600000) as unknown as CloudQuote)
+      api.subs = [{ ...sized, can_change_size: false, pending_label: "Another size", pending_note: note }]
+      return { detail: "Changing to 35 people." }
+    }
+    const page = await mount([sized])
+    // The page redraws when an act ends, so it is looked at between short ones.
+    const until = (look: () => void) => vi.waitFor(async () => {
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+      look()
+    }, 2000)
+    const ready = async (words: RegExp) => {
+      await until(() => expect(byText(page, words)?.disabled).toBe(false))
+      await press(byText(page, words))
+    }
+    await ready(/Change the number of people/)
+    expect(page.textContent).toContain("This is what you have now.")
+    expect(byText(page, /^Change to/)).toBeUndefined()
+    await press(page.querySelector<HTMLButtonElement>('button[aria-label="More people"]')!)
+    await ready(/^Change to 35 people$/)
+    await until(() => expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("₹30,090 a month with GST"))
+    await confirmYes(/Go ahead/)
+    // Refused, and the new price is another one: nothing went through, and it waits to be accepted.
+    await until(() => expect(page.textContent).toContain("The price is now"))
+    expect(sent).toEqual([{ quote_id: "q-2550000" }])
+    expect(byText(page, /^Change to 35/).disabled).toBe(true)
+    expect(byText(page, /Cancel/).disabled).toBe(false)
+    await ready(/^Accept/)
+    await ready(/^Change to 35 people$/)
+    await until(() => expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("₹30,680 a month with GST"))
+    await confirmYes(/Go ahead/)
+    await until(() => expect(page.textContent).toContain("Changing to 35 people."))
+    expect(sent).toEqual([{ quote_id: "q-2550000" }, { quote_id: "q-2600000" }])
+    // The store's note is a sentence of its own, never put inside another.
+    expect(page.textContent).toContain(note)
+    expect(page.textContent).not.toContain("Switches to")
+    expect(byText(page, /Change the number|^Change to/)).toBeUndefined()
   })
 
   it("a failed payment for a switch puts every button back and says why", async () => {

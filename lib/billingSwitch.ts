@@ -1,3 +1,4 @@
+import { inCountry, type CloudPrice } from "./cloudPrice";
 import { PEOPLE } from "./freePlan";
 import { priceWithEstimate, type Pricing } from "./pricing";
 import type { Region } from "./visitorCurrency";
@@ -12,6 +13,12 @@ import type { Region } from "./visitorCurrency";
  * everything else waits for the paid period, and nothing is refunded.
  */
 const TEAM_MONTHLY = "onecamp_cloud_team";
+const TEAM_YEARLY = "onecamp_cloud_team_yearly";
+
+/** The period a subscription is paid by. */
+export function paidBy(planCode: string): "month" | "year" {
+  return planCode === TEAM_YEARLY ? "year" : "month";
+}
 
 /** Whether a change happens now (true) or at the end of the paid period. */
 export function changesNow(to: string, fromPlanCode: string): boolean {
@@ -42,6 +49,25 @@ export function switchConfirm(to: string, fromPlanCode: string, p: Pricing, regi
         : "The yearly price applies from your next renewal.";
     return `Razorpay charges the difference for the rest of this month now. ${what} Payments are final; we do not offer refunds. Go ahead?`;
   }
-  const when = fromPlanCode === "onecamp_cloud_team_yearly" ? "the paid year ends" : "this paid month ends";
+  const when = fromPlanCode === TEAM_YEARLY ? "the paid year ends" : "this paid month ends";
   return `This takes effect when ${when}. Nothing is charged until then, and what you have paid for is not refunded. Schedule it?`;
+}
+
+/**
+ * The sentence confirmed before a change to a live price. The page isn't told
+ * what the customer pays now, so it says the store's rule: a dearer price for
+ * the same period starts now, everything else waits. `sum` is the new price as
+ * the page shows it.
+ */
+export function sizeConfirm(q: CloudPrice, from: { plan_code: string; seats: number }, sum: string): string {
+  const server =
+    q.people === from.seats
+      ? " Your workspace stays on the server it has."
+      : q.server_region
+        ? ` If your workspace needs another server, that one stands ${inCountry(q.server_region.name)}.`
+        : "";
+  const price = `The new price is ${sum}.${server}`;
+  if (q.period !== paidBy(from.plan_code))
+    return `${price} It starts when your paid ${paidBy(from.plan_code)} ends. Nothing is charged until then, and what you have paid for is not refunded. Schedule it?`;
+  return `${price} If that is more than you pay now, it starts now and Razorpay charges the difference for the rest of this ${q.period}. If it is not, it starts when your paid ${q.period} ends. Payments are final; we do not offer refunds. Go ahead?`;
 }

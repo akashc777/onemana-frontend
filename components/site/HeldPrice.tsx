@@ -20,12 +20,20 @@ export function LiveCloudPlan({ pricing, choice, onChange, held }: { pricing: Pr
   );
 }
 
-/** Above the pay button: how long the price holds and where the server stands, or the new price to accept before anything is charged. */
-export function HeldNote({ pricing: page, held }: { pricing: Pricing; held: HeldPrice }) {
+/** A live price in words: the sum this reader is charged, and what it is for. */
+export function usePriceWords(page: Pricing) {
   const region = useVisitorRegion();
   const pricing = useDayPricing(page);
-  const sum = (p: CloudPrice) => priceWithEstimate(pricing, chargedOf(p, region?.inIndia) / 100, region);
-  const per = (p: CloudPrice) => `${p.period === "year" ? "a year" : "a month"}${region?.inIndia ? " with GST" : ""}`;
+  return {
+    sum: (p: CloudPrice) => priceWithEstimate(pricing, chargedOf(p, region?.inIndia) / 100, region),
+    per: (p: CloudPrice) => `${p.period === "year" ? "a year" : "a month"}${region?.inIndia ? " with GST" : ""}`,
+  };
+}
+
+/** Above the pay button: how long the price holds and where the server stands, or the new price to accept before anything is charged. */
+export function HeldNote({ pricing, held }: { pricing: Pricing; held: HeldPrice }) {
+  const region = useVisitorRegion();
+  const { sum, per } = usePriceWords(pricing);
   const { price, changed } = held;
   const again = held.again ? "The price you saw was no longer held, so we asked for it again. " : "";
   if (changed) {

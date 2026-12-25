@@ -33,6 +33,11 @@ export class QuoteExpired extends Error {
   }
 }
 
+/** Throws QuoteExpired when an answer of the store says so: at the checkout, and where a customer changes their size. */
+export function refuseExpired(status: number, body: { reason?: string; quote?: unknown } | null | undefined): void {
+  if (status === 409 && body?.reason === "quote_expired") throw new QuoteExpired(asPrice<CloudQuote>(body.quote));
+}
+
 export interface CheckoutOrder {
   razorpay_order_id: string;
   razorpay_key_id: string;
@@ -63,7 +68,7 @@ async function postJSON<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 409 && data?.reason === "quote_expired") throw new QuoteExpired(asPrice<CloudQuote>(data.quote));
+  refuseExpired(res.status, data);
   if (!res.ok) {
     throw new Error(data?.msg || `Request failed (${res.status})`);
   }

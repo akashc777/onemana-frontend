@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { QuoteExpired } from "./api";
 import { portalApi, PortalAuthError } from "./portalApi";
 
 // The backend answers every portal list as {"data": [...], "status": "success"}
@@ -87,6 +88,15 @@ describe("one place for every portal request", () => {
     await expect(portalApi.setAddress("i-1", "acme", "v2")).rejects.toThrow("Could not set that address.");
     record({ status: "success" });
     await expect(portalApi.addStorage("i-1")).rejects.toThrow("The purchase could not be started.");
+    // Another size is asked for by its quote alone; one no longer held comes back as such, with the new one.
+    const seen = record({ data: { detail: "Changing to 60 people." } });
+    expect(await portalApi.changePlan("s-1", { quote_id: "q1" })).toEqual({ detail: "Changing to 60 people.", checkout: undefined });
+    expect(JSON.parse(String(seen[0]!.init?.body))).toEqual({ quote_id: "q1" });
+    const quote = { live: true, people: 60, regions: [], price_paise: null, reason: "out_of_stock" };
+    record({ msg: "That price is not held any more.", reason: "quote_expired", quote }, 409);
+    const refused = await portalApi.changePlan("s-1", { quote_id: "q1" }).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(QuoteExpired);
+    expect((refused as QuoteExpired).quote).toMatchObject({ people: 60, reason: "out_of_stock" });
   });
 
   it("never fails a sign-out", async () => {

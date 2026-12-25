@@ -2,6 +2,7 @@
 // Auth is a passwordless email code that mints an httpOnly session cookie, so
 // every request is sent with credentials. There is no token in JS.
 
+import { refuseExpired } from "./api";
 import { site } from "./site";
 import type { Order, Invoice } from "./adminApi";
 
@@ -40,6 +41,10 @@ export interface PortalSubscription {
   switch_options?: string[];
   /** A switch already scheduled for the end of the cycle, in words. */
   pending_label?: string;
+  /** A whole sentence sent in place of pending_label, while the store is still finding out whether a change was made. */
+  pending_note?: string;
+  /** Bought at a live price: another number of people or period is a new quote (ChangeSize), not one of switch_options. */
+  can_change_size?: boolean;
   status: string;
   seats: number;
   next_due_date: string | null;
@@ -50,6 +55,12 @@ export interface PortalSubscription {
   /** Offers a new card or payment method for the next renewal. */
   can_change_card?: boolean;
   created_at: string;
+}
+
+/** What a change of plan or size did, in the store's sentence. */
+export interface PlanChange {
+  detail: string;
+  checkout?: PortalCheckout;
 }
 
 /** A managed workspace: the thing a Cloud subscription actually buys. */
@@ -149,7 +160,7 @@ export class PortalAuthError extends Error {
   }
 }
 
-type Envelope<T> = { data?: T; msg?: string };
+type Envelope<T> = { data?: T; msg?: string; reason?: string; quote?: unknown };
 
 /** How a request is sent. `signedOut` marks the calls made before there is a
  *  session (asking for a code, verifying it, signing out), where a 401 is the
@@ -179,6 +190,7 @@ async function call<T>(
 ): Promise<Envelope<T>> {
   const res = await send(path, init);
   const env = (await res.json().catch(() => ({}))) as Envelope<T>;
+  refuseExpired(res.status, env);
   if (!res.ok) throw new Error(env?.msg || (typeof fallback === "string" ? fallback : fallback(res.status)));
   return env;
 }
@@ -265,11 +277,12 @@ export const portalApi = {
     return env.data;
   },
 
-  /** Change a subscription's plan; returns what was done, and a checkout when the
-   *  customer must confirm a replacement (UPI Autopay, eMandate). */
-  async changePlan(id: string, to: string): Promise<{ detail: string; checkout?: PortalCheckout }> {
+  /** Change a subscription's plan, or its size to the price a quote holds; returns
+   *  what was done, and a checkout when the customer must confirm a replacement
+   *  (UPI Autopay, eMandate). Throws QuoteExpired when that price is not held any more. */
+  async changePlan(id: string, to: string | { quote_id: string }): Promise<PlanChange> {
     const env = await call<{ detail?: string; checkout?: PortalCheckout }>(
-      `/subscription/${id}/billing`, post({ to }), "The change could not be made.");
+      `/subscription/${id}/billing`, post(typeof to === "string" ? { to } : to), "The change could not be made.");
     return { detail: env?.data?.detail || "Plan changed.", checkout: env?.data?.checkout };
   },
 

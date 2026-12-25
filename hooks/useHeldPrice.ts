@@ -17,9 +17,10 @@ const good = (q: CloudQuote | null, c: CloudChoice): q is CloudQuote => !!q && a
  * only; beginning the form holds it for half an hour. Nobody pays a sum they
  * have not seen: when the held price has run out, or the store refuses it,
  * the new one goes through only if it is the same deal, and is otherwise
- * shown beside the old and waits for the buyer to accept it.
+ * shown beside the old and waits for the buyer to accept it. `keep` holds the
+ * quote over a reload of the page.
  */
-export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => void, first: CloudPrice | null, on: boolean, onFixed: (p: Pricing) => void) {
+export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => void, first: CloudPrice | null, on: boolean, onFixed: (p: Pricing) => void, keep = true) {
   const live = useCloudPrice(choice, first, on);
   const now = useNow(10000);
   const [begun, setBegun] = useState(false);
@@ -74,7 +75,7 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
 
   // A reload of the same link takes up the quote this tab holds.
   useEffect(() => {
-    if (!on) return;
+    if (!on || !keep) return;
     try {
       const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { id: string; choice: CloudChoice; link: string } | null;
       if (!kept?.id || kept.link !== window.location.search) return;
@@ -93,13 +94,13 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
   useEffect(() => {
-    if (!mine) return;
+    if (!mine || !keep) return;
     try {
       sessionStorage.setItem(KEPT, JSON.stringify({ id: mine.quote_id, choice: { people, region, period }, link: window.location.search }));
     } catch {
       // As above.
     }
-  }, [mine, people, region, period]);
+  }, [mine, keep, people, region, period]);
 
   /** The id to pay with, or null when there is a new price or none to look at first. */
   async function ready(): Promise<string | null> {

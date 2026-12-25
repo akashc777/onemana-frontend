@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { changesNow, switchConfirm, switchLabel } from "./billingSwitch";
+import { changesNow, sizeConfirm, switchConfirm, switchLabel } from "./billingSwitch";
+import type { CloudPrice } from "./cloudPrice";
 import { defaultPricing } from "./pricing";
 import { regionFor } from "./visitorCurrency";
 
@@ -41,6 +42,19 @@ describe("plan change words", () => {
     expect(down).toContain("Nothing is charged");
     expect(down).toContain("not refunded");
     expect(switchConfirm("monthly", "onecamp_cloud_team_yearly", p, null)).toContain("the paid year ends");
+    // At a live price: the page doesn't know the present price, so it says the rule; the country is named wherever a server may change.
+    const q = { people: 60, period: "month", server_region: { code: "gb", name: "United Kingdom" } } as CloudPrice;
+    const month = { plan_code: "onecamp_cloud_team", seats: 30 };
+    const bigger = sizeConfirm(q, month, "₹25,500 a month");
+    expect(bigger).toContain("The new price is ₹25,500 a month.");
+    expect(bigger).toContain("that one stands in the United Kingdom");
+    expect(bigger).toContain("If that is more than you pay now, it starts now and Razorpay charges the difference for the rest of this month.");
+    expect(bigger).toContain("we do not offer refunds");
+    const yearly = sizeConfirm({ ...q, people: 30, period: "year" }, month, "₹2,80,500 a year");
+    expect(yearly).toContain("Your workspace stays on the server it has.");
+    expect(yearly).toContain("when your paid month ends. Nothing is charged until then");
+    expect(yearly).not.toContain("United Kingdom");
+    expect(sizeConfirm(q, { ...month, plan_code: "onecamp_cloud_team_yearly" }, "₹25,500 a month")).toContain("when your paid year ends");
   });
 
   // The estimate beside a price is in the reader's money, as on every other

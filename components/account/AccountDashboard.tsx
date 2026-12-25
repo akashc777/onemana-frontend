@@ -6,15 +6,18 @@ import { PLAN } from "@/lib/plans";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import Script from "next/script";
 import { changesNow, switchConfirm, switchLabel } from "@/lib/billingSwitch";
+import { QuoteExpired } from "@/lib/api";
+import { cloudLive } from "@/lib/cloudPrice";
 import { openSubscriptionCheckout } from "@/lib/razorpayCheckout";
 import { cloudCheckoutDescription, cloudPlanCode } from "@/lib/paymentTerms";
 import { defaultPricing, type Pricing } from "@/lib/pricing";
 import { livePricing } from "@/hooks/useDayPricing";
-import { portalApi, type PortalInstance, type PortalOverview, type PortalSubscription, type Invoice } from "@/lib/portalApi";
+import { portalApi, type PlanChange, type PortalInstance, type PortalOverview, type PortalSubscription, type Invoice } from "@/lib/portalApi";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { formatINR, formatDate, formatDay } from "@/lib/format";
 import { subscriptionTone } from "@/lib/instanceState";
 import { WorkspaceSection } from "./WorkspaceSection";
+import { ChangeSize, type SizeOrder } from "./ChangeSize";
 import { useConfirm } from "./ConfirmSheet";
 import { CopyField, StatusDot, SummaryTile, glyphs } from "./AccountParts";
 import { SpotWelcome } from "@/components/ui/graphics/spots";
@@ -427,6 +430,9 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
   const [pricing, setPricing] = useState<Pricing>(defaultPricing);
   const region = useVisitorRegion();
   const [confirm, confirmSheet] = useConfirm();
+  // The subscription whose number of people is being changed.
+  const [sizing, setSizing] = useState("");
+  const sizeId = useId();
   useEffect(() => {
     let alive = true;
     livePricing().then((p) => { if (alive) setPricing(p); }).catch(() => {});
@@ -440,23 +446,39 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
       yes: changesNow(to, s.plan_code) ? "Go ahead" : "Schedule it",
     };
     if (!(await confirm(ask))) return;
-    setBusy(s.id, `switch:${to}`);
+    await change(s, `switch:${to}`, () => portalApi.changePlan(s.id, to), cloudCheckoutDescription(planCodeFor(to)));
+  }
+
+  /** To the price a quote holds. A refused quote goes through once more only as the same deal; else the new price is on the card to accept. */
+  function changeSize(s: PortalSubscription, order: SizeOrder) {
+    const at = (quote_id: string) => portalApi.changePlan(s.id, { quote_id });
+    return change(s, "size", () => at(order.quote_id).catch(async (err: unknown) => {
+      if (!(err instanceof QuoteExpired)) throw err;
+      const id = await order.renew(err.quote);
+      return id ? at(id) : null;
+    }), order.description);
+  }
+
+  /** Makes a change and says what the store did. Null: nothing was changed, and the page says why already. */
+  async function change(s: PortalSubscription, action: string, send: () => Promise<PlanChange | null>, buying: string) {
+    setBusy(s.id, action);
     const done = async (detail: string) => {
       setNote((n) => ({ ...n, [s.id]: detail }));
+      setSizing("");
       setSubs(await portalApi.subscriptions());
       onChanged();
     };
     try {
-      const res = await portalApi.changePlan(s.id, to);
-      if (!res.checkout) {
-        await done(res.detail);
+      const res = await send();
+      if (!res?.checkout) {
+        if (res) await done(res.detail);
         setBusy(null);
         return;
       }
       // A UPI or eMandate subscription cannot change in place: the customer
       // confirms the new plan in Razorpay's window.
       setNote((n) => ({ ...n, [s.id]: res.detail }));
-      openSubscriptionCheckout(res.checkout, cloudCheckoutDescription(planCodeFor(to)), {
+      openSubscriptionCheckout(res.checkout, buying, {
         paid: () => {
           setBusy(null);
           window.setTimeout(() => void done("Thank you. The new plan takes over as described; this page updates within a minute."), 8000);
@@ -567,7 +589,10 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
                   ? `Next payment on ${formatDay(s.next_due_date)}.`
                   : "Active."}
           </p>
-          {s.pending_label && (
+          {s.pending_note ? (
+            // The store's whole sentence, unless the answer just given below says it already.
+            !note[s.id]?.includes(s.pending_note) && <p className="mt-1 text-caption text-muted-foreground">{s.pending_note}</p>
+          ) : s.pending_label && (
             <p className="mt-1 text-caption text-muted-foreground">
               Switches to {s.pending_label.toLowerCase()} on {s.next_due_date ? formatDay(s.next_due_date) : "the next renewal"}.
             </p>
@@ -586,6 +611,18 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
                   <BusyWords on={running(s, `switch:${to}`)} busy="Working…">{switchLabel(to, s.plan_code, pricing)}</BusyWords>
                 </button>
               ))}
+            {s.can_change_size && cloudLive(pricing) && (
+              <button
+                onClick={() => setSizing(sizing === s.id ? "" : s.id)}
+                disabled={waiting}
+                aria-expanded={sizing === s.id}
+                aria-controls={sizing === s.id ? sizeId : undefined}
+                aria-busy={running(s, "size") || undefined}
+                className={`${secondary} ${held(running(s, "size"))}`}
+              >
+                <BusyWords on={running(s, "size")} busy="Working…">Change the number of people</BusyWords>
+              </button>
+            )}
             {s.can_cancel ? (
               <button
                 onClick={() => cancel(s)}
@@ -608,6 +645,10 @@ function SubscriptionTab({ initial, onChanged }: { initial: PortalSubscription[]
               <span className="text-caption text-muted-foreground">Cancellation scheduled</span>
             ) : null}
           </div>
+
+          {s.can_change_size && sizing === s.id && cloudLive(pricing) && (
+            <ChangeSize id={sizeId} sub={s} pricing={pricing} onFixed={setPricing} disabled={waiting} confirm={confirm} onOrder={(order) => changeSize(s, order)} />
+          )}
 
           {note[s.id] && (
             <p role="status" className="mt-3 text-small text-foreground/80">
