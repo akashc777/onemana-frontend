@@ -5,7 +5,7 @@ This page covers OneCamp Cloud, the workspace we run for you, and says where the
 - Each Cloud workspace has a server of its own, rented from OVHcloud.
 - We are a company in Bengaluru, India. We hold an admin account on that server, so we can reach what is on it.
 - Databases are backed up every night. Uploaded files are not.
-- We hold no security certificate, such as SOC 2 or ISO 27001.
+- We hold no security certificate, such as SOC&nbsp;2 or ISO&nbsp;27001.
 - We have not published a data processing agreement.
 
 ### Where your data is
@@ -67,7 +67,7 @@ Deleting something hides it. Files and recordings are removed for good only afte
 
 ### AI
 
-Setting up a Cloud workspace also starts an AI model on your own server. An admin can block every outside AI address, and the block is checked each time a connection opens.
+Setting up a Cloud workspace also starts an AI model on that workspace’s server. An admin can block every outside AI address, and the block is checked each time a connection opens.
 
 ### Report a weakness
 
