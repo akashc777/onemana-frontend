@@ -16,7 +16,7 @@ export interface MoneyBack {
   state: string;
   /** The day it goes back if no server has come; none once that day is over. */
   by?: string;
-  /** In the smallest unit of the currency that was charged. */
+  /** All that was charged, in the currency's smallest unit; a part of it may have gone back before the rest. */
   sum?: number;
   currency?: string;
   at?: string;
@@ -57,14 +57,14 @@ export const endingPaysBack = (w: { subscription_id?: string | null; live_at?: s
     : "";
 
 const sumWords = ({ sum, currency = "INR" }: MoneyBack) =>
-  !sum
-    ? "everything you paid"
-    : (currency === "INR" ? formatINR(sum) : new Intl.NumberFormat("en-US", { style: "currency", currency }).format(sum / 100)).replace(/\.00$/, "");
+  "everything you paid" +
+  (sum ? ` (${(currency === "INR" ? formatINR(sum) : new Intl.NumberFormat("en-US", { style: "currency", currency }).format(sum / 100)).replace(/\.00$/, "")})` : "");
 
 /** What the account says of it; nothing for a state this page doesn't know. */
 export function moneyBackLine(m: MoneyBack | undefined): string {
   if (m?.state === "due" && m.by) return `If your server isn't ready by ${formatDay(m.by)}, we send back everything you paid. You don't have to ask.`;
   if (m?.state === "due") return "No working server came in time, so we're sending back everything you paid. You don't have to ask.";
-  const sent = m?.state === "done" && m.at ? `we sent back ${sumWords(m)} on ${formatDay(m.at)}` : m?.state === "sent" || m?.state === "done" ? `we've sent back ${sumWords(m)}` : "";
-  return sent && `No working server came in time, so ${sent}. Your bank usually shows it within 5 to 7 working days. Your subscription has ended and nothing more is charged.`;
+  if (m?.state !== "sent" && m?.state !== "done") return "";
+  const sent = m.at ? `we sent back ${sumWords(m)} on ${formatDay(m.at)}` : `we've sent back ${sumWords(m)}`;
+  return `No working server came in time, so ${sent}. Your bank usually shows it within 5 to 7 working days. Your subscription has ended and nothing more is charged.`;
 }

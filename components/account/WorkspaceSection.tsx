@@ -92,6 +92,8 @@ export function WorkspaceSection({
   const waiting = instances.filter((i) => !i.terminal && i.state !== "live");
   // Past its day, a set-up that is running may still finish: nothing is said until it has, or has been ended.
   const back = subscriptions.filter(({ money_back: m }) => moneyBackLine(m) && (m?.state !== "due" || (!m.by && waiting.length === 0)));
+  // Of several that went back only the newest offers to order again: one button, not one for each.
+  const newest = back.reduce((a, s) => (s.created_at > a.created_at ? s : a), back[0]);
   if (onItsWay) {
     return (
       <section className="mb-10 flex items-center gap-5 rounded-2xl bg-card shadow-e1 p-5 sm:p-6">
@@ -131,7 +133,7 @@ export function WorkspaceSection({
         {back.map((s) => (
           <div key={s.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <p className="min-w-0 text-small text-foreground sm:flex-1">{moneyBackLine(s.money_back)}</p>
-            {instances.every((i) => i.terminal) && (
+            {s === newest && instances.every((i) => i.terminal) && (
               <Link href={cloudBuyHref((["yearly", "business"] as const).find((b) => cloudPlanCode(b) === s.plan_code) ?? "monthly")} className={buttonClasses("ghost", "md", "max-sm:w-full")}>
                 Order again
               </Link>
