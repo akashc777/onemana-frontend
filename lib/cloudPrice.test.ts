@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { answers, asPrice, besideTools, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, heldWords, liveCheckoutDescription, liveOffers, machineLine, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { answers, asPrice, besideTools, WAIT_KEEPS, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, fetchCloudPrice, heldWords, joinWait, liveCheckoutDescription, liveOffers, machineLine, noPriceWords, notLoadedWords, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
 import { atLivePrices, faqs } from "./content";
 import { planOptions } from "./plans";
 import { defaultPricing } from "./pricing";
 
 const live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s100", people_to: 100, price_paise: 2550000, region_name: "Canada" }, { code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] };
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("the live Cloud price", () => {
   it("is shown only when the store says it is on", () => {
@@ -37,7 +39,7 @@ describe("the live Cloud price", () => {
     expect(choiceFromParams({ people: "x", region: "<b>", period: "week" })).toEqual({ people: 30, region: "any", period: "month" });
   });
 
-  it("refuses an answer that is not a price, and says plainly what one is", () => {
+  it("refuses an answer that is not a price, and says plainly what one is", async () => {
     const p = priceFromSizes(live, 30) as CloudPrice;
     expect(asPrice({ ...p, price_paise: null })).toBeNull();
     expect(asPrice({ ...p, price_paise: null, reason: "out_of_stock" })?.reason).toBe("out_of_stock");
@@ -47,6 +49,25 @@ describe("the live Cloud price", () => {
     expect([answers(p, { people: 30, region: "any", period: "month" }), answers(p, { people: 31, region: "any", period: "month" }), answers(p, { people: 30, region: "ca", period: "month" })]).toEqual([true, false, false]);
     expect(machineLine({ ...p, server_region: { code: "uk", name: "United Kingdom" } })).toBe("A server of your own in the United Kingdom, in stock now.");
     expect([readLine(live.read_at, null), readLine(live.read_at, Date.parse(live.read_at) + 180000)]).toEqual(["Read from our supplier at 06:00 UTC.", "Read from our supplier 3 minutes ago."]);
+    // No answer is said in words, and the store's limit on asking names the wait.
+    const choice = { people: 30, region: "any", period: "month" } as const;
+    const store = (status: number, body: unknown = {}) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
+    const said: string[] = [];
+    for (const status of [429, 503]) {
+      store(status);
+      said.push(await fetchCloudPrice(choice).then(() => "a price", notLoadedWords));
+    }
+    expect(said).toEqual(["Many prices were asked for in a short time. Wait a minute.", "The live price did not load."]);
+    // The wait list: on it only when the store says so, and otherwise the store's own reason.
+    const joined: string[] = [];
+    for (const [status, msg] of [[200, ""], [400, "That does not look like an email address."], [503, "Not saved."], [429, "too many requests"], [409, ""]] as const) {
+      store(status, { ok: status === 200, msg });
+      joined.push(await joinWait("kim@example.com", choice));
+    }
+    expect(joined).toEqual(["", "That does not look like an email address.", "Not saved.", "That didn't work just now. Try again in a minute.", "This list is closed. Load the page again to see today's price."]);
+    // What an address is kept for is said once, beside the field.
+    expect(WAIT_KEEPS).toMatch(/once.*then delete your address/);
+    for (const reason of ["out_of_stock", "not_read"] as const) expect(noPriceWords(reason, choice).text).not.toMatch(/email|write/i);
   });
 
   it("says where one of the tools alone costs less", () => {

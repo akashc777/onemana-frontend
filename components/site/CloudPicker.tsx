@@ -12,7 +12,7 @@ import { useDayPricing } from "@/hooks/useDayPricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { useNow } from "@/hooks/useCloudPrice";
 import {
-  MOST_PEOPLE, USUAL_PEOPLE, besideTools, chargedOf, chargedPaise, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
+  MOST_PEOPLE, USUAL_PEOPLE, WAIT_KEEPS, besideTools, chargedOf, chargedPaise, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
   type CloudChoice, type CloudLive, type CloudPeriod, type CloudPrice, type NoPrice,
 } from "@/lib/cloudPrice";
 import { FREE_SEATS } from "@/lib/freePlan";
@@ -161,7 +161,8 @@ export function LivePrice({ pricing, price, asking, people, why }: { pricing: Pr
 /** No price: why, the countries that do have a server, and the wait list. */
 export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void }) {
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState<"" | "sending" | "yes" | "no">("");
+  const [sent, setSent] = useState<"" | "sending" | "yes">("");
+  const [wrong, setWrong] = useState("");
   const words = noPriceWords(price.reason as NoPrice, choice, price.region?.code === "any" ? undefined : price.region?.name);
   const others = price.regions.filter((r) => r.code !== choice.region);
   return (
@@ -183,24 +184,31 @@ export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pric
       {price.reason === "too_many_people" ? (
         <a href="mailto:support@onemana.dev" className="link mt-3 inline-flex min-h-11 items-center">support@onemana.dev</a>
       ) : sent === "yes" ? (
-        <p role="status" className="mt-3 text-small text-foreground">Thank you. We write when there is a server.</p>
+        <p role="status" className="mt-3 text-small text-foreground">Thank you. {WAIT_KEEPS}</p>
       ) : (
-        <div className="mt-3 grid gap-3">
-          <Field label="Your email" error={sent === "no" ? { id: "cloud-wait-error", text: "That did not go through. Please check the address and try again." } : null}>
-            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="ui-field w-full" />
-          </Field>
-          <Button
-            type="button"
-            disabled={sent === "sending"}
-            onClick={async () => {
-              if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setSent("no");
-              setSent("sending");
-              setSent((await joinWait(email.trim(), choice)) ? "yes" : "no");
-            }}
-          >
-            Tell me when there is one
-          </Button>
-        </div>
+        <form
+          noValidate
+          className="mt-3 grid gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (sent === "sending") return;
+            if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setWrong("That does not look like an email address.");
+            setWrong("");
+            setSent("sending");
+            const words = await joinWait(email.trim(), choice);
+            setWrong(words);
+            setSent(words ? "" : "yes");
+          }}
+        >
+          <div>
+            <Field label="Your email" error={wrong ? { id: "cloud-wait-error", text: wrong } : null}>
+              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={wrong ? true : undefined} aria-describedby={wrong ? "cloud-wait-error cloud-wait-keeps" : "cloud-wait-keeps"} className="ui-field w-full" />
+            </Field>
+            {/* Always there, beside an error too: it says what the address is kept for. */}
+            <span id="cloud-wait-keeps" className={FIELD_HINT}>{WAIT_KEEPS}</span>
+          </div>
+          <Button type="submit" disabled={sent === "sending"}>Tell me when there is one</Button>
+        </form>
       )}
     </div>
   );

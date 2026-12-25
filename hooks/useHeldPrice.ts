@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCloudPrice, useNow } from "@/hooks/useCloudPrice";
-import { answers, askQuote, fetchQuote, quoteOutcome, type CloudChoice, type CloudPrice, type CloudQuote } from "@/lib/cloudPrice";
+import { answers, askQuote, fetchQuote, notLoadedWords, quoteOutcome, type CloudChoice, type CloudPrice, type CloudQuote } from "@/lib/cloudPrice";
 
 /** Where a tab keeps its quote, so a reload keeps the price. */
 const KEPT = "cloud-quote";
@@ -26,7 +26,7 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
   const [changed, setChanged] = useState<{ was: CloudPrice; now: CloudQuote } | null>(null);
   const [gone, setGone] = useState<CloudQuote | null>(null);
   const [checking, setChecking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const asked = useRef("");
   const { people, region, period } = choice;
   const key = `${people}|${region}|${period}`;
@@ -36,7 +36,7 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     asked.current = "";
     setChanged(null);
     setGone(null);
-    setFailed(false);
+    setFailed("");
     setQuote((q) => (q && answers(q, { people, region, period }) ? q : null));
   }, [people, region, period]);
 
@@ -44,6 +44,8 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
   const fresh = live.price && answers(live.price, choice) ? live.price : null;
   const price: CloudPrice | null = mine ?? gone ?? fresh ?? (live.failed && !live.asking ? null : live.price);
   const settled = mine ?? fresh;
+  // The page's own price may still be there to read, but the store did not confirm it: nothing is sold on it.
+  const lost = failed || (mine ? "" : live.failed);
 
   /** Takes a quote against the price on the page: its id when it is the same deal, null when the buyer must look first. */
   const take = useCallback((q: CloudQuote | null, was: CloudPrice | null): string | null => {
@@ -99,11 +101,11 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     if (changed || checking || !settled?.price_paise) return null;
     if (good(mine, choice)) return mine.quote_id;
     setChecking(true);
-    setFailed(false);
+    setFailed("");
     try {
       return take(await askQuote(choice), settled);
-    } catch {
-      setFailed(true);
+    } catch (why) {
+      setFailed(notLoadedWords(why));
       return null;
     } finally {
       setChecking(false);
@@ -115,16 +117,16 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     changed,
     checking,
     asking: live.asking && !mine,
-    /** The price could not be read or held just now. */
-    failed: failed || (live.failed && !mine),
+    /** Why the price could not be read or held just now, in words; "" when it was. */
+    failed: lost,
     retry: () => {
-      setFailed(false);
+      setFailed("");
       live.retry();
     },
     /** When the held price ends, and whether it has. */
     until: mine?.held_until ?? "",
     over: !!mine && now !== null && Date.parse(mine.held_until) <= now,
-    canPay: !!settled?.price_paise && !changed && !gone && !checking,
+    canPay: !!settled?.price_paise && !changed && !gone && !checking && !lost,
     begin: () => setBegun(true),
     ready,
     /** The store refused the quote and sent a new one: the same rule. */

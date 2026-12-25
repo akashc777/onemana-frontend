@@ -185,8 +185,17 @@ export function asPrice<T extends CloudPrice>(json: unknown): T | null {
   return sold || body.reason ? body : null;
 }
 
+/** The store takes so many questions a minute from one place. */
+class AskedTooOften extends Error {}
+
+/** Why the page has no price to show, in the buyer's words. */
+export function notLoadedWords(why: unknown): string {
+  return why instanceof AskedTooOften ? "Many prices were asked for in a short time. Wait a minute." : "The live price did not load.";
+}
+
 async function ask<T extends CloudPrice>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${site.backendUrl}${PATH}${path}`, init);
+  if (res.status === 429) throw new AskedTooOften();
   const price = asPrice<T>(await res.json().catch(() => null));
   // 409 carries the same body with the reason there is no price.
   if (!price || (!res.ok && res.status !== 409)) throw new Error("no answer");
@@ -209,10 +218,20 @@ export function fetchQuote(id: string): Promise<CloudQuote> {
   return ask<CloudQuote>(`/quote/${encodeURIComponent(id)}`);
 }
 
-/** Puts an address on the wait list. The answer never says whether it was known. */
-export async function joinWait(email: string, c: CloudChoice): Promise<boolean> {
+/** What the wait list does with an address, said beside the field that takes it. */
+export const WAIT_KEEPS = "We write to you once, when such a server is there, and then delete your address.";
+
+/**
+ * Puts an address on the wait list. Answers "" once it is there, and otherwise
+ * what is wrong: the store's own words for an address it refuses or cannot
+ * save. The store never says whether an address was known.
+ */
+export async function joinWait(email: string, c: CloudChoice): Promise<string> {
   const res = await fetch(`${site.backendUrl}${PATH}/wait`, post({ email, people: c.people, region: c.region })).catch(() => null);
-  return !!res?.ok;
+  if (res?.ok) return "";
+  if (res?.status === 409) return "This list is closed. Load the page again to see today's price.";
+  const said = res && (res.status === 400 || res.status === 503) ? ((await res.json().catch(() => null)) as { msg?: string } | null)?.msg : "";
+  return said || "That didn't work just now. Try again in a minute.";
 }
 
 /** Whether two answers are the same thing to a buyer: the sum, the period, the size and the country. */
@@ -263,9 +282,9 @@ export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: stri
   if (reason === "out_of_stock")
     return {
       title: countryName ? `No server ${inCountry(countryName)} right now` : "No server of this size right now",
-      text: "Leave your email and we write when there is one. No price is promised for a wait.",
+      text: "When there is one, its price may be another than today's.",
     };
-  return { title: "We can't confirm a server right now", text: "Our supplier has not answered for a while. Leave your email and we write when we can sell again." };
+  return { title: "We can't confirm a server right now", text: "Our supplier has not answered for a while, so there is no price we can promise." };
 }
 
 /** What the payment window says is being bought. */

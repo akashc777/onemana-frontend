@@ -34,10 +34,10 @@ export function CloudSection({ pricing, live }: { pricing: Pricing; live: CloudL
             {shown && (shown.price_paise ? <LivePrice pricing={pricing} price={shown} asking={asking} people={choice.people} /> : <NoPriceNow pricing={pricing} price={shown} choice={choice} onChange={setChoice} />)}
             {failed && (
               <p role="status" className="m-0 text-small text-foreground">
-                The live price did not load. <button type="button" onClick={retry} className="link">Try again</button>
+                {failed} <button type="button" onClick={retry} className="link">Try again</button>
               </p>
             )}
-            {shown?.price_paise && <ButtonLink href={buyHref(choice)} variant="brand" className="justify-self-start max-sm:w-full">{PLAN.cloud.cta}</ButtonLink>}
+            {shown?.price_paise && <ButtonLink href={buyHref(choice)} variant="brand" size="xl" className="justify-self-start max-sm:w-full">{PLAN.cloud.cta}</ButtonLink>}
             {!small && <CloudBeside pricing={pricing} price={shown} people={choice.people} />}
           </div>
         </div>

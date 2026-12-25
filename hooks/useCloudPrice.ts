@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fetchCloudPrice, type CloudChoice, type CloudPrice } from "@/lib/cloudPrice";
+import { fetchCloudPrice, notLoadedWords, type CloudChoice, type CloudPrice } from "@/lib/cloudPrice";
 
-/** How long after the last key the store is asked. */
-const SETTLE_MS = 250;
+/** How long a choice rests before the store is asked: a number typed or stepped to is asked for once. */
+const SETTLE_MS = 500;
 
 /**
  * The live price for a choice. The store is asked once the choice has
@@ -14,7 +14,8 @@ const SETTLE_MS = 250;
 export function useCloudPrice(choice: CloudChoice, first: CloudPrice | null, on = true) {
   const [price, setPrice] = useState<CloudPrice | null>(first);
   const [asking, setAsking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /** Why there is no answer, in words; "" while there is one. */
+  const [failed, setFailed] = useState("");
   const [again, setAgain] = useState(0);
   const opened = useRef(false);
   const { people, region, period } = choice;
@@ -28,12 +29,12 @@ export function useCloudPrice(choice: CloudChoice, first: CloudPrice | null, on 
         fetchCloudPrice({ people, region, period }, stop.signal)
           .then((p) => {
             setPrice(p);
-            setFailed(false);
+            setFailed("");
             setAsking(false);
           })
-          .catch(() => {
+          .catch((why) => {
             if (stop.signal.aborted) return;
-            setFailed(true);
+            setFailed(notLoadedWords(why));
             setAsking(false);
           });
       },

@@ -177,6 +177,11 @@ export function BuyCheckout({
   const [wanted, setWanted] = useState<CloudChoice>(initialChoice ?? choiceFromParams({}));
   const held = useHeldPrice(wanted, setWanted, live && wanted.region === "any" && wanted.period === "month" ? priceFromSizes(live, wanted.people) : null, !!live);
 
+  // Asking the store to hold or confirm the price is part of paying: the button says so.
+  const paying = busy || (!!live && held.checking);
+  // The rupees on the payment window; none while a live price cannot be read.
+  const onWindow = live ? (held.price?.price_paise ? chargedOf(held.price, isIndia) / 100 : 0) : isCloud ? price.inr : pricing.lifetime_inr;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     // Every field that needs fixing says so at once, each under itself.
@@ -502,7 +507,7 @@ export function BuyCheckout({
               <p key={country} className="fx-fade flex gap-2.5 rounded-ctl bg-muted px-3.5 py-3 text-small text-foreground ring-1 ring-inset ring-border">
                 <Icon name="info" className="mt-0.5 text-camp-sky" />
                 <span>
-                Razorpay shows the amount in rupees ({fmtINR(isCloud ? price.inr : pricing.lifetime_inr)}). Your bank may ask you to
+                Razorpay shows the amount in rupees{onWindow ? ` (${fmtINR(onWindow)})` : ""}. Your bank may ask you to
                 approve a payment to an Indian company; that&apos;s expected.
                 </span>
               </p>
@@ -534,9 +539,9 @@ export function BuyCheckout({
                 first word and the words centre as one. Busy, "Processing…"
                 sits over the label made invisible: the button keeps its
                 height (two lines stay two lines) and nothing under it jumps. */}
-            <Button type="submit" disabled={busy || (!!live && !held.canPay)} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance">
+            <Button type="submit" disabled={paying || (!!live && !held.canPay)} variant="brand" size="xl" className="w-full min-w-0 whitespace-normal text-balance">
               <span className="grid min-w-0 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
-                <span aria-hidden={busy || undefined} className={busy ? "invisible" : undefined}>
+                <span aria-hidden={paying || undefined} className={paying ? "invisible" : undefined}>
                   <PayLock />
                   {live
                     ? held.price?.price_paise
@@ -550,7 +555,7 @@ export function BuyCheckout({
                       ? `Pay ${isIndia ? fmtINR(pricing.lifetime_inr) : fmtUSD(pricing.lifetime_usd)} & get your key`
                       : `Pay ${priceWithEstimate(pricing, pricing.lifetime_inr, region)} and get your key`}
                 </span>
-                {busy && (
+                {paying && (
                   <span>
                     <PayLock />
                     Processing…

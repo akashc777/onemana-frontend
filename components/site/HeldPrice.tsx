@@ -42,7 +42,7 @@ export function HeldNote({ pricing: page, held }: { pricing: Pricing; held: Held
   if (held.failed)
     return (
       <p role="alert" className="m-0 text-small text-foreground">
-        The live price did not load, so nothing can be paid yet. <button type="button" onClick={held.retry} className="link">Try again</button>
+        {held.failed} Nothing can be paid yet. <button type="button" onClick={held.retry} className="link">Try again</button>
       </p>
     );
   if (!price?.price_paise) return price ? <p role="status" className="m-0 text-small text-foreground">There is no server for this choice right now, so nothing can be paid.</p> : null;

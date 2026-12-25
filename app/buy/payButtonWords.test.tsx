@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react"
+import { act, type ComponentProps } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -49,12 +49,12 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function mount() {
+async function mount(props: Partial<ComponentProps<typeof BuyCheckout>> = {}) {
   const host = document.createElement("div")
   document.body.appendChild(host)
   root = createRoot(host)
   await act(async () =>
-    root!.render(<BuyCheckout initialPlan="lifetime" initialBilling="monthly" initialPricing={defaultPricing} initialCountry="US" />),
+    root!.render(<BuyCheckout initialPlan="lifetime" initialBilling="monthly" initialPricing={defaultPricing} initialCountry="US" {...props} />),
   )
   return host
 }
@@ -99,5 +99,17 @@ describe("the pay button's words", () => {
     const holder = button.querySelector('[aria-hidden="true"]') as HTMLElement
     expect(holder.className).toMatch(/\binvisible\b/)
     expect(holder.textContent).toMatch(/^Pay .* and get your key$/)
+
+    // Cloud at a live price the store does not confirm: the button is off, as
+    // the words over it say, and the window's sum is the one on the button.
+    await act(async () => root?.unmount())
+    document.body.innerHTML = ""
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 502 })))
+    const cloud_live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] }
+    const live = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live }, initialChoice: { people: 30, region: "any", period: "month" } })
+    await act(async () => vi.waitFor(() => expect(live.textContent).toContain("The live price did not load. Nothing can be paid yet.")))
+    expect(pay(live).disabled).toBe(true)
+    expect(said(pay(live))).toMatch(/^Subscribe for ₹22,000/)
+    expect(live.textContent).toContain("Razorpay shows the amount in rupees (₹22,000).")
   })
 })
