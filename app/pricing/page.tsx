@@ -1,3 +1,4 @@
+import { moneyBackAnswer, moneyBackDays } from "@/lib/moneyBack";
 import type { Metadata } from "next";
 import { PlanBoxes } from "@/components/site/PlanBoxes";
 import { Questions } from "@/components/site/objects/parts";
@@ -30,7 +31,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * (#plans, where /buy's "Compare plans" lands).
  * Every amount comes from /onecamp/pricing; rupees are the price and dollars
  * an estimate. Nothing here offers a trial or a refund: the demo and the free
- * plan are how somebody tries it.
+ * plan are how somebody tries it. The policy's one exception, a Cloud workspace
+ * that gets no server, is said while the store promises it (lib/moneyBack).
  */
 export default async function PricingPage() {
   const pricing = await getPricing();
@@ -38,7 +40,7 @@ export default async function PricingPage() {
   const questions = [
     {
       q: "Is there a free trial, or a refund?",
-      a: `Neither. The live demo is the real product with sample data, and the free plan runs the same app on your own server for up to ${FREE_SEATS} people for as long as you like. Try both before you pay.`,
+      a: `Neither. The live demo is the real product with sample data, and the free plan runs the same app on your own server for up to ${FREE_SEATS} people for as long as you like. Try both before you pay.${moneyBackAnswer(moneyBackDays(pricing))}`,
     },
     {
       q: "What happens when we pass the free plan's limit?",

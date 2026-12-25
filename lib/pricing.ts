@@ -70,6 +70,8 @@ export interface Pricing {
   cloud_live?: CloudLive;
   /** Whether a server can be had for one more customer of each size (lib/cloudStock). Absent from an older store. */
   cloud_stock?: CloudStock;
+  /** Days within which a new Cloud workspace has its server or its money goes back (lib/moneyBack). 0 or absent: not promised. */
+  money_back_days?: number;
 }
 
 /** How long a new Cloud workspace takes; see setupEstimateFor. */

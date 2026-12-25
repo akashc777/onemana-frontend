@@ -93,6 +93,8 @@ export interface AdminInstance {
   created_at: string;
   updated_at: string;
   live_at?: string | null;
+  /** The subscription whose first charge made it; none for a test workspace. */
+  subscription_id?: string | null;
   /** Seats found by the daily sweep. null means never counted, which is not the
    *  same as zero, so both states have to survive the trip to the screen. */
   seats_total?: number | null;
@@ -1003,9 +1005,13 @@ export const adminApi = {
   recoverInstances: () => adminReq<{ recovered: number }>("/onecamp/admin/instances/recover", { method: "POST" }),
   // The latest walk of the buyer's path, or null.
   lastJourney: () => adminReq<JourneyReport | null>("/onecamp/admin/journey"),
-  // Erases a workspace now; confirm is its address, which the backend checks.
-  terminateInstance: (id: string, confirm: string) =>
-    adminReq<unknown>(`/onecamp/admin/instance/${encodeURIComponent(id)}/terminate`, { method: "POST", json: { confirm } }),
+  // Erases a workspace now; confirm is its address, which the backend checks. Back comes what was done, in the backend's words.
+  async terminateInstance(id: string, confirm: string): Promise<string> {
+    const res = await adminFetch(`/onecamp/admin/instance/${encodeURIComponent(id)}/terminate`, { method: "POST", json: { confirm } });
+    const data = (await res.json().catch(() => ({}))) as { msg?: string };
+    if (!res.ok) throw new Error(data?.msg || `Request failed (${res.status})`);
+    return data?.msg || "Workspace ended.";
+  },
   async verify(token: string): Promise<boolean> {
     const res = await fetch(`${site.backendUrl}/onecamp/admin/whoami`, {
       headers: { "X-Admin-Token": token },

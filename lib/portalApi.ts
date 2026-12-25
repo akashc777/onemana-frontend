@@ -2,6 +2,7 @@
 // Auth is a passwordless email code that mints an httpOnly session cookie, so
 // every request is sent with credentials. There is no token in JS.
 
+import type { MoneyBack } from "./moneyBack";
 import { NoServerError, refuseExpired } from "./api";
 import type { StockAnswer } from "./cloudStock";
 import { site } from "./site";
@@ -60,6 +61,8 @@ export interface PortalSubscription {
   /** Offers a new card or payment method for the next renewal. */
   can_change_card?: boolean;
   created_at: string;
+  /** Set while the workspace waits for its server, and once the money went back; see lib/moneyBack. */
+  money_back?: MoneyBack;
 }
 
 /** What a change of plan or size did, in the store's sentence. */

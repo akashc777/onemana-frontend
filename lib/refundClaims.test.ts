@@ -4,6 +4,8 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { legalPages } from "./legalPages"
+import { endingPaysBack, finalRule, moneyBackAnswer, moneyBackDays, moneyBackPromise, termsWithException } from "./moneyBack"
+import { defaultPricing } from "./pricing"
 
 /**
  * Marketing copy may not promise a refund the refund policy does not give.
@@ -121,11 +123,29 @@ describe("refund claims in customer-facing copy", () => {
             "customer-facing copy promises a refund the refund policy does not give. " +
                 "Either remove the claim, or change the policy first and then update this test.",
         ).toEqual([])
+
+        // The policy's one exception is said from one file, which says nothing at 0 days.
+        const saying = [...COPY_ROOTS, "components/account", "components/ui"].flatMap((root) => walk(root))
+            .filter((f) => !f.startsWith("content/legal/") && /\bwe(?:'ve|’ve| have| will|'ll)? (?:send|sent) (?:back|all|everything|your money)\b/i.test(stripComments(readFileSync(f, "utf8"))))
+        expect([...new Set(saying)]).toEqual(["lib/moneyBack.ts"])
+        for (const p of [{}, { money_back_days: 0 }, { money_back_days: -7 }, { money_back_days: 2.5 }, { money_back_days: 7, cloud_configured: false }]) {
+            const days = moneyBackDays({ ...defaultPricing, cloud_configured: true, ...p })
+            expect([days, moneyBackPromise(days), moneyBackAnswer(days), termsWithException("Payments are final.", days), finalRule(days), endingPaysBack({ subscription_id: "s1", state: "failed" }, days)], JSON.stringify(p))
+                .toEqual([0, "", "", "Payments are final.", "Payments are final.", ""])
+        }
+        // Beside the pricing page's "no", it says what it is the exception to.
+        expect(moneyBackAnswer(7)).toBe(" There is one exception to no refunds, for OneCamp Cloud: if we can't give you a working server within 7 days of your payment, we send all of it back.")
     })
 
     it("still has a published refund policy to check against", () => {
         // Without this, deleting the policy would make the test above pass by
         // vacuum rather than by compliance.
         expect(legalPages["refund-policy"]?.bodyHtml ?? "").not.toBe("")
+        // Its one exception stands beside the refusal, never in place of it:
+        // the ban above goes on working, and the pages have words to point at.
+        const words = (legalPages["refund-policy"]?.bodyHtml ?? "").replace(/<[^>]+>/g, " ").replace(/’|&#39;/g, "'")
+        expect(policyRefusesRefunds()).toBe(true)
+        expect(words).toContain("with one exception, for OneCamp Cloud")
+        expect(words).toMatch(/no working server within 7 days of your payment, we send back everything you paid/)
     })
 })

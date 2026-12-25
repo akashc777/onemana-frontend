@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { seatsLine } from "@/lib/seatsLine";
 import { diskLine } from "@/lib/diskLine";
 import { backupLine } from "@/lib/backupLine";
 import { capacityLine } from "@/lib/capacityLine";
 import { moveLine, sizeLabel } from "@/lib/moveLine";
+import { moneyBackLine } from "@/lib/moneyBack";
+import { cloudBuyHref, cloudPlanCode } from "@/lib/paymentTerms";
 import { NewLink } from "@/components/account/NewLink";
 import { StorageAddon } from "@/components/account/StorageAddon";
 import {
@@ -86,6 +89,16 @@ export function WorkspaceSection({
     );
   }
   if (!instances) return <div role="status" aria-label="Loading your workspace…" className="mb-10 h-40 rounded-lg bg-muted" />;
+  const waiting = instances.filter((i) => !i.terminal && i.state !== "live");
+  // Its day is over and its set-up still runs; a cancelled one is owed its money, whatever else waits.
+  const settingUp = (s: PortalSubscription) => !s.money_back?.by && s.status !== "cancelled" && waiting.length > 0;
+  const says = (s: PortalSubscription) => moneyBackLine(s.money_back, settingUp(s), subscriptions.length > 1 ? s.created_at : undefined);
+  // Paid for and without a server yet: the day the money goes back. None in time: that it has.
+  const waits = (s: PortalSubscription) => s.money_back?.state === "due" && (!!s.money_back.by || settingUp(s));
+  const due = subscriptions.filter(waits).map(says);
+  const back = subscriptions.filter((s) => !waits(s) && says(s));
+  // Of several that went back only the newest offers to order again: one button, not one for each.
+  const newest = back.reduce((a, s) => (s.created_at > a.created_at ? s : a), back[0]);
   if (onItsWay) {
     return (
       <section className="mb-10 flex items-center gap-5 rounded-2xl bg-card shadow-e1 p-5 sm:p-6">
@@ -96,28 +109,41 @@ export function WorkspaceSection({
             Your payment has reached us and we&apos;re setting up your server. We email you when it&apos;s ready, and
             this page checks by itself.
           </p>
+          {due[0] && <p className="mt-2 text-small text-foreground">{due[0]}</p>}
         </div>
       </section>
     );
   }
   // Nothing to say to a customer who has no managed workspace, and most do not.
-  if (instances.length === 0) return null;
+  if (instances.length === 0 && back.length === 0) return null;
 
   return (
     <section className="mb-10 rounded-2xl bg-card shadow-e1 p-5 sm:p-6">
       <WorkspaceHeading />
       <div className="mt-5 space-y-6">
         {instances.map((inst) => (
-          <Workspace
-            key={inst.id}
-            inst={inst}
-            businessOffered={subscriptions.some((s) => s.switch_options?.includes("business"))}
-            onUpgrade={onUpgrade}
-            onChanged={() => {
-              void load();
-              onReload();
-            }}
-          />
+          <div key={inst.id} className="space-y-3">
+            <Workspace
+              inst={inst}
+              businessOffered={subscriptions.some((s) => s.switch_options?.includes("business"))}
+              onUpgrade={onUpgrade}
+              onChanged={() => {
+                void load();
+                onReload();
+              }}
+            />
+            {due[waiting.indexOf(inst)] && <p className="text-small text-foreground">{due[waiting.indexOf(inst)]}</p>}
+          </div>
+        ))}
+        {back.map((s) => (
+          <div key={s.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p className="min-w-0 text-small text-foreground sm:flex-1">{says(s)}</p>
+            {s === newest && instances.every((i) => i.terminal) && (
+              <Link href={cloudBuyHref((["yearly", "business"] as const).find((b) => cloudPlanCode(b) === s.plan_code) ?? "monthly")} className={buttonClasses("brand", "md", "max-sm:w-full")}>
+                Order again
+              </Link>
+            )}
+          </div>
         ))}
       </div>
     </section>

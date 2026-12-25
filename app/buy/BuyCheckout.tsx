@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCheckout } from "@/hooks/useCheckout";
 import { useCloudStock } from "@/hooks/useCloudStock";
 import { shut, shutButton, type CloudSize } from "@/lib/cloudStock";
+import { moneyBackDays, moneyBackPromise, termsWithException } from "@/lib/moneyBack";
 import { indianStates } from "@/lib/states";
 import { checkIndianBilling } from "@/lib/gstin";
 import { countries } from "@/lib/countries";
@@ -182,6 +183,9 @@ export function BuyCheckout({
   const live = isCloud ? cloudLive(pricing) : null;
   const mine = isCloud && !live ? stock?.[size] : undefined;
   const noServer = shut(mine);
+  // The policy's one exception, for Cloud: no server in time, and the payment is sent back.
+  const days = isCloud ? moneyBackDays(pricing) : 0;
+  const promise = noServer ? "" : moneyBackPromise(days);
   // How long it takes is said once: by the stock line when it knows, and not at all while there is no server.
   const saysTime = !noServer && !mine?.ready;
   const setupShort = saysTime ? setupEstimateFor(pricing, business)?.short : undefined;
@@ -399,6 +403,7 @@ export function BuyCheckout({
                 />
               )}
               {isCloud && !live && <StockLine id="cloud-stock" stock={stock} size={size} pricing={pricing} className="mt-4" />}
+              {promise && (!live || !!held.price?.price_paise) && <p className={`m-0 ${live ? "mt-4" : "mt-2"} text-small text-foreground`}>{promise}</p>}
               {isCloud && !live && <StockWaysOn stock={stock} size={size} pricing={pricing} onSize={(s) => setBilling(s === "business" ? "business" : "monthly")} />}
               {/* All of OneCamp, in each area's colour (v3.1). */}
               <AreaRow className="mt-5" />
@@ -413,7 +418,8 @@ export function BuyCheckout({
                   first: the demo and the free plan, then the rule (B2). */}
               <div className="flex flex-col gap-3 bg-muted px-6 py-4 shadow-[inset_0_1px_0_var(--line-c)] sm:flex-row sm:items-center sm:justify-between">
                 <p className="m-0 text-small text-foreground">
-                  <MoneyRule />
+                  {/* Its last sentence stands with the exception, above and by the button, when there is one. */}
+                  <MoneyRule final={days > 0 ? "" : undefined} />
                 </p>
                 <ButtonLink href={site.demoStartUrl} external variant="ghost" size="sm" className="shrink-0 max-md:min-h-11">
                   Open the live demo
@@ -637,7 +643,7 @@ export function BuyCheckout({
               </li>
               <li className="flex gap-2 text-foreground">
                 <Icon name="info" size={14} className="mt-0.5 text-muted-foreground" />
-                {live ? paymentTerms(wanted.period === "year" ? "yearly" : "monthly") : paymentTerms(isCloud ? choice : "lifetime")}
+                {termsWithException(live ? paymentTerms(wanted.period === "year" ? "yearly" : "monthly") : paymentTerms(isCloud ? choice : "lifetime"), days)}
               </li>
               <li className="flex gap-2 text-muted-foreground">
                 <Icon name="globe" size={14} className="mt-0.5" />

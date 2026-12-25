@@ -10,11 +10,14 @@ import { terminateConfirmed } from "@/lib/adminGaps";
 export function TerminateWorkspace({
   id,
   address,
+  moneyBack = "",
   onDone,
   startOpen = false,
 }: {
   id: string;
   address: string;
+  /** What happens to the customer's money, when it goes back (lib/moneyBack endingPaysBack). */
+  moneyBack?: string;
   onDone: (msg: string) => void;
   startOpen?: boolean;
 }) {
@@ -36,8 +39,7 @@ export function TerminateWorkspace({
     setBusy(true);
     setError("");
     try {
-      await adminApi.terminateInstance(id, typed.trim());
-      onDone(`${address} was erased and its machine returned to the pool.`);
+      onDone(`${address}: ${await adminApi.terminateInstance(id, typed.trim())}`);
       setOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The workspace was not erased.");
@@ -49,15 +51,16 @@ export function TerminateWorkspace({
   return (
     <div className="w-full space-y-2 rounded-md border border-rose-300 p-3 text-xs dark:border-rose-800">
       <p className="text-foreground">
-        Erase <strong>{address}</strong> now? Everything on its machine is destroyed, and this cannot be undone. Type{" "}
+        Erase <strong>{address}</strong> now? Everything in it is destroyed, and this cannot be undone. Type{" "}
         <strong>{address}</strong> to confirm.
       </p>
+      {moneyBack && <p className="font-medium text-foreground">{moneyBack}</p>}
       <input
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         placeholder={address}
         aria-label={`Type ${address} to confirm`}
-        className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+        className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground max-md:min-h-11"
       />
       {error && <p className="text-rose-600 dark:text-rose-400">{error}</p>}
       <div className="flex gap-2">

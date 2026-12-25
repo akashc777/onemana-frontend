@@ -49,7 +49,7 @@ function legalPage(title: string, subtitle: string, source: string, updated: str
 export const legalPages: Record<string, LegalPage> = {
   "privacy-policy": legalPage("Privacy policy", "What we collect, why, and for how long.", privacyPolicy, "2026-12-25"),
   "terms-of-service": legalPage("Terms of service", "", termsOfService, "2026-10-16"),
-  "refund-policy": legalPage("Refund policy", "", refundPolicy, "2026-06-10"),
+  "refund-policy": legalPage("Refund policy", "", refundPolicy, "2026-12-25"),
   "taxes-on-services": legalPage("Tax and invoices", "", taxesOnServices, "2026-10-15"),
   "account-ownership-policy": legalPage("Account ownership policy", "", accountOwnershipPolicy, "2026-10-16"),
   // Not a policy: what we do and what we do not, each line read in the code first.
