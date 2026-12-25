@@ -132,9 +132,27 @@ describe("the workspace card past the number its plan is sized for", () => {
     expect(html.toLowerCase()).not.toContain("get in touch");
   });
 
-  it("on Business, says get in touch as a link to the support address the footer names", () => {
+  it("on Business, says get in touch as a link to the support address the footer names; any plan says when its money goes back", () => {
     const html = card([sub("onecamp_cloud_business", ["monthly"])], live("business", business, business + 2));
     expect(html).toMatch(/<a [^>]*href="mailto:support@onemana\.dev[^"]*"[^>]*>Get in touch about a larger workspace<\/a>/);
     expect(source("components/site/Footer.tsx")).toContain("mailto:support@onemana.dev");
+
+    // No server yet: the day the money goes back; none in time: that it has, and a way to order again.
+    const waiting = { ...live("team", team, 0), state: "awaiting_hardware", status: "Waiting for a server", working: true };
+    const ended = { ...waiting, state: "terminated", status: "Ended", working: false, terminal: true };
+    const says = (money_back: PortalSubscription["money_back"], inst: PortalInstance, plan = "onecamp_cloud_team") =>
+      card([{ ...sub(plan, []), status: inst.terminal ? "cancelled" : "active", money_back }], inst).replace(/&#x27;/g, "'");
+    const back = { sum: 999900, currency: "INR", by: "2027-01-01T06:30:00Z" };
+    const after = "Your bank usually shows it within 5 to 7 working days. Your subscription has ended and nothing more is charged.";
+    const due = says({ ...back, state: "due" }, waiting);
+    expect(due).toContain("If your server isn't ready by 1 Jan 2027, we send back everything you paid. You don't have to ask.");
+    expect(due).not.toContain("Order again");
+    const sent = says({ ...back, state: "sent" }, ended, "onecamp_cloud_team_yearly");
+    expect(sent).toContain(`No working server came in time, so we've sent back ₹9,999. ${after}`);
+    expect(sent).toMatch(/<a [^>]*href="\/buy\?plan=cloud&amp;billing=yearly"[^>]*>Order again<\/a>/);
+    expect(says({ ...back, sum: 10950, currency: "USD", state: "done", at: "2027-01-01T06:30:00Z" }, ended)).toContain(`No working server came in time, so we sent back $109.50 on 1 Jan 2027. ${after}`);
+    for (const [m, inst] of [[undefined, waiting], [undefined, ended], [{ ...back, state: "later" }, ended], [{ state: "due" }, waiting]] as const) {
+      expect(says(m, inst)).not.toMatch(/sen[dt] back|Order again/);
+    }
   });
 });

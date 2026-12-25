@@ -4,6 +4,8 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { legalPages } from "./legalPages"
+import { finalRule, moneyBackAnswer, moneyBackDays, moneyBackPromise, termsWithException } from "./moneyBack"
+import { defaultPricing } from "./pricing"
 
 /**
  * Marketing copy may not promise a refund the refund policy does not give.
@@ -121,6 +123,16 @@ describe("refund claims in customer-facing copy", () => {
             "customer-facing copy promises a refund the refund policy does not give. " +
                 "Either remove the claim, or change the policy first and then update this test.",
         ).toEqual([])
+
+        // The policy's one exception is said from one file, which says nothing at 0 days.
+        const saying = [...COPY_ROOTS, "components/account", "components/ui"].flatMap((root) => walk(root))
+            .filter((f) => !f.startsWith("content/legal/") && /\bwe(?:'ve|’ve| have| will|'ll)? (?:send|sent) (?:back|all|everything)\b/i.test(stripComments(readFileSync(f, "utf8"))))
+        expect([...new Set(saying)]).toEqual(["lib/moneyBack.ts"])
+        for (const p of [{}, { money_back_days: 0 }, { money_back_days: -7 }, { money_back_days: 2.5 }, { money_back_days: 7, cloud_configured: false }]) {
+            const days = moneyBackDays({ ...defaultPricing, cloud_configured: true, ...p })
+            expect([days, moneyBackPromise(days), moneyBackAnswer(days), termsWithException("Payments are final.", days), finalRule(days)], JSON.stringify(p))
+                .toEqual([0, "", "", "Payments are final.", "Payments are final."])
+        }
     })
 
     it("still has a published refund policy to check against", () => {
@@ -132,6 +144,6 @@ describe("refund claims in customer-facing copy", () => {
         const words = (legalPages["refund-policy"]?.bodyHtml ?? "").replace(/<[^>]+>/g, " ").replace(/’|&#39;/g, "'")
         expect(policyRefusesRefunds()).toBe(true)
         expect(words).toContain("with one exception, for OneCamp Cloud")
-        expect(words).toMatch(/no server within 7 days of your payment, we send back everything you paid/)
+        expect(words).toMatch(/no working server within 7 days of your payment, we send back everything you paid/)
     })
 })

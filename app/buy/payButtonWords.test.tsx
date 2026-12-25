@@ -50,12 +50,12 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function mount(cloud_stock?: CloudStock) {
+async function mount(cloud_stock?: CloudStock, money_back_days?: number) {
   const host = document.createElement("div")
   document.body.appendChild(host)
   root = createRoot(host)
   await act(async () =>
-    root!.render(<BuyCheckout initialPlan={cloud_stock ? "cloud" : "lifetime"} initialBilling="monthly" initialPricing={{ ...defaultPricing, cloud_configured: true, cloud_stock }} initialCountry="US" />),
+    root!.render(<BuyCheckout initialPlan={cloud_stock ? "cloud" : "lifetime"} initialBilling="monthly" initialPricing={{ ...defaultPricing, cloud_configured: true, cloud_stock, money_back_days }} initialCountry="US" />),
   )
   return host
 }
@@ -141,5 +141,24 @@ describe("the pay button's words", () => {
     expect(page.querySelector('[role="alert"]')!.textContent).toBe(msg)
     expect(pay(page).disabled).toBe(true)
     expect(said(pay(page))).toBe("No server available right now")
+
+    // The money goes back when no server comes: said under the server's line and by the button, only while the store promises it.
+    const promise = "If we can't give you a working server within 7 days of your payment, we send all of it back."
+    const words = async (can_buy: boolean, days?: number) => {
+      await act(async () => root!.unmount())
+      return (await mount({ team: { state: can_buy ? "available" : "none", can_buy } }, days)).textContent!
+    }
+    const on = await words(true, 7)
+    expect(on.split(promise)).toHaveLength(3)
+    expect(on).toContain(`${promise} You don't have to ask. Otherwise payments are final.`)
+    expect(on).toContain(`${promise} Otherwise payments are final; we do not offer refunds.`)
+    expect(on).not.toContain("Payments are final")
+    // None to be had: nothing can be paid, so only the sentence by the button keeps it.
+    expect((await words(false, 7)).split(promise)).toHaveLength(2)
+    for (const days of [undefined, 0]) {
+      const off = await words(true, days)
+      expect(off).not.toMatch(/send all of it back|otherwise payments/i)
+      expect(off.split("Payments are final")).toHaveLength(3)
+    }
   })
 })

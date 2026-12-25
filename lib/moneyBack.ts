@@ -1,0 +1,59 @@
+import { formatDay, formatINR } from "./format";
+import type { Pricing } from "./pricing";
+
+/**
+ * The one exception to "no refunds", as the refund policy has it: a new Cloud
+ * workspace that gets no working server in time has everything paid for it sent back.
+ *
+ * Every sentence of the site that says so is built here, and each of them is
+ * empty while the store makes no such promise (0 days, or no word of it), so
+ * a page can't promise it on its own. lib/refundClaims.test.ts holds that.
+ */
+
+/** What the store says of a subscription's money: when it goes back, or that it has. */
+export interface MoneyBack {
+  /** due: the workspace waits for its server; sent: the money is on its way; done: it has gone back. */
+  state: string;
+  /** The day it goes back if no server has come. */
+  by?: string;
+  /** In the smallest unit of the currency that was charged. */
+  sum?: number;
+  currency?: string;
+  at?: string;
+}
+
+/** Within how many days of the payment a server comes or the money goes back; 0 while that isn't promised. */
+export function moneyBackDays(p: Pricing): number {
+  const n = p.money_back_days ?? 0;
+  return p.cloud_configured && Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+const inDays = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+const exception = (days: number) => `f we can't give you a working server within ${inDays(days)} of your payment, we send all of it back.`;
+
+const FINAL = "Payments are final";
+const OTHERWISE = "Otherwise payments are final";
+
+/** On the checkout, under the line about the server. */
+export const moneyBackPromise = (days: number) => (days > 0 ? `I${exception(days)} You don't have to ask. ${OTHERWISE}.` : "");
+
+/** After the pricing page's answer about refunds, which stays a no. */
+export const moneyBackAnswer = (days: number) => (days > 0 ? ` There is one exception, for OneCamp Cloud: i${exception(days)}` : "");
+
+/** The sentence by the pay button (paymentTerms) with the exception before its rule. */
+export const termsWithException = (terms: string, days: number) => (days > 0 ? terms.replace(FINAL, `I${exception(days)} ${OTHERWISE}`) : terms);
+
+/** The last sentence of the money rule, under cards that sell Cloud too. */
+export const finalRule = (days: number) => (days > 0 ? `${FINAL}, unless we can't give you a working Cloud server within ${inDays(days)}.` : `${FINAL}.`);
+
+const sumWords = ({ sum, currency = "INR" }: MoneyBack) =>
+  !sum
+    ? "everything you paid"
+    : (currency === "INR" ? formatINR(sum) : new Intl.NumberFormat("en-US", { style: "currency", currency }).format(sum / 100)).replace(/\.00$/, "");
+
+/** What the account says of it; nothing for a state this page doesn't know. */
+export function moneyBackLine(m: MoneyBack | undefined): string {
+  if (m?.state === "due" && m.by) return `If your server isn't ready by ${formatDay(m.by)}, we send back everything you paid. You don't have to ask.`;
+  const sent = m?.state === "done" && m.at ? `we sent back ${sumWords(m)} on ${formatDay(m.at)}` : m?.state === "sent" || m?.state === "done" ? `we've sent back ${sumWords(m)}` : "";
+  return sent && `No working server came in time, so ${sent}. Your bank usually shows it within 5 to 7 working days. Your subscription has ended and nothing more is charged.`;
+}

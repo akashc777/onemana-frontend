@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PlanBoxes } from "@/components/site/PlanBoxes";
+import { defaultPricing } from "./pricing";
 import { cloudPlanCode, MONEY_RULE, paymentTerms, yearlyOffered, yearlySaving } from "./paymentTerms";
 import { FREE_SEATS } from "./freePlan";
-import { defaultPricing } from "./pricing";
 
 describe("paymentTerms", () => {
   it("says there are no refunds for every way of paying", () => {
@@ -51,6 +54,13 @@ describe("yearly offer", () => {
  */
 describe("the money rule", () => {
   it("says the offer before the rule, in one sentence used everywhere", () => {
+    // Where Cloud is sold the rule carries its one exception, and only while the store promises it.
+    const foot = (days?: number) => renderToStaticMarkup(createElement(PlanBoxes, { pricing: { ...defaultPricing, cloud_configured: true, money_back_days: days } })).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
+    expect(foot(7)).toContain("Payments are final, unless we can't give you a working Cloud server within 7 days.");
+    for (const none of [undefined, 0]) {
+      expect(foot(none)).toContain(MONEY_RULE);
+      expect(foot(none)).not.toContain("unless we can't");
+    }
     expect(MONEY_RULE).toBe(`Try it first: the live demo, and the free plan for up to ${FREE_SEATS} people. Payments are final.`);
     expect(MONEY_RULE.indexOf("live demo")).toBeLessThan(MONEY_RULE.indexOf("Payments are final"));
     for (const file of ["components/site/PlanBoxes.tsx", "app/buy/BuyCheckout.tsx"]) {
