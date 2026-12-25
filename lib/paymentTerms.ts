@@ -1,6 +1,7 @@
 import type { Billing } from "./cloudLinks";
 import type { Pricing } from "./pricing";
 import { FREE_SEATS, PEOPLE } from "./freePlan";
+import { CLOUD_FINAL } from "./moneyBack";
 import { CLOUD_CHOICE, CLOUD_SIZE } from "./plans";
 
 /**
@@ -81,7 +82,7 @@ export function yearlySaving(p: Pricing): string {
   return n === 1 ? "one month free" : `${n} months free`;
 }
 
-/** What the buyer is agreeing to, stated once, plainly. */
+/** What the buyer is agreeing to, stated once, plainly. A new workspace has the refund policy's one exception (lib/moneyBack); a licence and extra storage have none. */
 export function paymentTerms(kind: "lifetime" | "addon" | Billing): string {
   switch (kind) {
     case "lifetime":
@@ -89,11 +90,11 @@ export function paymentTerms(kind: "lifetime" | "addon" | Billing): string {
     case "addon":
       return "Billed monthly alongside your workspace. Cancel any time and it runs to the end of the paid month. Payments are final; we do not offer refunds.";
     case "business":
-      return "Billed monthly. Cancel any time and the workspace runs to the end of the paid month; you can move down to Team at a renewal. Payments are final; we do not offer refunds.";
+      return `Billed monthly. Cancel any time and the workspace runs to the end of the paid month; you can move down to Team at a renewal. ${CLOUD_FINAL}`;
     case "monthly":
-      return "Billed monthly. Cancel any time and the workspace runs to the end of the paid month. Payments are final; we do not offer refunds.";
+      return `Billed monthly. Cancel any time and the workspace runs to the end of the paid month. ${CLOUD_FINAL}`;
     case "yearly":
-      return "Billed once a year. Cancel any time and the workspace runs to the end of the paid year; the remaining months are not refunded. Payments are final; we do not offer refunds.";
+      return `Billed once a year. Cancel any time and the workspace runs to the end of the paid year; the remaining months are not refunded. ${CLOUD_FINAL}`;
   }
 }
 

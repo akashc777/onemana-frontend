@@ -40,7 +40,7 @@ export default async function PricingPage() {
   const questions = [
     {
       q: "Is there a free trial, or a refund?",
-      a: `Neither. The live demo is the real product with sample data, and the free plan runs the same app on your own server for up to ${FREE_SEATS} people for as long as you like. Try both before you pay.${moneyBackAnswer(moneyBackDays(pricing))}`,
+      a: `Neither. The live demo is the real product with sample data, and the free plan runs the same app on your own server for up to ${FREE_SEATS} people for as long as you like. Try both before you pay.${moneyBackAnswer(moneyBackDays(pricing), pricing.cloud_configured)}`,
     },
     {
       q: "What happens when we pass the free plan's limit?",

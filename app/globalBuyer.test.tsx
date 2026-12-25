@@ -208,7 +208,7 @@ describe("a buyer outside India", () => {
     for (const pricing of [{ ...live, cloud_configured: true, ...paused }, { ...sold, cloud_live: { ...cloud_live, from_paise: 0, sizes: [] }, ...paused }]) {
       const box = words(as(INDIA, <PlanBoxes pricing={pricing} />))
       expect(box.split("We aren't taking new Cloud orders at the moment")).toHaveLength(2)
-      expect(box).toContain("so we don't take your money.")
+      expect(box).toContain("at the moment. We don't take your money until we do.")
       expect(box).toContain("Install it on your own server, free for up to 25 people")
       expect(box).not.toMatch(/See your team's price|Start Cloud/)
       if ("cloud_live" in pricing) expect(box).toContain("Or buy the licence, for any number of people")

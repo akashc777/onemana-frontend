@@ -26,7 +26,7 @@ export function StockWaysOn({ stock, size, pricing, onSize, licence, className =
   const other: CloudSize = size === "team" ? "business" : "team";
   const link = "link inline-flex min-h-11 items-center text-small sm:min-h-8";
   return (
-    <ul className={`m-0 list-none p-0 ${className}`}>
+    <ul className={`m-0 grid list-none gap-2 p-0 ${className}`}>
       <li><Link href={PLAN.free.href} className={link}>Install it on your own server, free for up to {FREE_SEATS} people</Link></li>
       {licence && <li><Link href={PLAN.licence.href} className={link}>Or buy the licence, for any number of people</Link></li>}
       {!licence && stock?.[other]?.can_buy && (other === "team" || businessOffered(pricing)) && (

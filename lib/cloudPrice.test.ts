@@ -67,7 +67,7 @@ describe("the live Cloud price", () => {
     // Under the price: whether a server is available, and when it is ordered. A customer's change doesn't always order one today.
     const uk = { ...p, server_region: { code: "uk", name: "United Kingdom" } };
     expect([availableLine(uk), availableLine({ ...uk, people: 1 }, true), availableLine({ ...p, server_region: null })]).toEqual(["A server for 30 people is available in the United Kingdom. We order it the moment you pay.", "A server for 1 person is available in the United Kingdom.", ""]);
-    expect([machineLine({ ...p, size: null }), machineLine({ ...p, size: { ...p.size!, memory_gb: 64, disk_gb: 400, disk: "nvme" } })]).toEqual(["", "A machine of your own: 64 GB of memory and 400 GB of NVMe storage."]);
+    expect([machineLine({ ...p, size: null }), machineLine({ ...p, size: { ...p.size!, memory_gb: 64, disk_gb: 400, disk: "nvme" } })]).toEqual(["", "A server of your own: 64 GB of memory and 400 GB of NVMe storage."]);
     expect([readLine(live.read_at, null), readLine(live.read_at, Date.parse(live.read_at) + 180000)]).toEqual(["Read from our supplier at 06:00 UTC.", "Read from our supplier 3 minutes ago."]);
     // No answer is said in words, and the store's limit on asking names the wait.
     const choice = { people: 30, region: "any", period: "month" } as const;

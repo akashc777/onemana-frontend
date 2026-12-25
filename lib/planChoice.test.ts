@@ -26,7 +26,7 @@ describe("Cloud plan choices", () => {
   });
 
   it("says no refunds for Business too, and the checkout window names the plan", () => {
-    expect(paymentTerms("business")).toContain("we do not offer refunds");
+    expect(paymentTerms("business")).toContain("Payments are final, with the one exception in our refund policy.");
     expect(cloudCheckoutDescription("onecamp_cloud_business")).toContain("Business");
     expect(cloudCheckoutDescription("onecamp_cloud_team_yearly")).toContain("yearly");
     expect(cloudCheckoutDescription(undefined)).toContain("monthly");

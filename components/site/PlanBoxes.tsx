@@ -130,7 +130,7 @@ export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }
               ) : (
                 <>
                   <PlanPrice pricing={pricing} inr={pricing.cloud_inr} cadence="/mo" why="/pricing#currency" className="mt-2" />
-                  <p className="pb-fits">We run it for you, on a machine {PEOPLE.cloud(pricing.cloud_seats)}.</p>
+                  <p className="pb-fits">We run it for you, on a server {PEOPLE.cloud(pricing.cloud_seats)}.</p>
                   {pricing.cloud_stock ? <StockNote pricing={pricing} className="mb-4 !text-small">{start}</StockNote> : start}
                 </>
               )}

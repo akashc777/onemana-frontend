@@ -320,7 +320,7 @@ export function availableLine(p: CloudPrice, customer = false): string {
 export function machineLine(p: CloudPrice): string {
   const s = p.size;
   const parts = [s?.memory_gb && `${s.memory_gb} GB of memory`, s?.disk_gb && `${s.disk_gb} GB of ${s.disk === "nvme" ? "NVMe" : "SSD"} storage`].filter(Boolean);
-  return parts.length ? `A machine of your own: ${parts.join(" and ")}.` : "";
+  return parts.length ? `A server of your own: ${parts.join(" and ")}.` : "";
 }
 
 /** "Read from our supplier 3 minutes ago." Without a clock (the server's HTML) it names the time instead. */

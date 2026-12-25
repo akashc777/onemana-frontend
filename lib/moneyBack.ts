@@ -8,6 +8,8 @@ import type { Pricing } from "./pricing";
  * Every sentence of the site that says so is built here, and each of them is
  * empty while the store makes no such promise (0 days, or no word of it), so
  * a page can't promise it on its own. lib/refundClaims.test.ts holds that.
+ * Until then a sale of Cloud points to the policy (CLOUD_FINAL): the exception
+ * stands there all the same, so no page beside it says there is none.
  */
 
 /** What the store says of a subscription's money: when it goes back, or that it has. */
@@ -34,14 +36,18 @@ const exception = (days: number) => `f we can't give you a working server within
 const FINAL = "Payments are final";
 const OTHERWISE = "Otherwise payments are final";
 
+/** The rule where a new Cloud workspace is sold, while the store says no days. */
+export const CLOUD_FINAL = `${FINAL}, with the one exception in our refund policy.`;
+
 /** On the checkout, under the line about the server. */
 export const moneyBackPromise = (days: number) => (days > 0 ? `I${exception(days)} You don't have to ask. ${OTHERWISE}.` : "");
 
-/** After the pricing page's answer about refunds, which stays a no. */
-export const moneyBackAnswer = (days: number) => (days > 0 ? ` There is one exception to no refunds, for OneCamp Cloud: i${exception(days)}` : "");
+/** After the pricing page's answer about refunds, which stays a no. `cloud`: Cloud is on sale, so with no days it points to the policy. */
+export const moneyBackAnswer = (days: number, cloud = false) =>
+  days > 0 || cloud ? ` There is one exception to no refunds, for OneCamp Cloud: i${days > 0 ? exception(days) : "t is in our refund policy."}` : "";
 
-/** The sentence by the pay button (paymentTerms) with the exception before its rule. */
-export const termsWithException = (terms: string, days: number) => (days > 0 ? terms.replace(FINAL, `I${exception(days)} ${OTHERWISE}`) : terms);
+/** The sentence by the pay button (paymentTerms) with the exception itself in place of the pointer to it. */
+export const termsWithException = (terms: string, days: number) => (days > 0 ? terms.replace(CLOUD_FINAL, `I${exception(days)} ${OTHERWISE}; we do not offer refunds.`) : terms);
 
 /** The last sentence of the money rule, under cards that sell Cloud too. */
 export const finalRule = (days: number) => (days > 0 ? `${FINAL}, unless we can't give you a working Cloud server within ${inDays(days)} of your payment.` : `${FINAL}.`);

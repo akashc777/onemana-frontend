@@ -7,11 +7,18 @@ import { PlanBoxes } from "@/components/site/PlanBoxes";
 import { defaultPricing } from "./pricing";
 import { cloudPlanCode, MONEY_RULE, paymentTerms, yearlyOffered, yearlySaving } from "./paymentTerms";
 import { FREE_SEATS } from "./freePlan";
+import { termsWithException } from "./moneyBack";
 
 describe("paymentTerms", () => {
   it("says there are no refunds for every way of paying", () => {
-    for (const kind of ["lifetime", "monthly", "yearly"] as const) {
-      expect(paymentTerms(kind)).toMatch(/do not offer refunds/);
+    for (const kind of ["lifetime", "addon"] as const) {
+      expect(termsWithException(paymentTerms(kind), 0)).toMatch(/Payments are final[.;] we do not offer refunds\.$/i);
+    }
+    // A new Cloud workspace has the policy's one exception: the page points to it, with no days of its own, until the store says them.
+    for (const kind of ["monthly", "yearly", "business"] as const) {
+      expect(termsWithException(paymentTerms(kind), 0)).toMatch(/\. Payments are final, with the one exception in our refund policy\.$/);
+      expect(paymentTerms(kind)).not.toMatch(/do not offer refunds|\d+ days/);
+      expect(termsWithException(paymentTerms(kind), 7)).toMatch(/\. If we can't give you a working server within 7 days of your payment, we send all of it back\. Otherwise payments are final; we do not offer refunds\.$/);
     }
   });
 

@@ -9,11 +9,18 @@ import { chargedOf, chargedPaise, heldWords, inCountry, NOT_TAKING, type CloudCh
 import { priceWithEstimate, type Pricing } from "@/lib/pricing";
 
 /** The checkout's plan card while Cloud's price is live: the price, then what it follows from. */
-export function LiveCloudPlan({ pricing, choice, onChange, held }: { pricing: Pricing; choice: CloudChoice; onChange: (c: CloudChoice) => void; held: HeldPrice }) {
+export function LiveCloudPlan({ pricing, choice, onChange, held, email }: { pricing: Pricing; choice: CloudChoice; onChange: (c: CloudChoice) => void; held: HeldPrice; email: string }) {
   const { price } = held;
   return (
     <div className="mt-4 grid gap-5">
-      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={choice.people} why="/pricing#currency" /> : <NoPriceNow pricing={pricing} price={price} choice={choice} onChange={onChange} onAgain={held.retry} />)}
+      {price && (price.price_paise ? (
+        <div>
+          <LivePrice pricing={pricing} price={price} asking={held.asking} people={choice.people} why="/pricing#currency" />
+          <p className="m-0 mt-1 text-small text-foreground">We hold the price for 30 minutes once you begin the form.</p>
+        </div>
+      ) : (
+        <NoPriceNow pricing={pricing} price={price} choice={choice} onChange={onChange} onAgain={held.retry} email={email} />
+      ))}
       <CloudControls pricing={pricing} choice={choice} onChange={onChange} price={price} usual />
       <CloudBeside pricing={pricing} price={price} people={choice.people} />
     </div>
@@ -39,7 +46,7 @@ export function HeldNote({ pricing, held }: { pricing: Pricing; held: HeldPrice 
   const region = useVisitorRegion();
   const { sum, per } = usePriceWords(pricing);
   const { price, changed } = held;
-  const again = held.again ? "The price you saw was no longer held, so we asked for it again. " : held.said ? "We asked again just now, and there is a server. " : "";
+  const again = held.again ? "The price you saw was no longer held, so we asked for it again. " : held.said ? "There was no server a moment ago. We asked again, and there is one now. " : "";
   if (changed) {
     const moved = changed.now.server_region?.name !== changed.was.server_region?.name && changed.now.server_region;
     return (

@@ -55,7 +55,10 @@ export function stockWords(a: StockAnswer | undefined, people: number, moveTo?: 
     return { fact: `A server for ${people} people is available now${a.where?.name ? `, in ${country(a.where.name)}` : ""}.`, rest: READY[a.ready ?? ""] ?? "" };
   }
   const so = moveTo ? `so you can't move to ${moveTo} yet` : "so we don't take your money";
-  if (a.state === "paused") return { fact: `We aren't taking new Cloud orders at the moment, ${so}.`, rest: "" };
+  if (a.state === "paused") {
+    const closed = "We aren't taking new Cloud orders at the moment";
+    return moveTo ? { fact: `${closed}, ${so}.`, rest: "" } : { fact: `${closed}.`, rest: "We don't take your money until we do." };
+  }
   return { fact: `No server for ${people} people is available right now, ${so}.`, rest: a.state === "none" ? "We check every few minutes." : "" };
 }
 

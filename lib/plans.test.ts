@@ -44,7 +44,7 @@ describe("planOptions", () => {
       [{ state: "available", can_buy: true }, "A server for 30 people is available now. ", false],
       [{ state: "none", can_buy: false }, `${no} We check every few minutes.`, true],
       [{ state: "none", can_buy: true }, null, false],
-      [{ state: "paused", can_buy: false }, "We aren't taking new Cloud orders at the moment, so we don't take your money. ", true],
+      [{ state: "paused", can_buy: false }, "We aren't taking new Cloud orders at the moment. We don't take your money until we do.", true],
       [{ state: "unknown", can_buy: true }, null, false],
       [{ state: "unknown", can_buy: false }, `${no} `, true],
     ] as [StockAnswer, string | null, boolean][]) {

@@ -122,7 +122,7 @@ describe("the pay button's words", () => {
       await fill(page)
       expect(pay(page).disabled, state).toBe(true)
       expect(said(pay(page)), state).toBe(words)
-      expect(page.querySelector(`#${pay(page).getAttribute("aria-describedby")}`)!.textContent, state).toContain("we don't take your money.")
+      expect(page.querySelector(`#${pay(page).getAttribute("aria-describedby")}`)!.textContent, state).toContain(state === "paused" ? "at the moment. We don't take your money until we do." : "so we don't take your money.")
       // The way on stands right under the news, once, before the form.
       const own = [...page.querySelectorAll("a")].filter((a) => a.textContent!.startsWith("Install it on your own server"))
       expect(own, state).toHaveLength(1)
@@ -134,6 +134,7 @@ describe("the pay button's words", () => {
     // The store says no as the order is made: its words, the button shut, no payment window.
     await act(async () => root!.unmount())
     const page = await stocked({ team: { state: "available", can_buy: true } })
+    expect(page.querySelector(".pay-bar")!.className).toMatch(/\bshadow-e3\b/)
     let answer = (_: Response) => {}
     vi.mocked(fetch).mockImplementation((url) => new Promise((done) => { if (String(url).endsWith("/onecamp/checkout/cloud")) answer = done }))
     await fill(page)
@@ -144,6 +145,9 @@ describe("the pay button's words", () => {
     expect(page.querySelector('[role="alert"]')!.textContent).toBe(msg)
     expect(pay(page).disabled).toBe(true)
     expect(said(pay(page))).toBe("No server available right now")
+    // The way on stands beside the refusal too, where the buyer is reading; the bar round the shut button is no card.
+    expect([...page.querySelectorAll("form a")].filter((a) => a.textContent!.startsWith("Install it on your own server"))).toHaveLength(1)
+    expect(page.querySelector(".pay-bar")!.className).not.toMatch(/\bshadow-e3\b/)
 
     // The money goes back when no server comes: said under the server's line and by the button, only while the store promises it.
     const promise = "If we can't give you a working server within 7 days of your payment, we send all of it back."
@@ -155,13 +159,16 @@ describe("the pay button's words", () => {
     expect(on.split(promise)).toHaveLength(3)
     expect(on).toContain(`${promise} You don't have to ask. Otherwise payments are final.`)
     expect(on).toContain(`${promise} Otherwise payments are final; we do not offer refunds.`)
-    expect(on).not.toContain("Payments are final")
+    expect(on).not.toMatch(/Payments are final|one exception in our/)
     // None to be had: nothing can be paid, so only the sentence by the button keeps it.
     expect((await words(false, 7)).split(promise)).toHaveLength(2)
     for (const days of [undefined, 0]) {
       const off = await words(true, days)
       expect(off).not.toMatch(/send all of it back|otherwise payments/i)
       expect(off.split("Payments are final")).toHaveLength(3)
+      // The policy has its exception for Cloud whether or not the store says the days: the page points to it, and denies nothing.
+      expect(off.split("Payments are final, with the one exception in our refund policy.")).toHaveLength(3)
+      expect(off).not.toMatch(/do not offer refunds|within \d+ days/)
     }
 
     // Cloud at a live price the store does not confirm: the button is off, as
@@ -242,6 +249,8 @@ describe("the pay button's words", () => {
       await enter(buying, "#workspace-address", "acme")
       await enter(buying, "#buy-email", "buyer@example.com")
       await act(async () => vi.waitFor(() => expect(buying.textContent).toMatch(/held for you until .*Your server stands in Canada/)))
+      // How long the price holds is said where the price is, before the form.
+      expect(buying.textContent!.split("We hold the price for 30 minutes once you begin the form.")).toHaveLength(2)
       await send(buying)
       await act(async () => vi.waitFor(() => expect(buying.textContent).toContain(nobody)))
       expect(buying.textContent, then).not.toMatch(promised)
@@ -255,15 +264,16 @@ describe("the pay button's words", () => {
       await act(async () => reread(then === "none" ? say(none, 409) : then === "again" ? quoted(2500000, "q2") : say({}, 502)))
       // The store's words stay until the buyer does something, and so does what was typed.
       await act(async () => vi.waitFor(() => expect(said(pay(buying))).not.toBe("Processing…")))
-      expect(buying.textContent!.split(nobody), then).toHaveLength(2)
+      // Once there is a server again they are over: the box goes, and the note says what happened.
+      expect(buying.textContent!.split(nobody), then).toHaveLength(then === "again" ? 1 : 2)
       expect((buying.querySelector("#workspace-address") as HTMLInputElement).value).toBe("acme")
       expect((buying.querySelector("#buy-email") as HTMLInputElement).value).toBe("buyer@example.com")
       if (then === "again") {
-        expect(buying.textContent).toMatch(/We asked again just now, and there is a server\. This price is held for you until .*Your server stands in Canada/)
+        expect(buying.textContent).toMatch(/There was no server a moment ago\. We asked again, and there is one now\. This price is held for you until .*Your server stands in Canada/)
         expect(pay(buying).disabled).toBe(false)
         expect(said(pay(buying))).toMatch(/^Subscribe for ₹25,000/)
         await enter(buying, "#buy-email", "other@example.com")
-        expect(buying.textContent).not.toContain(nobody)
+        expect(buying.textContent).not.toMatch(/a moment ago|available right now/)
         await send(buying)
         await act(async () => vi.waitFor(() => expect(paid).toEqual(["q1", "q2"])))
         continue
@@ -271,7 +281,12 @@ describe("the pay button's words", () => {
       expect(buying.textContent, then).not.toMatch(promised)
       expect(pay(buying).disabled).toBe(true)
       expect(said(pay(buying))).toBe("Subscribe")
+      expect(pay(buying).className).toMatch(/!bg-muted/)
+      // From the refusal to the waiting list, which starts from the address the buyer gave.
+      const toList = buying.querySelector('form a[href="#cloud-wait"]')
+      expect(!!toList, then).toBe(then === "none")
       if (then === "none") {
+        expect((document.getElementById("cloud-wait")!.querySelector('input[type="email"]') as HTMLInputElement).value).toBe("buyer@example.com")
         expect(buying.textContent).toContain("Tell me when there is one")
         expect(buying.textContent).toContain("buy the licence")
       } else expect(buying.textContent).toContain("The live price did not load. Nothing can be paid yet.")

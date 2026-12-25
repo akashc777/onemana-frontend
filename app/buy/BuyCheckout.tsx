@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCheckout } from "@/hooks/useCheckout";
 import { useCloudStock } from "@/hooks/useCloudStock";
 import { shut, shutButton, type CloudSize } from "@/lib/cloudStock";
-import { moneyBackDays, moneyBackPromise, termsWithException } from "@/lib/moneyBack";
+import { CLOUD_FINAL, moneyBackDays, moneyBackPromise, termsWithException } from "@/lib/moneyBack";
 import { indianStates } from "@/lib/states";
 import { checkIndianBilling } from "@/lib/gstin";
 import { countries } from "@/lib/countries";
@@ -19,6 +19,7 @@ import { taxIdLabel } from "@/lib/invoiceFields";
 import { RegionProvider } from "@/hooks/useVisitorRegion";
 import { livePricing } from "@/hooks/useDayPricing";
 import { PlanPrice } from "@/components/site/PlanPrice";
+import { WAIT_LIST } from "@/components/site/CloudPicker";
 import { HeldNote, LiveCloudPlan } from "@/components/site/HeldPrice";
 import { useHeldPrice } from "@/hooks/useHeldPrice";
 import { CLOUD_FACTS, chargedOf, choiceFromParams, cloudLive, liveCheckoutDescription, priceFromSizes, type CloudChoice } from "@/lib/cloudPrice";
@@ -218,6 +219,9 @@ export function BuyCheckout({
   // Nothing to press until the note over the button is read: the bar stays in
   // its place then, and doesn't lie over that note on a phone.
   const nothingToPay = !!live && (!held.price?.price_paise || !!held.changed || !!held.failed);
+  const greyed = noServer || nothingToPay;
+  // In the plan's card, and beside a refusal, where the buyer is reading by then.
+  const waysOn = isCloud && !live && <StockWaysOn stock={stock} size={size} pricing={pricing} onSize={(s) => setBilling(s === "business" ? "business" : "monthly")} />;
   // The rupees on the payment window; none while a live price can't be paid.
   const onWindow = live ? (held.price && !nothingToPay ? chargedOf(held.price, isIndia) / 100 : 0) : isCloud ? price.inr : pricing.lifetime_inr;
   // Paying from further up the form can end in that note, which is brought
@@ -364,7 +368,7 @@ export function BuyCheckout({
                   The pay button below says the rupees first: they are what
                   the payment window shows. */}
               <RegionProvider region={region}>
-                {live ? <LiveCloudPlan pricing={pricing} choice={wanted} onChange={setWanted} held={held} /> : <PlanPrice
+                {live ? <LiveCloudPlan pricing={pricing} choice={wanted} onChange={setWanted} held={held} email={email} /> : <PlanPrice
                   pricing={pricing}
                   inr={isCloud ? price.inr : pricing.lifetime_inr}
                   cadence={isCloud ? price.per : "one-time"}
@@ -377,8 +381,8 @@ export function BuyCheckout({
               {!live && <p className="mt-2 text-caption text-muted-foreground">
                 {isCloud
                   ? business
-                    ? `A larger machine ${PEOPLE.cloud(pricing.business_seats)} and a self-host licence included`
-                    : `${yearly && saving ? `${saving}, a` : "A"} machine ${PEOPLE.cloud(pricing.cloud_seats)} and a self-host licence included`
+                    ? `A larger server ${PEOPLE.cloud(pricing.business_seats)} and a self-host licence included`
+                    : `${yearly && saving ? `${saving}, a` : "A"} server ${PEOPLE.cloud(pricing.cloud_seats)} and a self-host licence included`
                   : pricing.charge_usd && !isIndia
                     ? PEOPLE.licence
                     : isIndia
@@ -414,7 +418,7 @@ export function BuyCheckout({
               )}
               {isCloud && !live && <StockLine id="cloud-stock" stock={stock} size={size} pricing={pricing} className="mt-4" />}
               {promise && (!live || !!held.price?.price_paise) && <p className={`m-0 ${live ? "mt-4" : "mt-2"} text-small text-foreground`}>{promise}</p>}
-              {isCloud && !live && <StockWaysOn stock={stock} size={size} pricing={pricing} onSize={(s) => setBilling(s === "business" ? "business" : "monthly")} />}
+              {waysOn}
               {/* All of OneCamp, in each area's colour (v3.1). */}
               <AreaRow className="mt-5" />
               <ul className="mt-5 space-y-2.5 border-t border-border pt-5 text-small text-foreground">
@@ -429,7 +433,7 @@ export function BuyCheckout({
               <div className="flex flex-col gap-3 bg-muted px-6 py-4 shadow-[inset_0_1px_0_var(--line-c)] sm:flex-row sm:items-center sm:justify-between">
                 <p className="m-0 text-small text-foreground">
                   {/* Its last sentence stands with the exception, above and by the button, when there is one. */}
-                  <MoneyRule final={days > 0 ? "" : undefined} />
+                  <MoneyRule final={days > 0 ? "" : isCloud ? CLOUD_FINAL : undefined} />
                 </p>
                 <ButtonLink href={site.demoStartUrl} external variant="ghost" size="sm" className="shrink-0 max-md:min-h-11">
                   Open the live demo
@@ -573,7 +577,15 @@ export function BuyCheckout({
             {live && (
               <RegionProvider region={region}>
                 <div ref={noteBox} className="grid gap-3 empty:hidden">
-                  {held.said && <StoreSaid words={held.said} />}
+                  {/* Once a price is held again its own note says so, and this would say the opposite beside it. */}
+                  {held.said && !held.changed && !held.price?.price_paise && (
+                    <div className="grid gap-2">
+                      <StoreSaid words={held.said} />
+                      {held.price && held.price.reason !== "paused" && held.price.reason !== "too_many_people" && (
+                        <a href={`#${WAIT_LIST}`} className="link inline-flex min-h-11 items-center justify-self-start text-small sm:min-h-8">Ask us to tell you when there is one</a>
+                      )}
+                    </div>
+                  )}
                   <HeldNote pricing={pricing} held={held} />
                 </div>
               </RegionProvider>
@@ -591,7 +603,12 @@ export function BuyCheckout({
               </p>
             )}
 
-            {mine?.said && <StoreSaid words={mine.said} />}
+            {mine?.said && (
+              <div className="grid gap-2">
+                <StoreSaid words={mine.said} />
+                {waysOn}
+              </div>
+            )}
 
             {/* On a phone the button stays in reach while the form is in view
                 (site.md B4): sticky at the foot, on the page at 90% with an e3
@@ -600,8 +617,9 @@ export function BuyCheckout({
                 has focus, so a keyboard that resizes the page never puts the
                 bar over the field being typed into (storefront audit K8).
                 With no price there is nothing to press, so it waits in its
-                place and covers no field. */}
-            <div className={`pay-bar ${nothingToPay ? "" : "sticky bottom-3 z-20 bg-background/95 shadow-e3 "}-mx-2 rounded-ctl p-2 md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none`}>
+                place and covers no field. With no server it has no shadow:
+                round a grey button it would look like a card. */}
+            <div className={`pay-bar ${nothingToPay ? "" : `sticky bottom-3 z-20 bg-background/95 ${noServer ? "" : "shadow-e3 "}`}-mx-2 rounded-ctl p-2 md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none`}>
             {/* Its words wrap, balanced, rather than run out of the form: a
                 button keeps one line (ui-btn), and these are the site's
                 longest, a price and its estimate (at 390 px they overflowed). */}
@@ -609,9 +627,9 @@ export function BuyCheckout({
                 first word and the words centre as one. Busy, "Processing…"
                 sits over the label made invisible: the button keeps its
                 height (two lines stay two lines) and nothing under it jumps.
-                Shut for want of a server, or asking for one, it is drawn solid:
+                Shut for want of a server or a price, or asking for one, it is drawn solid:
                 its words are read then, and the form scrolls under the bar. */}
-            <Button type="submit" disabled={paying || noServer || (!!live && !held.canPay)} aria-describedby={noServer ? "cloud-stock" : undefined} variant={noServer ? "ghost" : "brand"} size="xl" className={`w-full min-w-0 whitespace-normal text-balance ${noServer ? "!bg-muted !text-muted-foreground !shadow-none disabled:!opacity-100" : asking && mine ? "disabled:!opacity-100" : ""}`}>
+            <Button type="submit" disabled={paying || noServer || (!!live && !held.canPay)} aria-describedby={noServer ? "cloud-stock" : undefined} variant={greyed ? "ghost" : "brand"} size="xl" className={`w-full min-w-0 whitespace-normal text-balance ${greyed ? "!bg-muted !text-muted-foreground !shadow-none disabled:!opacity-100" : asking && mine ? "disabled:!opacity-100" : ""}`}>
               <span className="grid min-w-0 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                 <span aria-hidden={paying || undefined} className={paying ? "invisible" : undefined}>
                   {!noServer && <PayLock />}

@@ -172,9 +172,13 @@ export function LivePrice({ pricing, price, asking, people, why, customer }: { p
   );
 }
 
-/** No price: why, the countries that do have a server, and the wait list. `customer`: on the account page, where they have a licence and a running workspace already. `email`: the address the wait list starts from, when it is known. */
+/** Where a link elsewhere on the page finds the wait list. */
+export const WAIT_LIST = "cloud-wait";
+
+/** No price: why, the countries that do have a server, and the wait list. `customer`: on the account page, where they have a licence and a running workspace already. `email`: the address the wait list starts from, when it is known: it follows that one until the reader types another. */
 export function NoPriceNow({ pricing, price, choice, onChange, onAgain, customer, email: known = "" }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void; onAgain: () => void; customer?: boolean; email?: string }) {
-  const [email, setEmail] = useState(known);
+  const [typed, setEmail] = useState<string | null>(null);
+  const email = typed ?? known;
   const [sent, setSent] = useState<"" | "sending" | "yes" | "there">("");
   const [wrong, setWrong] = useState("");
   const words = noPriceWords(price.reason as NoPrice, choice, price.region?.code === "any" ? undefined : price.region?.name, customer);
@@ -203,11 +207,12 @@ export function NoPriceNow({ pricing, price, choice, onChange, onAgain, customer
       {price.reason === "too_many_people" ? (
         <a href="mailto:support@onemana.dev" className="link mt-3 inline-flex min-h-11 items-center">support@onemana.dev</a>
       ) : price.reason === "paused" ? null : sent === "yes" ? (
-        <p role="status" className="mt-3 text-small text-foreground">Thank you. {WAIT_KEEPS}</p>
+        <p id={WAIT_LIST} role="status" className="mt-3 scroll-mt-24 text-small text-foreground">Thank you. {WAIT_KEEPS}</p>
       ) : (
         <form
+          id={WAIT_LIST}
           noValidate
-          className="mt-3 grid gap-3"
+          className="mt-3 grid scroll-mt-24 gap-3"
           onSubmit={async (e) => {
             e.preventDefault();
             if (sent === "sending") return;
