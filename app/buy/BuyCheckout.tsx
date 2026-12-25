@@ -533,8 +533,10 @@ export function BuyCheckout({
             {/* The lock is part of the words, so wrapped it rides beside the
                 first word and the words centre as one. Busy, "Processing…"
                 sits over the label made invisible: the button keeps its
-                height (two lines stay two lines) and nothing under it jumps. */}
-            <Button type="submit" disabled={busy || noServer} aria-describedby={noServer ? "cloud-stock" : undefined} variant={noServer ? "ghost" : "brand"} size="xl" className="w-full min-w-0 whitespace-normal text-balance">
+                height (two lines stay two lines) and nothing under it jumps.
+                Shut for want of a server, or asking for one, it is drawn solid:
+                its words are read then, and the form scrolls under the bar. */}
+            <Button type="submit" disabled={busy || noServer} aria-describedby={noServer ? "cloud-stock" : undefined} variant={noServer ? "ghost" : "brand"} size="xl" className={`w-full min-w-0 whitespace-normal text-balance ${noServer ? "!bg-muted !text-muted-foreground !shadow-none disabled:!opacity-100" : asking && mine ? "disabled:!opacity-100" : ""}`}>
               <span className="grid min-w-0 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                 <span aria-hidden={busy || undefined} className={busy ? "invisible" : undefined}>
                   {!noServer && <PayLock />}

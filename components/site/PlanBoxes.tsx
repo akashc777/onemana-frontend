@@ -82,6 +82,7 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
 
 /** The same three boxes, small: what a page about one team or one rival says about money. */
 export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }) {
+  const start = <Link href={PLAN.cloud.href} className="ob-plate-btn">{PLAN.cloud.cta}</Link>
   return (
     <section className="ob-top !pt-16 sm:!pt-24" style={{ "--floor": "58%" } as React.CSSProperties}>
       <div className="container-x">
@@ -103,8 +104,7 @@ export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }
               <h3 className="ob-mid ob-h4">{PLAN.cloud.name}</h3>
               <PlanPrice pricing={pricing} inr={pricing.cloud_inr} cadence="/mo" why="/pricing#currency" className="mt-2" />
               <p className="pb-fits">We run it for you, on a machine {PEOPLE.cloud(pricing.cloud_seats)}.</p>
-              {pricing.cloud_stock && <StockNote pricing={pricing} className="mb-4 !text-small" />}
-              <Link href={PLAN.cloud.href} className="ob-plate-btn">{PLAN.cloud.cta}</Link>
+              {pricing.cloud_stock ? <StockNote pricing={pricing} className="mb-4 !text-small">{start}</StockNote> : start}
             </Box>
           )}
         </div>

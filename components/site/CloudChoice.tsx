@@ -6,7 +6,7 @@ import { StockLine, StockWaysOn } from "@/components/site/CloudStock";
 import { Segmented } from "@/components/ui/Segmented";
 import { PlanPrice } from "@/components/site/PlanPrice";
 import { useCloudStock } from "@/hooks/useCloudStock";
-import type { CloudSize } from "@/lib/cloudStock";
+import { shut, type CloudSize } from "@/lib/cloudStock";
 import type { Pricing } from "@/lib/pricing";
 import { CLOUD_CHOICE_GROUP, PLAN } from "@/lib/plans";
 
@@ -78,9 +78,11 @@ export function CloudChoice({
       {gets}
       <StockLine stock={stock} size={o.size} pricing={pricing} className="mb-4" />
       <StockWaysOn stock={stock} size={o.size} pricing={pricing} onSize={(size) => setId(options.find((x) => x.size === size)!.id)} className="-mt-2 mb-4" />
-      <Link href={o.href} className="ob-plate-btn">
-        {PLAN.cloud.cta}
-      </Link>
+      {!shut(stock?.[o.size]) && (
+        <Link href={o.href} className="ob-plate-btn">
+          {PLAN.cloud.cta}
+        </Link>
+      )}
     </>
   );
 }

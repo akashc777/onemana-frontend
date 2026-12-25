@@ -112,6 +112,7 @@ const GROUPS: { group: string; fields: FieldDef[] }[] = [
       { key: "onecamp_github_url", label: "Release repo URL", hint: "Private OneCamp repo cloned + built per customer, e.g. https://github.com/you/OneCamp" },
       { key: "github_username", label: "GitHub username", hint: "Account that can read the release repo." },
       { key: "github_password", label: "GitHub token", type: "password", hint: "Personal access token (repo read). Stored securely; shown masked." },
+      { key: "build_cache_max_mb", label: "Disk for kept builds (MB)", type: "number", hint: "Default 4096. How much disk the finished downloads may use before the oldest are deleted; they are built again when asked for." },
     ],
   },
   {
@@ -153,6 +154,7 @@ const GROUPS: { group: string; fields: FieldDef[] }[] = [
       { key: "ovh_auto_order_max_open", label: "Orders placed but not delivered, at most", type: "number", hint: "Default 1." },
       { key: "ovh_auto_order_monthly_cap", label: "Orders in any 30 days, at most", type: "number", hint: "Default 3. The ceiling on what a bug could cost." },
       { key: "ovh_unsettled_limit_paise", label: "Your own money out at once (paise)", type: "number", hint: "How much of your own money may be out at once for servers whose customer has paid but whose money has not reached your bank yet. 0 = none: Cloud is not sold until the store can wait for it." },
+      { key: "cloud_sell_without_stock", label: "Sell Cloud when no server is available", type: "select", options: ["false", "true"], hint: "Default false: with no server to be had the site says so and takes no money. true: the plan is sold anyway, and the customer waits until a server can be ordered." },
       { key: "ovh_auto_order_plans_business", label: "Plans to buy for Business", hint: "* (recommended) = any plan that fits the Business minimums (64 GB class), cheapest first within the margin floor. Or list plan codes, e.g. 24sys01-v1." },
       { key: "ovh_auto_order_max_price_business", label: "Most to pay per Business order (optional)", hint: "Tax included, first month and setup fee. Empty: the margin floor decides." },
       { key: "ovh_end_idle_servers", label: "End idle machines with their paid month", hint: "Default on: a machine nobody uses is set to end when its paid month runs out, and switched back if a customer takes it first. Set off to keep every pool machine renewing." },
