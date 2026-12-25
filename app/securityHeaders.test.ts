@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+
 import { describe, expect, it } from "vitest"
 
 import nextConfig from "../next.config.mjs"
@@ -32,5 +34,16 @@ describe("the security headers on every page", () => {
     expect(h["X-Content-Type-Options"]).toBe("nosniff")
     expect(h["X-Frame-Options"]).toBe("SAMEORIGIN")
     expect(h["Referrer-Policy"]).toBe("strict-origin-when-cross-origin")
+
+    // The address of a customer's set-up page is its key: it goes to no other
+    // page and into no index. The rule stands after the one for every page,
+    // because of two rules for one header the last one counts.
+    expect(await headersFor("/setup/:token")).toEqual({ "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow" })
+    const sources = ((await nextConfig.headers?.()) ?? []).map((r) => r.source)
+    expect(sources.indexOf("/setup/:token")).toBeGreaterThan(sources.indexOf("/:path*"))
+    const page = readFileSync("app/setup/[token]/page.tsx", "utf8")
+    expect(page).toContain('referrer: "no-referrer"')
+    expect(page).toContain("index: false")
+    expect(page).toContain('dynamic = "force-dynamic"')
   })
 })

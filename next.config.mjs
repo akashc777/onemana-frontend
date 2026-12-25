@@ -70,6 +70,16 @@ const nextConfig = {
                     { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'" },
                 ],
             },
+            // The address of a customer's set-up page is its key, so no page
+            // opened from it hears where from, and no index keeps it. After the
+            // rule above: of two rules for one header the last one counts.
+            {
+                source: "/setup/:token",
+                headers: [
+                    { key: "Referrer-Policy", value: "no-referrer" },
+                    { key: "X-Robots-Tag", value: "noindex, nofollow" },
+                ],
+            },
         ];
     },
 };
