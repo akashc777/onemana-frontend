@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { afterEach, expect, it, vi } from "vitest"
 import type { CloudWait } from "@/lib/adminApi"
 import { BackupLine, BackupsNote, useBackups } from "./BackupLine"
+import { BringBack } from "./BringBack"
 import { DisputesPanel } from "./DisputesPanel"
 import { WaitingServers, WaitingServersLine } from "./WaitingServers"
 
@@ -178,7 +179,7 @@ async function backups() {
     ["files never copied", { ...db, files: { ...files, as_of: undefined } }, "Couldn’t be brought back whole yet: its files have no good copy.Database: today, 04:10.", true],
     ["no database copy", { ...db, newest: "", files }, "Couldn’t be brought back yet: there is no off-site copy of its database.Files: today, 03:10 (1,204 files, 3.1 GB).", true],
     ["no keys", { ...db, keys_sealed: false, files }, `Couldn’t be brought back: the copy of its database has no keys beside it.${both}`, true],
-    ["an older store", db, "Off-site copy of its database: today, 04:10 (India). The store names no second copy of its files.", false],
+    ["an older store", db, "Only its database has a copy elsewhere so far, not its files. That copy is from today, 04:10 (India).", false],
     ["the check stopped", { ...db, newest: "", problem: "finding the recorded copy in the store" }, "Whether it could be brought back isn’t known: the store stopped at “finding the recorded copy in the store”.", true],
   ]
   try {
@@ -197,8 +198,88 @@ async function backups() {
   }
 }
 
+/** Bringing one back: the first press only looks, and nothing starts before the name is typed whole. */
+async function bringingBack() {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-25T06:00:00Z") })
+  const plan = { stamp: "20261224T224000Z", bytes: 1_200_000_000, files_to: "2026-12-24T21:40:00Z", old_runs: false, old_dead: true, old_said: "its machine did not answer on 3 looks from our server, a minute apart" }
+  const no = (why: string) => () => json({ msg: `invalid domain: ${why}` }, 400)
+  const running = no("it is being brought back already (database: restoring the copy on the machine)")
+  let answer: () => Response = () => json({ data: plan })
+  let started: () => Response = () => json({ data: { stamp: plan.stamp, step: "machine", detail: "looking for a machine" } })
+  const card = async (first: () => Response) => {
+    answer = first
+    const { host, posts } = await draw(() => answer(), () => started(), <BringBack id="w1" slug="acme" />)
+    const press = (name: string) => act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === name)!.click())
+    expect(host.textContent).toBe("Bring it back…")
+    expect(fetch).not.toHaveBeenCalled()
+    await press("Bring it back…")
+    const type = (at: number, words: string) => act(async () => {
+      const input = host.querySelectorAll<HTMLInputElement>("input:not([type=checkbox])")[at]
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, words)
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    const start = () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Bring acme back")
+    return { host, posts, press, type, start, text: () => host.textContent ?? "" }
+  }
+  try {
+    // Nothing can be started, and why: no field and no button that starts.
+    const rows: [() => Response, string][] = [
+      [() => new Response("404 page not found", { status: 404 }), "This server can’t bring a workspace back yet.Close"],
+      [() => json({ msg: "workspace not found" }, 404), "Whether acme can be brought back isn’t known just now. Workspace not found.Look againClose"],
+      [() => json({ msg: "something went wrong on our side" }, 500), "Whether acme can be brought back isn’t known just now. Something went wrong on our side.Look againClose"],
+      [no("its files have no good copy in a second place yet"), "acme can’t be brought back now.Its files have no good copy in a second place yet.Look againClose"],
+      [running, "acme is being brought back.Restoring the copy on the machine.Look againClose"],
+      [() => json({ data: { ...plan, old_dead: false, old_said: "its machine did not answer on 1 of 3 looks from our server: look again in a minute" } }), "look again in a minute.Look againClose"],
+    ]
+    for (const [first, said] of rows) {
+      const { host, posts, text } = await card(first)
+      expect(text().endsWith(said), `${text()} / ${said}`).toBe(true)
+      expect(host.querySelector("input")).toBeNull()
+      expect(posts).toEqual([])
+    }
+
+    // Its machine is dead: the name once. The older copy leads.
+    const dead = await card(() => json({ data: plan }))
+    for (const w of ["acme would come back as of today, 03:10 (India). What was written in it after that is lost.", "Its database: today, 04:10 (1.2 GB). Its files: today, 03:10.", "Its machine did not answer on 3 looks from our server, a minute apart."])
+      expect(dead.text()).toContain(w)
+    expect(dead.host.querySelectorAll("input")).toHaveLength(1)
+    for (const typed of ["", "acm", "acme2"]) {
+      await dead.type(0, typed)
+      expect(dead.start()?.disabled, typed).toBe(true)
+      await act(async () => dead.host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })))
+    }
+    expect(dead.posts).toEqual([])
+    await dead.type(0, "acme")
+    answer = running
+    await dead.press("Bring acme back")
+    expect(dead.posts).toEqual([{ url: expect.stringMatching(/\/onecamp\/admin\/instance\/w1\/bring-back$/), body: JSON.stringify({ slug: "acme", replace_running: "", machine_broken: false }) }])
+    expect(dead.text()).toBe("acme is being brought back.Restoring the copy on the machine.Look againClose")
+    // Over: the store doesn't say here how it went, and neither does the page.
+    answer = () => json({ data: plan })
+    await dead.press("Look again")
+    expect(dead.text()).toContain("It isn’t being brought back any more. The store’s mail says how it went.")
+    expect(dead.posts).toHaveLength(1)
+
+    // Its machine may still run: the name twice. Refused: the store's words, and all of it asked again.
+    const alive = await card(() => json({ data: { ...plan, old_runs: true, old_dead: false, old_said: "its machine still answers" } }))
+    await alive.type(0, "acme")
+    expect(alive.start()?.disabled).toBe(true)
+    await alive.type(1, "acme")
+    await act(async () => alive.host.querySelector<HTMLInputElement>("[type=checkbox]")!.click())
+    started = no("the workspace changed meanwhile; look again")
+    await alive.press("Bring acme back")
+    expect(alive.posts.map((p) => p.body)).toEqual([JSON.stringify({ slug: "acme", replace_running: "acme", machine_broken: true })])
+    expect(alive.host.querySelector("[role=alert]")?.textContent).toBe("It was not started. The workspace changed meanwhile; look again.")
+    expect(alive.start()?.disabled).toBe(true)
+    expect(alive.host.querySelector<HTMLInputElement>("[type=checkbox]")?.checked).toBe(false)
+  } finally {
+    vi.useRealTimers()
+  }
+}
+
 it.each([
   ["lists paid orders without a server, and says yes once, at the figures shown", paidOrdersWait],
   ["says where each dispute stands, and lets nobody go without a yes", disputes],
   ["says whether a workspace could be brought back, and from when", backups],
+  ["brings a workspace back only once its name is typed, and says why when it can't", bringingBack],
 ])("%s", async (_, run) => run())

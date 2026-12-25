@@ -150,6 +150,22 @@ export interface WorkspaceBackups {
   note: string;
 }
 
+/** What would come back of a workspace, and what is known of the machine it stands on. */
+export interface BringBackPlan {
+  /** The copy of its database, named by its time in UTC. */
+  stamp: string;
+  bytes: number;
+  files_to: string;
+  /** Its machine answers, or that isn't known. */
+  old_runs: boolean;
+  /** Its machine gave no answer on every look that counts. Neither: look again. */
+  old_dead: boolean;
+  old_said: string;
+}
+
+/** The plan, or the store's words why there is none: also that one runs already. */
+export type BringBackAnswer = { plan: BringBackPlan } | { refused: string };
+
 /** Where our record and the OVH account disagree. */
 /** What one managed-workspace update pass did. */
 export interface InstanceUpdateResult {
@@ -1045,6 +1061,18 @@ export const adminApi = {
     const { data, off, note } = (await res.json()) as { data?: WorkspaceBackup[] | null; off?: string; note?: string };
     return { states: Array.isArray(data) ? data : [], off: off ?? "", note: note ?? "" };
   },
+  // What would come back of a workspace. It writes nothing. null: a store that can't bring one back, whose 404 has no words.
+  async bringBackPlan(id: string): Promise<BringBackAnswer | null> {
+    const res = await adminFetch(`/onecamp/admin/instance/${encodeURIComponent(id)}/bring-back`);
+    if (res.ok) return { plan: ((await res.json()) as { data: BringBackPlan }).data };
+    const why = await refusal(res, "");
+    if (res.status === 404 && !why) return null;
+    if (res.status === 400 && why) return { refused: why };
+    throw new Error(why || "Could not read what would come back.");
+  },
+  // Starts it. replace_running: the name once more, while its machine may still run.
+  startBringBack: (id: string, json: { slug: string; replace_running: string; machine_broken: boolean }) =>
+    adminReq<{ stamp: string; step: string; detail: string }>(`/onecamp/admin/instance/${encodeURIComponent(id)}/bring-back`, { method: "POST", json }),
   // The payments a bank asked back. null: a store that has no such list yet.
   async disputes(): Promise<AdminDispute[] | null> {
     const res = await adminFetch("/onecamp/admin/disputes");

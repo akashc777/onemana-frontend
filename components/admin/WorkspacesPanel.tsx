@@ -3,6 +3,7 @@
 import { BackupLine, BackupsNote, useBackups } from "@/components/admin/BackupLine";
 import { MachinesPanel } from "@/components/admin/MachinesPanel";
 import { WaitingServers } from "@/components/admin/WaitingServers";
+import { BringBack } from "@/components/admin/BringBack";
 import { TerminateWorkspace } from "@/components/admin/TerminateWorkspace";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -261,6 +262,7 @@ export function WorkspacesPanel() {
                   >
                     {open === r.id ? "Hide history" : "History"}
                   </button>
+                  {r.state === "live" && r.server_ip && <BringBack id={r.id} slug={r.slug} />}
                   {r.state !== "terminated" && (
                     <TerminateWorkspace
                       id={r.id}

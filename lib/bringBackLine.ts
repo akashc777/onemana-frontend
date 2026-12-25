@@ -1,4 +1,5 @@
-import type { WorkspaceBackup } from "@/lib/adminApi";
+import type { BringBackPlan, WorkspaceBackup } from "@/lib/adminApi";
+import { sentence } from "@/lib/workspaceAddress";
 
 // Whether a workspace could be brought back from its off-site copies, and from
 // when. The database and the files are copied apart, so the older copy leads:
@@ -49,8 +50,26 @@ export function bringBackLine(b: WorkspaceBackup, now: Date): { lead: string; mo
   if (!db) return { lead: "Couldn’t be brought back yet: there is no off-site copy of its database.", more: parts, warn: true };
   if (b.keys_sealed === false) return { lead: "Couldn’t be brought back: the copy of its database has no keys beside it.", more: parts, warn: true };
   // An older store sends no files, and so does one whose second place isn't made.
-  if (!f) return { lead: `Off-site copy of its database: ${said(db, now)} (India). The store names no second copy of its files.`, more: late.join(" "), warn: b.late };
+  if (!f) return { lead: `Only its database has a copy elsewhere so far, not its files. That copy is from ${said(db, now)} (India).`, more: late.join(" "), warn: b.late };
   if (!files) return { lead: "Couldn’t be brought back whole yet: its files have no good copy.", more: parts, warn: true };
   const lost = f.missing > 0 ? `, but without ${f.missing.toLocaleString("en-US")} of its ${count(f.files)}: ${f.missing === 1 ? "it has" : "they have"} no good copy` : "";
   return { lead: `Could be brought back as of ${said(db < files ? db : files, now)} (India)${lost}.`, more: parts, warn: late.length > 0 || lost !== "" };
+}
+
+/** What would come back, before anything is started. asOf is the older copy's time. */
+export function bringBackPlanWords(p: BringBackPlan, now: Date): { asOf: string; copies: string; machine: string } {
+  const db = stampTime(p.stamp);
+  const files = new Date(p.files_to);
+  return {
+    asOf: said(db && db < files ? db : files, now),
+    copies: `Its database: ${db ? said(db, now) : p.stamp} (${size(p.bytes)}). Its files: ${said(files, now)}.`,
+    machine: sentence(p.old_said),
+  };
+}
+
+/** Why the store won't, in its own words. The store says only so that one runs already. */
+export function bringBackRefusal(msg: string): { words: string; running: boolean } {
+  const why = msg.replace(/^invalid domain: /, "").replace("in replace_running too", "a second time");
+  const now = /^it is being brought back already \((\w+): (.*)\)$/.exec(why);
+  return { words: sentence(now ? now[2] || now[1] : why), running: now !== null };
 }
