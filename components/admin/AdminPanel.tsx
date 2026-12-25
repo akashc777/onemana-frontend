@@ -11,6 +11,7 @@ import { SettingsForm } from "@/components/admin/SettingsForm";
 import { BlogManager } from "@/components/admin/BlogManager";
 import { DocsManager } from "@/components/admin/DocsManager";
 import { VisitorsPanel } from "@/components/admin/VisitorsPanel";
+import { DisputesPanel } from "@/components/admin/DisputesPanel";
 import { EarningsPanel } from "@/components/admin/EarningsPanel";
 import { AnnouncementsManager } from "@/components/admin/AnnouncementsManager";
 import { GiftForm } from "@/components/admin/GiftForm";
@@ -19,7 +20,7 @@ import { PanelBoundary } from "@/components/admin/PanelBoundary";
 
 // "emails" sits next to orders because that is the pairing that matters: an
 // order is only fulfilled once its email actually left the building.
-export const ADMIN_TABS = ["metrics", "orders", "emails", "workspaces", "earnings", "subscriptions", "customers", "invoices", "visitors", "announcements", "blog", "docs", "settings"] as const;
+export const ADMIN_TABS = ["metrics", "orders", "emails", "workspaces", "disputes", "earnings", "subscriptions", "customers", "invoices", "visitors", "announcements", "blog", "docs", "settings"] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
 /** Every tab's section. A Record, so a new tab cannot ship without one. */
@@ -28,6 +29,7 @@ const PANELS: Record<AdminTab, () => ReactNode> = {
   orders: () => <OrdersTable />,
   emails: () => <EmailsTable />,
   workspaces: () => <WorkspacesPanel />,
+  disputes: () => <DisputesPanel />,
   earnings: () => <EarningsPanel />,
   subscriptions: () => <SubscriptionsTable />,
   customers: () => (

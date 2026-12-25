@@ -3,6 +3,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, expect, it, vi } from "vitest"
 import type { CloudWait } from "@/lib/adminApi"
+import { DisputesPanel } from "./DisputesPanel"
 import { WaitingServers, WaitingServersLine } from "./WaitingServers"
 
 /**
@@ -28,7 +29,7 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function draw(prices: () => Response, accept: () => Response = () => new Response("{}", { status: 500 })) {
+async function draw(prices: () => Response, accept: () => Response = () => new Response("{}", { status: 500 }), page = <><WaitingServersLine /><WaitingServers /></>) {
   const posts: { url: string; body: unknown }[] = []
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method !== "POST") return prices()
@@ -38,13 +39,13 @@ async function draw(prices: () => Response, accept: () => Response = () => new R
   await act(async () => root?.unmount())
   const host = document.body.appendChild(document.createElement("div"))
   root = createRoot(host)
-  await act(async () => root!.render(<><WaitingServersLine /><WaitingServers /></>))
+  await act(async () => root!.render(page))
   return { host, posts }
 }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const list = (...waiting: CloudWait[]) => () => json({ data: { waiting } })
 
-it("lists paid orders without a server, and says yes once, at the figures shown", async () => {
+async function paidOrdersWait() {
   // A store without the address, without the list, or with nobody waiting draws nothing.
   for (const none of [() => json({}, 404), () => json({ data: { lines: [] } }), () => json({ data: { waiting: null } }), list()])
     expect((await draw(none)).host.textContent).toBe("")
@@ -101,4 +102,62 @@ it("lists paid orders without a server, and says yes once, at the figures shown"
     expect(h.textContent).toContain(words)
     expect(h.querySelector("button")).toBeNull()
   }
-})
+}
+
+/** A bank asks for a payment back: each state in its own words, and nobody let go of without a yes. */
+async function disputes() {
+  const row = (state: string, held = false, id = `disp_${state}`) => ({ id, day: "2026-12-24", sum: "₹25,500.00", state, who: `${state}.onemana.dev`, held })
+  const show = (rows: () => Response, release?: () => Response) => draw(rows, release, <DisputesPanel />)
+  const words = {
+    question: "The bank asks a question",
+    open: "The bank holds the money and decides",
+    won: "Won: the money stays with us",
+    lost: "Lost: the bank has sent the money back",
+    "early-warning": "The store says “early-warning”, which this page has no words for yet",
+  }
+  // Each alone, so no state can borrow another's words.
+  for (const [state, said] of Object.entries(words)) {
+    const text = (await show(() => json({ data: [row(state)] }))).host.textContent ?? ""
+    for (const w of Object.values(words)) expect(text.includes(w), `${state}: ${w}`).toBe(w === said)
+    for (const w of [`${state}.onemana.dev`, "24 Dec 2026", "₹25,500.00", "Doesn’t hold its customer."]) expect(text).toContain(w)
+    expect(text.includes("no answer in time counts as lost"), state).toBe(!["won", "lost"].includes(state))
+    expect(text).not.toContain("Let this customer go on")
+  }
+  expect((await show(() => json({ data: [] }))).host.textContent).toBe("No bank has asked for a payment back.")
+  // A store without the list says so; one that fails says why.
+  expect((await show(() => new Response("404 page not found", { status: 404 }))).host.textContent).toBe("This server doesn’t have the list of disputes yet. It comes with the server’s next version.")
+  expect((await show(() => json({ msg: "could not list the disputes" }, 500))).host.textContent).toContain("Could not list the disputes.")
+
+  let rows = [row("open", true), row("lost")]
+  let answer = json({ msg: "could not let go of the customer" }, 500)
+  const { host, posts } = await show(() => json({ data: rows }), () => answer)
+  const press = (at: ParentNode, name: string) => act(async () => [...at.querySelectorAll("button")].find((b) => b.textContent === name)!.click())
+  const sheet = () => document.querySelector<HTMLElement>('[role="alertdialog"]')
+  expect(host.textContent).toContain("Holds its customer: no new order and no new server until you let them go on.")
+  await press(host, "Let this customer go on")
+  for (const w of ["Let open.onemana.dev go on?", "They can order again and get a server, and a workspace that runs goes on.", "Collecting doesn’t start again by itself", "The bank goes on deciding about this payment.", "This can’t be taken back here."])
+    expect(sheet()?.textContent).toContain(w)
+  await press(sheet()!, "Not now")
+  expect(sheet()).toBeNull()
+  expect(posts).toEqual([])
+
+  await press(host, "Let this customer go on")
+  await press(sheet()!, "Let them go on")
+  expect(posts.map((p) => p.url.replace(/^.*(?=\/onecamp)/, ""))).toEqual(["/onecamp/admin/disputes/disp_open/release"])
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe("Could not let go of the customer.")
+
+  // Done: the store's own words stay, and the list is as it is now.
+  const said = "open.onemana.dev is let go of: the customer can order again and may get a server. Nothing was resumed: the collecting stays as it stands."
+  answer = json({ data: { who: "open.onemana.dev", held: false, words: said } })
+  rows = [row("open"), row("lost")]
+  await press(host, "Let this customer go on")
+  await press(sheet()!, "Let them go on")
+  expect(posts).toHaveLength(2)
+  expect(host.querySelector('[role="status"]')?.textContent).toBe(said)
+  expect(host.querySelector("button")).toBeNull()
+}
+
+it.each([
+  ["lists paid orders without a server, and says yes once, at the figures shown", paidOrdersWait],
+  ["says where each dispute stands, and lets nobody go without a yes", disputes],
+])("%s", async (_, run) => run())

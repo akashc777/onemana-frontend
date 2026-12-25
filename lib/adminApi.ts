@@ -114,6 +114,20 @@ export interface AdminInstance {
   version_checked_at?: string | null;
 }
 
+/** A payment a bank asked back, as the store lists it. */
+export interface AdminDispute {
+  id: string;
+  /** When the bank began it, YYYY-MM-DD. */
+  day: string;
+  sum: string;
+  /** "question", "open", "won" or "lost". */
+  state: string;
+  /** The workspace's address, or the order or payment when there is none. */
+  who: string;
+  /** Whether it holds its customer now. */
+  held: boolean;
+}
+
 /** Where our record and the OVH account disagree. */
 /** What one managed-workspace update pass did. */
 export interface InstanceUpdateResult {
@@ -1001,6 +1015,16 @@ export const adminApi = {
   // Says yes to the server shown for one, at exactly these figures; the store buys within them.
   acceptCloudWait: (id: string, rentPaise: number, setupPaise: number) =>
     adminReq<unknown>(`/onecamp/admin/cloud/waiting/${encodeURIComponent(id)}/accept`, { method: "POST", json: { rent_paise: rentPaise, setup_paise: setupPaise } }),
+  // The payments a bank asked back. null: a store that has no such list yet.
+  async disputes(): Promise<AdminDispute[] | null> {
+    const res = await adminFetch("/onecamp/admin/disputes");
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(await refusal(res, "Could not read the disputes."));
+    return ((await res.json()) as { data?: AdminDispute[] | null }).data ?? [];
+  },
+  // Lets go of the customer a dispute holds. words is what the store did, in full.
+  releaseDispute: (id: string) =>
+    adminReq<{ who: string; held: boolean; words: string }>(`/onecamp/admin/disputes/${encodeURIComponent(id)}/release`, { method: "POST" }),
   // Re-enters installs a restart left mid-flight.
   recoverInstances: () => adminReq<{ recovered: number }>("/onecamp/admin/instances/recover", { method: "POST" }),
   // The latest walk of the buyer's path, or null.
