@@ -38,7 +38,7 @@ const OTHERWISE = "Otherwise payments are final";
 export const moneyBackPromise = (days: number) => (days > 0 ? `I${exception(days)} You don't have to ask. ${OTHERWISE}.` : "");
 
 /** After the pricing page's answer about refunds, which stays a no. */
-export const moneyBackAnswer = (days: number) => (days > 0 ? ` There is one exception, for OneCamp Cloud: i${exception(days)}` : "");
+export const moneyBackAnswer = (days: number) => (days > 0 ? ` There is one exception to no refunds, for OneCamp Cloud: i${exception(days)}` : "");
 
 /** The sentence by the pay button (paymentTerms) with the exception before its rule. */
 export const termsWithException = (terms: string, days: number) => (days > 0 ? terms.replace(FINAL, `I${exception(days)} ${OTHERWISE}`) : terms);

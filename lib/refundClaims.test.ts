@@ -133,6 +133,8 @@ describe("refund claims in customer-facing copy", () => {
             expect([days, moneyBackPromise(days), moneyBackAnswer(days), termsWithException("Payments are final.", days), finalRule(days), endingPaysBack({ subscription_id: "s1", state: "failed" }, days)], JSON.stringify(p))
                 .toEqual([0, "", "", "Payments are final.", "Payments are final.", ""])
         }
+        // Beside the pricing page's "no", it says what it is the exception to.
+        expect(moneyBackAnswer(7)).toBe(" There is one exception to no refunds, for OneCamp Cloud: if we can't give you a working server within 7 days of your payment, we send all of it back.")
     })
 
     it("still has a published refund policy to check against", () => {
