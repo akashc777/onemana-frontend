@@ -294,12 +294,26 @@ export function inCountry(name: string): string {
   return `in ${/^(United|Netherlands)/.test(name) ? "the " : ""}${name}`;
 }
 
-/** What the price is made of, in one line. */
-export function machineLine(p: CloudPrice): string {
+/** "1 person", "1,200 people". */
+export function peopleWords(n: number): string {
+  return `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
+}
+
+/**
+ * Whether there is a server for this many people, and when it is ordered.
+ * `customer`: their workspace runs already, so a change orders one only when
+ * it needs another machine, and that isn't always today.
+ */
+export function freeLine(p: CloudPrice, customer = false): string {
   if (!p.server_region) return "";
+  return `A server for ${peopleWords(p.people)} is free ${inCountry(p.server_region.name)}.${customer ? "" : " We order it the moment you pay."}`;
+}
+
+/** What that server is made of. */
+export function machineLine(p: CloudPrice): string {
   const s = p.size;
   const parts = [s?.memory_gb && `${s.memory_gb} GB of memory`, s?.disk_gb && `${s.disk_gb} GB of ${s.disk === "nvme" ? "NVMe" : "SSD"} storage`].filter(Boolean);
-  return `A server of your own ${inCountry(p.server_region.name)}${parts.length ? `, ${parts.join(", ")}` : ""}, in stock now.`;
+  return parts.length ? `A machine of your own: ${parts.join(" and ")}.` : "";
 }
 
 /** "Read from our supplier 3 minutes ago." Without a clock (the server's HTML) it names the time instead. */
@@ -312,16 +326,17 @@ export function readLine(readAt: string, now: number | null): string {
   return `Read from our supplier ${ago}.`;
 }
 
-/** Why there is no price, in the buyer's words. */
-export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: string): { title: string; text: string } {
+/** Why there is no price, in the buyer's words; `until`: what happens to their money meanwhile. */
+export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: string, customer = false): { title: string; until?: string; text: string } {
   if (reason === "too_many_people")
     return { title: "Write to us", text: `We size a workspace for ${c.people.toLocaleString("en-US")} people by hand. Tell us about your team and we answer with a price.` };
   if (reason === "out_of_stock")
     return {
-      title: countryName ? `No server ${inCountry(countryName)} right now` : "No server of this size right now",
+      title: `No server of this size is free ${countryName ? `${inCountry(countryName)} ` : ""}right now.`,
+      until: customer ? "Your plan stays as it is until one is." : "We don't take your money until one is.",
       text: `We can't say yet what ${countryName ? `a server ${inCountry(countryName)}` : "one"} will cost.`,
     };
-  return { title: "We can't confirm a server right now", text: "Our supplier has not answered for a while, so there is no price we can promise." };
+  return { title: "We can't confirm a server right now.", text: "Our supplier has not answered for a while, so there is no price we can promise." };
 }
 
 /** What the payment window says is being bought. */

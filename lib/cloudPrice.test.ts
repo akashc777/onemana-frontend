@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { answers, asPrice, besideTools, WAIT_KEEPS, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, fetchCloudPrice, heldWords, joinWait, liveCheckoutDescription, liveOffers, machineLine, noPriceWords, notLoadedWords, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, sizesBeside, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
+import { answers, asPrice, besideTools, WAIT_KEEPS, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, fetchCloudPrice, freeLine, heldWords, joinWait, liveCheckoutDescription, liveOffers, machineLine, noPriceWords, notLoadedWords, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, sizesBeside, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
 import { atLivePrices, faqs } from "./content";
 import { planOptions } from "./plans";
 import { defaultPricing } from "./pricing";
@@ -62,7 +62,10 @@ describe("the live Cloud price", () => {
     expect(sameDeal(p, { ...p, price_paise: 2300000 })).toBe(false);
     expect([chargedPaise(2200000, true), chargedPaise(2200000, false), chargedPaise(2200000, undefined)]).toEqual([2596000, 2200000, 2200000]);
     expect([answers(p, { people: 30, region: "any", period: "month" }), answers(p, { people: 31, region: "any", period: "month" }), answers(p, { people: 30, region: "ca", period: "month" })]).toEqual([true, false, false]);
-    expect(machineLine({ ...p, server_region: { code: "uk", name: "United Kingdom" } })).toBe("A server of your own in the United Kingdom, in stock now.");
+    // Under the price: whether a server is free, and when it is ordered. A customer's change doesn't always order one today.
+    const uk = { ...p, server_region: { code: "uk", name: "United Kingdom" } };
+    expect([freeLine(uk), freeLine({ ...uk, people: 1 }, true), freeLine({ ...p, server_region: null })]).toEqual(["A server for 30 people is free in the United Kingdom. We order it the moment you pay.", "A server for 1 person is free in the United Kingdom.", ""]);
+    expect([machineLine({ ...p, size: null }), machineLine({ ...p, size: { ...p.size!, memory_gb: 64, disk_gb: 400, disk: "nvme" } })]).toEqual(["", "A machine of your own: 64 GB of memory and 400 GB of NVMe storage."]);
     expect([readLine(live.read_at, null), readLine(live.read_at, Date.parse(live.read_at) + 180000)]).toEqual(["Read from our supplier at 06:00 UTC.", "Read from our supplier 3 minutes ago."]);
     // No answer is said in words, and the store's limit on asking names the wait.
     const choice = { people: 30, region: "any", period: "month" } as const;
@@ -83,6 +86,8 @@ describe("the live Cloud price", () => {
     // What an address is kept for is said once, beside the field.
     expect(WAIT_KEEPS).toMatch(/once.*then delete your address/);
     for (const reason of ["out_of_stock", "not_read"] as const) expect(noPriceWords(reason, choice).text).not.toMatch(/email|write/i);
+    expect(noPriceWords("out_of_stock", choice)).toMatchObject({ title: "No server of this size is free right now.", until: "We don't take your money until one is." });
+    expect(noPriceWords("out_of_stock", choice, "United Kingdom", true)).toMatchObject({ title: "No server of this size is free in the United Kingdom right now.", until: "Your plan stays as it is until one is." });
     // No price of today stands there, so none is spoken of.
     expect(noPriceWords("out_of_stock", choice, "United Kingdom").text).toBe("We can't say yet what a server in the United Kingdom will cost.");
   });

@@ -461,7 +461,7 @@ export function BuyCheckout({
             </Field>
             <div>
               <Select label="Country" value={country} onChange={changeCountry} options={COUNTRY_OPTIONS} />
-              {live && !isIndia && <span className={FIELD_HINT}>Paying with a card issued in India? Choose India: GST is added.</span>}
+              {live && !isIndia && <span className={FIELD_HINT}>Paying with a card issued in India? Choose India: you pay the price with GST.</span>}
             </div>
             {isIndia && (
               <>

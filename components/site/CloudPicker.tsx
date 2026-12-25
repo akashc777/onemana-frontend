@@ -12,7 +12,7 @@ import { useDayPricing } from "@/hooks/useDayPricing";
 import { useVisitorRegion } from "@/hooks/useVisitorRegion";
 import { useNow } from "@/hooks/useCloudPrice";
 import {
-  MOST_PEOPLE, USUAL_PEOPLE, WAIT_KEEPS, besideTools, chargedOf, chargedPaise, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
+  MOST_PEOPLE, USUAL_PEOPLE, WAIT_KEEPS, besideTools, chargedOf, chargedPaise, freeLine, joinWait, machineLine, noPriceWords, peopleIn, readLine, stepPeople,
   type CloudChoice, type CloudLive, type CloudPeriod, type CloudPrice, type NoPrice,
 } from "@/lib/cloudPrice";
 import { FREE_SEATS } from "@/lib/freePlan";
@@ -145,7 +145,7 @@ export function RowPrice({ pricing: page, paise, per, note }: { pricing: Pricing
  * India the rupees with GST, and there the sum before GST too. Then the
  * server it buys and when its price was read.
  */
-export function LivePrice({ pricing, price, asking, people, why }: { pricing: Pricing; price: CloudPrice; asking: boolean; people: number; why?: string }) {
+export function LivePrice({ pricing, price, asking, people, why, customer }: { pricing: Pricing; price: CloudPrice; asking: boolean; people: number; why?: string; customer?: boolean }) {
   const region = useVisitorRegion();
   const now = useNow();
   const inIndia = region?.inIndia;
@@ -161,25 +161,26 @@ export function LivePrice({ pricing, price, asking, people, why }: { pricing: Pr
           </p>
         )}
       </div>
-      <p className="mt-4 min-h-5 text-body font-[560] text-foreground">{machineLine(price)}</p>
+      <p className="mt-4 min-h-5 text-body font-[560] text-foreground">{freeLine(price, customer)}</p>
       <p className="mt-1 text-small text-muted-foreground">
-        {price.size && `This size carries up to ${price.size.people_to} people. `}
+        {machineLine(price)} {price.size && `This size carries up to ${price.size.people_to} people. `}
         {asking ? `Checking the price for ${people.toLocaleString("en-US")}…` : readLine(price.read_at, now)}
       </p>
     </div>
   );
 }
 
-/** No price: why, the countries that do have a server, and the wait list. `licence`: whether to name the way that needs no server of ours. */
-export function NoPriceNow({ pricing, price, choice, onChange, licence = true }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void; licence?: boolean }) {
+/** No price: why, the countries that do have a server, and the wait list. `customer`: on the account page, where they have a licence and a running workspace already. */
+export function NoPriceNow({ pricing, price, choice, onChange, customer }: { pricing: Pricing; price: CloudPrice; choice: CloudChoice; onChange: (c: CloudChoice) => void; customer?: boolean }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<"" | "sending" | "yes">("");
   const [wrong, setWrong] = useState("");
-  const words = noPriceWords(price.reason as NoPrice, choice, price.region?.code === "any" ? undefined : price.region?.name);
+  const words = noPriceWords(price.reason as NoPrice, choice, price.region?.code === "any" ? undefined : price.region?.name, customer);
   const others = price.regions.filter((r) => r.code !== choice.region);
   return (
     <div aria-live="polite" className="min-w-0">
       <p className="text-body-lg font-[620] text-foreground">{words.title}</p>
+      {words.until && <p className="mt-1 text-body text-foreground">{words.until}</p>}
       {others.length > 0 && <p className="mt-3 text-small text-foreground">There is one in {others.length === 1 ? "another country" : "other countries"}:</p>}
       {others.length > 0 && (
         <ul className="mt-1 grid gap-1">
@@ -195,7 +196,7 @@ export function NoPriceNow({ pricing, price, choice, onChange, licence = true }:
       )}
       <p className="mt-3 text-small text-muted-foreground">
         {words.text}
-        {licence && price.reason === "out_of_stock" && <> Don&apos;t want to wait? Run OneCamp on a server you have: <a href={PLAN.licence.href} className="link">buy the licence</a>.</>}
+        {!customer && price.reason === "out_of_stock" && <> Don&apos;t want to wait? Run OneCamp on a server you have: <a href={PLAN.licence.href} className="link">buy the licence</a>.</>}
       </p>
       {price.reason === "too_many_people" ? (
         <a href="mailto:support@onemana.dev" className="link mt-3 inline-flex min-h-11 items-center">support@onemana.dev</a>

@@ -6,7 +6,7 @@ import { HeldNote, usePriceWords } from "@/components/site/HeldPrice";
 import { Button } from "@/components/ui/Button";
 import { useHeldPrice } from "@/hooks/useHeldPrice";
 import { paidBy, sizeConfirm, sizeStartsNow } from "@/lib/billingSwitch";
-import { FIRST_PEOPLE, liveCheckoutDescription, type CloudChoice, type CloudQuote } from "@/lib/cloudPrice";
+import { FIRST_PEOPLE, liveCheckoutDescription, peopleWords, type CloudChoice, type CloudQuote } from "@/lib/cloudPrice";
 import type { PortalSubscription } from "@/lib/portalApi";
 import type { Pricing } from "@/lib/pricing";
 import type { ConfirmAsk } from "./ConfirmSheet";
@@ -41,7 +41,7 @@ export function ChangeSize({ id, sub, pricing, onFixed, disabled, confirm, onOrd
   const { say } = usePriceWords(pricing);
   const { price } = held;
   const same = wanted.people === now.people && wanted.period === now.period;
-  const act = `Change to ${wanted.people.toLocaleString("en-US")} ${wanted.people === 1 ? "person" : "people"}${wanted.period === now.period ? "" : wanted.period === "year" ? ", paid yearly" : ", paid monthly"}`;
+  const act = `Change to ${peopleWords(wanted.people)}${wanted.period === now.period ? "" : wanted.period === "year" ? ", paid yearly" : ", paid monthly"}`;
 
   async function order() {
     const quote_id = await held.ready();
@@ -53,7 +53,7 @@ export function ChangeSize({ id, sub, pricing, onFixed, disabled, confirm, onOrd
   return (
     <div id={id} className="mt-4 grid gap-5 border-t border-border pt-4">
       <CloudControls pricing={pricing} choice={wanted} onChange={setWanted} price={price} />
-      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={wanted.people} /> : <NoPriceNow pricing={pricing} price={price} choice={wanted} onChange={setWanted} licence={false} />)}
+      {price && (price.price_paise ? <LivePrice pricing={pricing} price={price} asking={held.asking} people={wanted.people} customer /> : <NoPriceNow pricing={pricing} price={price} choice={wanted} onChange={setWanted} customer />)}
       {(held.changed || held.failed) && <HeldNote pricing={pricing} held={held} />}
       {same ? (
         <p className="m-0 text-small text-muted-foreground">You have this size already, at the price you bought it for. Choose another number of people, or another period.</p>
