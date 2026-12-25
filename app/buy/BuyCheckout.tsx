@@ -3,7 +3,7 @@
 import { guessCountry } from "@/lib/guessCountry";
 import Script from "next/script";
 import { choiceLabel, choicePerPerson, choicePrice, cloudChoices, cloudPlanCode, paymentTerms, yearlySaving, type Billing } from "@/lib/paymentTerms";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCheckout } from "@/hooks/useCheckout";
 import { indianStates } from "@/lib/states";
 import { checkIndianBilling } from "@/lib/gstin";
@@ -181,7 +181,18 @@ export function BuyCheckout({
   const paying = busy || (!!live && held.checking);
   // The rupees on the payment window; none while a live price cannot be read.
   const onWindow = live ? (held.price?.price_paise ? chargedOf(held.price, isIndia) / 100 : 0) : isCloud ? price.inr : pricing.lifetime_inr;
-  const noPrice = !!live && !held.price?.price_paise;
+  // Nothing to press until the note over the button is read: the bar stays in
+  // its place then, and doesn't lie over that note on a phone.
+  const nothingToPay = !!live && (!held.price?.price_paise || !!held.changed || !!held.failed);
+  // Paying from further up the form can end in that note, which is brought
+  // into view. Only after a press: a buyer who is typing stays where they are.
+  const pressed = useRef(false);
+  const noteBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!nothingToPay || !pressed.current) return;
+    pressed.current = false;
+    noteBox.current?.scrollIntoView?.({ block: "center" });
+  }, [nothingToPay]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -221,6 +232,7 @@ export function BuyCheckout({
       ...(isIndia ? {} : { company: company.trim(), address_line: address.trim(), tax_id: taxId.trim() }),
     };
     if (live) {
+      pressed.current = true;
       const quote_id = await held.ready();
       if (!quote_id) return;
       await startCloud({ ...input, quote_id, slug, edition }, contactForCheckout(phone), { description: liveCheckoutDescription(held.price), renew: held.renew });
@@ -516,7 +528,9 @@ export function BuyCheckout({
 
             {live && (
               <RegionProvider region={region}>
-                <HeldNote pricing={pricing} held={held} />
+                <div ref={noteBox} className="empty:hidden">
+                  <HeldNote pricing={pricing} held={held} />
+                </div>
               </RegionProvider>
             )}
             {error && (
@@ -534,7 +548,7 @@ export function BuyCheckout({
                 bar over the field being typed into (storefront audit K8).
                 With no price there is nothing to press, so it waits in its
                 place and covers no field. */}
-            <div className={`pay-bar ${noPrice ? "" : "sticky bottom-3 z-20 bg-background/95 shadow-e3 "}-mx-2 rounded-ctl p-2 md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none`}>
+            <div className={`pay-bar ${nothingToPay ? "" : "sticky bottom-3 z-20 bg-background/95 shadow-e3 "}-mx-2 rounded-ctl p-2 md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none`}>
             {/* Its words wrap, balanced, rather than run out of the form: a
                 button keeps one line (ui-btn), and these are the site's
                 longest, a price and its estimate (at 390 px they overflowed). */}

@@ -111,7 +111,7 @@ describe("the pay button's words", () => {
     expect(pay(live).disabled).toBe(true)
     expect(said(pay(live))).toMatch(/^Subscribe for ₹22,000/)
     expect(live.textContent).toContain("Razorpay shows the amount in rupees (₹22,000).")
-    expect(live.querySelector(".pay-bar")!.className).toMatch(/\bsticky bottom-3\b/)
+    expect(live.querySelector(".pay-bar")!.className).not.toMatch(/\bsticky\b/)
 
     // No price at all: a button nobody can press doesn't follow a phone's
     // reader over the fields.
@@ -169,6 +169,12 @@ describe("the pay button's words", () => {
       await type(buying, "#workspace-address", "acme")
       await type(buying, 'input[type="email"]', "buyer@example.com")
       await act(async () => vi.waitFor(() => expect(buying.textContent).toContain(unknown ? "This price is held for you until" : "The time for this price ran out.")))
+      // On a phone the bar follows while there is something to press, and stays
+      // under a note that has to be read first, which a press brings into view.
+      const bar = () => buying.querySelector(".pay-bar")!.className
+      const shown = vi.fn()
+      Element.prototype.scrollIntoView = shown
+      expect(bar()).toMatch(/\bsticky bottom-3\b/)
       await send(buying)
       const refused = unknown ? ["q1"] : []
       if (!now) {
@@ -177,6 +183,8 @@ describe("the pay button's words", () => {
         await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The live price did not load. Nothing can be paid yet.")))
         expect(pay(buying).disabled).toBe(true)
         expect(said(pay(buying))).toMatch(/^Subscribe for ₹22,000/)
+        expect(bar()).not.toMatch(/\bsticky\b/)
+        expect(shown).toHaveBeenCalledTimes(1)
         await act(async () => [...buying.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
         await act(async () => vi.waitFor(() => expect(pay(buying).disabled).toBe(false)))
         await send(buying)
@@ -188,6 +196,8 @@ describe("the pay button's words", () => {
         await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The price is now")))
         expect(buying.textContent).toMatch(/₹25,000.*It was .*₹22,000.*Nothing has been charged/)
         expect(pay(buying).disabled).toBe(true)
+        expect(bar()).not.toMatch(/\bsticky\b/)
+        expect(shown).toHaveBeenCalledTimes(1)
         expect(paid.map((p) => p.quote_id)).toEqual(refused)
         const accept = [...buying.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Accept"))!
         await act(async () => accept.click())
