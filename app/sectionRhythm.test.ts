@@ -29,6 +29,7 @@ const PAGES = [
   "app/tour/page.tsx",
   "app/templates/page.tsx",
   "components/site/AudienceView.tsx",
+  "components/site/CloudSection.tsx",
   "components/site/PlanComparison.tsx",
   "components/site/AboutView.tsx",
   "components/site/TemplateView.tsx",
@@ -47,6 +48,8 @@ describe("the section rhythm", () => {
     expect(SECTION_SPACING.default).toBe("pt-section pb-section sm:pt-section-lg sm:pb-section-lg")
     expect(SECTION_END).toBe("pb-section sm:pb-section-lg")
     for (const c of SECTION_END.split(" ")) expect(SECTION_SPACING.default).toContain(c)
+    // Between the boxes' painted floor and the plan table: it keeps its distance from both.
+    expect(readFileSync(join(ROOT, "components/site/CloudSection.tsx"), "utf8")).toMatch(/<Section id="cloud">/)
   })
 
   it("no page wrapper sets a bottom padding of its own", () => {

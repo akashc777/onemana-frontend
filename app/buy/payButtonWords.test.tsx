@@ -149,6 +149,7 @@ describe("the pay button's words", () => {
       sessionStorage.clear()
       const paid: { quote_id?: string }[] = []
       let quotes = 0
+      let fixed = !now
       const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
       vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
         const to = String(url)
@@ -157,6 +158,7 @@ describe("the pay button's words", () => {
           if (unknown && paid.length === 1) return Promise.resolve(new Response(JSON.stringify({ msg: "We can't find that price.", status: "failed", reason: "quote_expired", quote: null }), { status: 409 }))
         }
         if (to.includes("/slug-available")) return json({ data: { slug: "acme", available: true, checked: true } })
+        if (to.endsWith("/onecamp/pricing")) return json({ data: { cloud_configured: true, cloud_live: { ...cloud_live, on: !fixed } } })
         if (to.includes("/cloud/price")) return json(priced(2200000))
         if (to.endsWith("/cloud/quote")) {
           quotes++
@@ -185,10 +187,20 @@ describe("the pay button's words", () => {
         expect(said(pay(buying))).toMatch(/^Subscribe for ₹22,000/)
         expect(bar()).not.toMatch(/\bsticky\b/)
         expect(shown).toHaveBeenCalledTimes(1)
-        await act(async () => [...buying.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
+        const tryAgain = () => act(async () => [...buying.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
+        // The store went back to fixed prices meanwhile: the page is loaded
+        // again, once, and nothing is offered at the live price until then.
+        const reload = vi.fn()
+        vi.stubGlobal("location", { ...window.location, reload })
+        await tryAgain()
+        await act(async () => vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1)))
+        expect(pay(buying).disabled).toBe(true)
+        fixed = false
+        await tryAgain()
         await act(async () => vi.waitFor(() => expect(pay(buying).disabled).toBe(false)))
         await send(buying)
         await act(async () => vi.waitFor(() => expect(paid.map((p) => p.quote_id)).toEqual(["q1", "q3"])))
+        expect(reload).toHaveBeenCalledTimes(1)
         continue
       }
       if (unknown) await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The price you saw was no longer held, so we asked for it again.")))

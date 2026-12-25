@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CloudBeside, CloudControls, LivePrice, NoPriceNow, RowPrice } from "@/components/site/CloudPicker";
 import { TaxText } from "@/components/site/TaxText";
 import { ButtonLink } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Section";
 import { useCloudPrice } from "@/hooks/useCloudPrice";
 import { CLOUD_FACTS, FIRST_PEOPLE, answers, buyHref, priceFromSizes, type CloudChoice, type CloudLive } from "@/lib/cloudPrice";
 import { PLAN } from "@/lib/plans";
@@ -23,48 +24,46 @@ export function CloudSection({ pricing, live }: { pricing: Pricing; live: CloudL
   // An answer to an earlier choice stays readable while the new one is asked for, never after that failed.
   const shown = price && (!failed || asking || answers(price, choice)) ? price : null;
   return (
-    <section id="cloud" className="scroll-mt-20 pb-section sm:pb-section-lg">
-      <div className="container-x">
-        <h2 className="ob-big ob-h2 !max-w-none">What Cloud costs for your team</h2>
-        <p className="mt-3 max-w-prose text-body text-muted-foreground">Each workspace is a server of its own, so the price follows the servers our supplier has today.</p>
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-16">
-          <CloudControls pricing={pricing} choice={choice} onChange={setChoice} price={price} />
-          <div className="grid content-start gap-5">
-            {small && <CloudBeside pricing={pricing} price={price} people={choice.people} />}
-            {shown && (shown.price_paise ? <LivePrice pricing={pricing} price={shown} asking={asking} people={choice.people} /> : <NoPriceNow pricing={pricing} price={shown} choice={choice} onChange={setChoice} />)}
-            {failed && (
-              <p role="status" className="m-0 text-small text-foreground">
-                {failed} <button type="button" onClick={retry} className="link">Try again</button>
-              </p>
-            )}
-            {shown?.price_paise && <ButtonLink href={buyHref(choice)} variant="brand" size="xl" className="justify-self-start max-sm:w-full">{PLAN.cloud.cta}</ButtonLink>}
-            {!small && <CloudBeside pricing={pricing} price={shown} people={choice.people} />}
-          </div>
-        </div>
-        <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h3 className="text-body-lg font-[620] text-foreground">Every size, by the month</h3>
-            <ul className="mt-3 divide-y divide-line">
-              {live.sizes.map((s) => (
-                <li key={s.code}>
-                  <a
-                    href={buyHref({ people: s.people_to, region: "any", period: "month" })}
-                    className="flex min-h-14 items-center justify-between gap-4 py-2 text-body text-foreground hover:underline"
-                  >
-                    <span>Up to {s.people_to} people</span>
-                    {s.price_paise > 0 ? <RowPrice pricing={pricing} paise={s.price_paise} note={s.region_name} /> : <span>None right now</span>}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-small text-muted-foreground"><TaxText kind="priceLine" />. More than {live.sizes[live.sizes.length - 1]!.people_to} people? <a href="mailto:support@onemana.dev" className="link">Write to us</a></p>
-          </div>
-          <div>
-            <h3 className="text-body-lg font-[620] text-foreground">What stays true</h3>
-            <ul className="mt-3 grid gap-3 text-body text-foreground">{CLOUD_FACTS.map((f) => <li key={f}>{f}</li>)}</ul>
-          </div>
+    <Section id="cloud">
+      <h2 className="ob-big ob-h2 !max-w-none">What Cloud costs for your team</h2>
+      <p className="mt-3 max-w-prose text-body text-muted-foreground">Each workspace is a server of its own, so the price follows the servers our supplier has today.</p>
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-16">
+        <CloudControls pricing={pricing} choice={choice} onChange={setChoice} price={price} />
+        <div className="grid content-start gap-5">
+          {small && <CloudBeside pricing={pricing} price={price} people={choice.people} />}
+          {shown && (shown.price_paise ? <LivePrice pricing={pricing} price={shown} asking={asking} people={choice.people} /> : <NoPriceNow pricing={pricing} price={shown} choice={choice} onChange={setChoice} />)}
+          {failed && (
+            <p role="status" className="m-0 text-small text-foreground">
+              {failed} <button type="button" onClick={retry} className="link">Try again</button>
+            </p>
+          )}
+          {shown?.price_paise && <ButtonLink href={buyHref(choice)} variant="brand" size="xl" className="justify-self-start max-sm:w-full">{PLAN.cloud.cta}</ButtonLink>}
+          {!small && <CloudBeside pricing={pricing} price={shown} people={choice.people} />}
         </div>
       </div>
-    </section>
+      <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <h3 className="text-body-lg font-[620] text-foreground">Every size, by the month</h3>
+          <ul className="mt-3 divide-y divide-line">
+            {live.sizes.map((s) => (
+              <li key={s.code}>
+                <a
+                  href={buyHref({ people: s.people_to, region: "any", period: "month" })}
+                  className="flex min-h-14 items-center justify-between gap-4 py-2 text-body text-foreground hover:underline"
+                >
+                  <span>Up to {s.people_to} people</span>
+                  {s.price_paise > 0 ? <RowPrice pricing={pricing} paise={s.price_paise} note={s.region_name} /> : <span>None right now</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-small text-muted-foreground"><TaxText kind="priceLine" />. More than {live.sizes[live.sizes.length - 1]!.people_to} people? <a href="mailto:support@onemana.dev" className="link">Write to us</a></p>
+        </div>
+        <div>
+          <h3 className="text-body-lg font-[620] text-foreground">What stays true</h3>
+          <ul className="mt-3 grid gap-3 text-body text-foreground">{CLOUD_FACTS.map((f) => <li key={f}>{f}</li>)}</ul>
+        </div>
+      </div>
+    </Section>
   );
 }

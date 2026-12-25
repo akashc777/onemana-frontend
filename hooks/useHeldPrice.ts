@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCloudPrice, useNow } from "@/hooks/useCloudPrice";
-import { answers, askQuote, fetchQuote, notLoadedWords, quoteOutcome, type CloudChoice, type CloudPrice, type CloudQuote } from "@/lib/cloudPrice";
+import { answers, askQuote, cloudLive, fetchQuote, notLoadedWords, quoteOutcome, type CloudChoice, type CloudPrice, type CloudQuote } from "@/lib/cloudPrice";
+import { defaultPricing, fetchPricingClient } from "@/lib/pricing";
 
 /** Where a tab keeps its quote, so a reload keeps the price. */
 const KEPT = "cloud-quote";
@@ -140,7 +141,14 @@ export function useHeldPrice(choice: CloudChoice, onChoice: (c: CloudChoice) => 
     asking: live.asking && !mine,
     /** Why the price could not be read or held just now, in words; "" when it was. */
     failed: lost,
-    retry: () => {
+    /**
+     * The store may have gone back to fixed prices since the page was opened.
+     * There is no live price to wait for then: the page is loaded again, and
+     * sells at the fixed one.
+     */
+    retry: async () => {
+      const today = await fetchPricingClient();
+      if (today !== defaultPricing && !cloudLive(today)) return window.location.reload();
       setFailed("");
       live.retry();
     },
