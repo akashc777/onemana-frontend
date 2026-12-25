@@ -5,8 +5,8 @@ import { CloudBeside, CloudControls, LivePrice, NoPriceNow, RowPrice } from "@/c
 import { TaxText } from "@/components/site/TaxText";
 import { ButtonLink } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Section";
-import { useCloudPrice } from "@/hooks/useCloudPrice";
-import { CLOUD_FACTS, FIRST_PEOPLE, answers, buyHref, priceFromSizes, type CloudChoice, type CloudLive } from "@/lib/cloudPrice";
+import { useCloudPrice, useCloudSizes } from "@/hooks/useCloudPrice";
+import { CLOUD_FACTS, FIRST_PEOPLE, answers, buyHref, priceFromSizes, sizesBeside, type CloudChoice, type CloudLive } from "@/lib/cloudPrice";
 import { PLAN } from "@/lib/plans";
 import type { Pricing } from "@/lib/pricing";
 
@@ -23,6 +23,9 @@ export function CloudSection({ pricing, live }: { pricing: Pricing; live: CloudL
   const small = choice.people < 8;
   // An answer to an earlier choice stays readable while the new one is asked for, never after that failed.
   const shown = price && (!failed || asking || answers(price, choice)) ? price : null;
+  const sizes = sizesBeside(useCloudSizes(live, price), shown);
+  const most = sizes[sizes.length - 1]?.people_to;
+  const row = "flex min-h-14 items-center justify-between gap-4 py-2 text-body text-foreground";
   return (
     <Section id="cloud">
       <h2 className="ob-big ob-h2 !max-w-none">What Cloud costs for your team</h2>
@@ -44,20 +47,25 @@ export function CloudSection({ pricing, live }: { pricing: Pricing; live: CloudL
       <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
           <h3 className="text-body-lg font-[620] text-foreground">Every size, by the month</h3>
-          <ul className="mt-3 divide-y divide-line">
-            {live.sizes.map((s) => (
-              <li key={s.code}>
-                <a
-                  href={buyHref({ people: s.people_to, region: "any", period: "month" })}
-                  className="flex min-h-14 items-center justify-between gap-4 py-2 text-body text-foreground hover:underline"
-                >
-                  <span>Up to {s.people_to} people</span>
-                  {s.price_paise > 0 ? <RowPrice pricing={pricing} paise={s.price_paise} note={s.region_name} /> : <span>None right now</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-small text-muted-foreground"><TaxText kind="priceLine" />. More than {live.sizes[live.sizes.length - 1]!.people_to} people? <a href="mailto:support@onemana.dev" className="link">Write to us</a></p>
+          {sizes.length > 0 ? (
+            <ul className="mt-3 divide-y divide-line">
+              {sizes.map((s) => (
+                <li key={s.code}>
+                  {s.price_paise > 0 ? (
+                    <a href={buyHref({ people: s.people_to, region: "any", period: "month" })} className={row}>
+                      <span className="link">Up to {s.people_to} people</span>
+                      <RowPrice pricing={pricing} paise={s.price_paise} note={s.region_name} />
+                    </a>
+                  ) : (
+                    <p className={`m-0 ${row}`}><span>Up to {s.people_to} people</span><span className="text-muted-foreground">None right now</span></p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-body text-foreground">We can&apos;t confirm a price right now.</p>
+          )}
+          <p className="mt-3 text-small text-muted-foreground">{most ? <><TaxText kind="priceLine" />. More than {most} people?</> : "A larger team?"} <a href="mailto:support@onemana.dev" className="link">Write to us</a></p>
         </div>
         <div>
           <h3 className="text-body-lg font-[620] text-foreground">What stays true</h3>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { answers, asPrice, besideTools, WAIT_KEEPS, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, fetchCloudPrice, heldWords, joinWait, liveCheckoutDescription, liveOffers, machineLine, noPriceWords, notLoadedWords, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
+import { answers, asPrice, besideTools, WAIT_KEEPS, chargedPaise, choiceFromParams, cloudFromInr, cloudLive, fetchCloudPrice, heldWords, joinWait, liveCheckoutDescription, liveOffers, machineLine, noPriceWords, notLoadedWords, peopleIn, priceFromSizes, quoteOutcome, readLine, sameDeal, sizesBeside, stepPeople, type CloudPrice, type CloudQuote } from "./cloudPrice";
 import { atLivePrices, faqs } from "./content";
 import { planOptions } from "./plans";
 import { defaultPricing } from "./pricing";
@@ -31,6 +31,16 @@ describe("the live Cloud price", () => {
     expect(priceFromSizes(live, 30)?.price_paise).toBe(2200000);
     expect(priceFromSizes(live, 31)?.price_paise).toBe(2550000);
     expect(priceFromSizes(live, 101)).toBeNull();
+    // The list under an answer never sells the size the answer has just refused, whether the list still has it or, read again, has it no more.
+    const refused = { ...(priceFromSizes(live, 60) as CloudPrice), price_paise: null, server_region: null, reason: "out_of_stock" as const };
+    const shown = (sizes: typeof live.sizes, answer: CloudPrice | null) => sizesBeside(sizes, answer).map((s) => [s.people_to, s.price_paise]);
+    const gone = [[30, 2200000], [100, 0]];
+    expect([shown(live.sizes, refused), shown(live.sizes.slice(1), refused)]).toEqual([gone, gone]);
+    // Refused in one country alone, the size stays: it is for any country. With no country left it goes.
+    const inFrance = { ...refused, region: { code: "fr", name: "France" } };
+    expect(sizesBeside(live.sizes, { ...inFrance, regions: [{ code: "ca", name: "Canada", price_paise: 2550000 }] })).toBe(live.sizes);
+    expect(shown(live.sizes, inFrance)).toEqual(gone);
+    expect([sizesBeside(live.sizes, null), sizesBeside(live.sizes, priceFromSizes(live, 30)), sizesBeside(live.sizes, { ...refused, reason: "not_read" })]).toEqual([live.sizes, live.sizes, []]);
   });
 
   it("reads a typed number and steps from it", () => {

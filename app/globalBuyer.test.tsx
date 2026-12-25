@@ -202,8 +202,8 @@ describe("a buyer outside India", () => {
     const sold = { ...live, cloud_configured: true, cloud_live }
     expect(words(as(INDIA, <PlanBoxes pricing={sold} />))).toContain("₹25,960")
     const both = words(as(INDIA, <PlanComparison pricing={sold} />))
-    expect(both).toContain("From ₹25,960/mo with GST")
-    expect(both).toContain("₹24,999 once with GST")
+    expect(both).toContain("From ₹25,960/mo, GST included")
+    expect(both).toContain("₹24,999 once, GST included")
     expect(both).not.toContain("₹22,000")
     const abroad = words(as(regionFor("US", "en-US"), <PlanComparison pricing={sold} />))
     expect(abroad).toMatch(/From ≈ [^(]+\/mo \(charged ₹22,000\)/)

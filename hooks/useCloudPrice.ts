@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fetchCloudPrice, notLoadedWords, type CloudChoice, type CloudPrice } from "@/lib/cloudPrice";
+import { cloudLive, fetchCloudPrice, notLoadedWords, type CloudChoice, type CloudLive, type CloudPrice } from "@/lib/cloudPrice";
+import { fetchPricingClient } from "@/lib/pricing";
 
 /** How long a choice rests before the store is asked: a number typed or stepped to is asked for once. */
 const SETTLE_MS = 500;
@@ -48,6 +49,30 @@ export function useCloudPrice(choice: CloudChoice, first: CloudPrice | null, on 
   }, [on, people, region, period, again]);
 
   return { price, asking, failed, retry: () => setAgain((n) => n + 1) };
+}
+
+/**
+ * The sizes and their prices: the page's own first, then read again with each
+ * answer that is of another reading, so that the list and the answer above it
+ * are never far apart. A list that does not load leaves the one on the page.
+ */
+export function useCloudSizes(page: CloudLive, answer: CloudPrice | null): CloudLive["sizes"] {
+  const [list, setList] = useState(page);
+  const readAt = useRef(page.read_at);
+  useEffect(() => {
+    if (!answer || answer.read_at === readAt.current) return;
+    let left = false;
+    fetchPricingClient().then((p) => {
+      const live = cloudLive(p);
+      if (left || !live) return;
+      readAt.current = live.read_at;
+      setList(live);
+    });
+    return () => {
+      left = true;
+    };
+  }, [answer]);
+  return list.sizes;
 }
 
 /** The clock, once a minute; null in the server's HTML, which has no reader's clock. */

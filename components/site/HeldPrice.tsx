@@ -36,7 +36,7 @@ export function HeldNote({ pricing: page, held }: { pricing: Pricing; held: Held
           {again}The price is now <strong className="font-[620]">{sum(changed.now)} {per(changed.now)}</strong>. It was {sum(changed.was)}.
           {moved && ` The server would stand ${inCountry(moved.name)}.`} Nothing has been charged.
         </p>
-        <Button type="button" onClick={held.accept} className="min-h-11 whitespace-normal">Accept {sum(changed.now)} {per(changed.now)}</Button>
+        <Button type="button" variant="brand" onClick={held.accept} className="min-h-11 whitespace-normal">Accept {sum(changed.now)} {per(changed.now)}</Button>
       </div>
     );
   }

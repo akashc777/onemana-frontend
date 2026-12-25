@@ -101,7 +101,7 @@ describe("the pay button's words", () => {
     expect(holder.textContent).toMatch(/^Pay .* and get your key$/)
 
     // Cloud at a live price the store does not confirm: the button is off, as
-    // the words over it say, and the window's sum is the one on the button.
+    // the words over it say, and no sum is named that can't be paid.
     await act(async () => root?.unmount())
     document.body.innerHTML = ""
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 502 })))
@@ -109,8 +109,9 @@ describe("the pay button's words", () => {
     const live = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live }, initialChoice: { people: 30, region: "any", period: "month" } })
     await act(async () => vi.waitFor(() => expect(live.textContent).toContain("The live price did not load. Nothing can be paid yet.")))
     expect(pay(live).disabled).toBe(true)
-    expect(said(pay(live))).toMatch(/^Subscribe for ₹22,000/)
-    expect(live.textContent).toContain("Razorpay shows the amount in rupees (₹22,000).")
+    // While nothing can be paid, neither the button nor the note names a sum.
+    expect(said(pay(live))).toBe("Subscribe")
+    expect(live.textContent).toContain("Razorpay shows the amount in rupees. Your bank")
     expect(live.querySelector(".pay-bar")!.className).not.toMatch(/\bsticky\b/)
 
     // No price at all: a button nobody can press doesn't follow a phone's
@@ -180,19 +181,19 @@ describe("the pay button's words", () => {
       await send(buying)
       const refused = unknown ? ["q1"] : []
       if (!now) {
-        // No new price either: the page says so, keeps the sum it showed, and
+        // No new price either: the page says so, the button names no sum, and
         // "Try again" brings the button back.
         await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The live price did not load. Nothing can be paid yet.")))
         expect(pay(buying).disabled).toBe(true)
-        expect(said(pay(buying))).toMatch(/^Subscribe for ₹22,000/)
+        expect(said(pay(buying))).toBe("Subscribe")
         expect(bar()).not.toMatch(/\bsticky\b/)
         expect(shown).toHaveBeenCalledTimes(1)
         await act(async () => [...buying.querySelectorAll("button")].find((b) => b.textContent === "Try again")!.click())
         await act(async () => vi.waitFor(() => expect(pay(buying).disabled).toBe(false)))
+        expect(said(pay(buying))).toMatch(fixed ? /^Subscribe for ₹9,999/ : /^Subscribe for ₹22,000/)
         if (fixed) {
           // It sells at the fixed price in the same form: nothing typed is
           // lost, and no quote is asked for or sent.
-          expect(said(pay(buying))).toMatch(/^Subscribe for ₹9,999/)
           expect(buying.textContent).not.toContain("The live price did not load.")
           await send(buying)
           await act(async () => vi.waitFor(() => expect(paid).toHaveLength(2)))
@@ -210,11 +211,16 @@ describe("the pay button's words", () => {
         await act(async () => vi.waitFor(() => expect(buying.textContent).toContain("The price is now")))
         expect(buying.textContent).toMatch(/₹25,000.*It was .*₹22,000.*Nothing has been charged/)
         expect(pay(buying).disabled).toBe(true)
+        // The old sum is gone from the button and the note; Accept is the brand's own button.
+        expect(said(pay(buying))).toBe("Subscribe")
+        expect(buying.textContent).toContain("Razorpay shows the amount in rupees. Your bank")
         expect(bar()).not.toMatch(/\bsticky\b/)
         expect(shown).toHaveBeenCalledTimes(1)
         expect(paid.map((p) => p.quote_id)).toEqual(refused)
         const accept = [...buying.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Accept"))!
+        expect(accept.className).toContain("ui-btn-primary")
         await act(async () => accept.click())
+        expect(said(pay(buying))).toMatch(/^Subscribe for ₹25,000/)
         expect(paid.map((p) => p.quote_id)).toEqual(refused)
         await send(buying)
       }

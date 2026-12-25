@@ -183,11 +183,11 @@ export function BuyCheckout({
 
   // Asking the store to hold or confirm the price is part of paying: the button says so.
   const paying = busy || (!!live && held.checking);
-  // The rupees on the payment window; none while a live price cannot be read.
-  const onWindow = live ? (held.price?.price_paise ? chargedOf(held.price, isIndia) / 100 : 0) : isCloud ? price.inr : pricing.lifetime_inr;
   // Nothing to press until the note over the button is read: the bar stays in
   // its place then, and doesn't lie over that note on a phone.
   const nothingToPay = !!live && (!held.price?.price_paise || !!held.changed || !!held.failed);
+  // The rupees on the payment window; none while a live price can't be paid.
+  const onWindow = live ? (held.price && !nothingToPay ? chargedOf(held.price, isIndia) / 100 : 0) : isCloud ? price.inr : pricing.lifetime_inr;
   // Paying from further up the form can end in that note, which is brought
   // into view. Only after a press: a buyer who is typing stays where they are.
   const pressed = useRef(false);
@@ -565,7 +565,7 @@ export function BuyCheckout({
                 <span aria-hidden={paying || undefined} className={paying ? "invisible" : undefined}>
                   <PayLock />
                   {live
-                    ? held.price?.price_paise
+                    ? held.price && !nothingToPay
                       ? `Subscribe for ${priceWithEstimate(pricing, chargedOf(held.price, isIndia) / 100, region, held.price.period === "year" ? "/yr" : "/mo")}${isIndia ? " with GST" : ""}`
                       : "Subscribe"
                     : isCloud

@@ -157,6 +157,24 @@ export function priceFromSizes(live: CloudLive, people: number): CloudPrice | nu
   };
 }
 
+/** Whether the store has no machine of a size at all: refused for any country, or for one while no other has it. */
+export function refusedEverywhere(p: CloudPrice | null): boolean {
+  return p?.reason === "out_of_stock" && (p.region?.code === "any" || p.regions.length === 0);
+}
+
+/**
+ * The list of sizes under an answer. The list may have been read earlier, or
+ * leave out a size that is gone; either way the size the answer has just
+ * refused stands in it with no price. While nothing can be confirmed there is
+ * no list.
+ */
+export function sizesBeside(sizes: CloudLive["sizes"], answer: CloudPrice | null): CloudLive["sizes"] {
+  if (answer?.reason === "not_read") return [];
+  const gone = refusedEverywhere(answer) ? answer?.size : null;
+  if (!gone) return sizes;
+  return [...sizes.filter((s) => s.code !== gone.code), { code: gone.code, people_to: gone.people_to, price_paise: 0, region_name: "" }].sort((a, b) => a.people_to - b.people_to);
+}
+
 /** GST, which a buyer in India pays on top of a Cloud price. */
 const GST = 0.18;
 
@@ -282,7 +300,7 @@ export function noPriceWords(reason: NoPrice, c: CloudChoice, countryName?: stri
   if (reason === "out_of_stock")
     return {
       title: countryName ? `No server ${inCountry(countryName)} right now` : "No server of this size right now",
-      text: "When there is one, its price may be another than today's.",
+      text: "When there is one, the price may differ from today's. The licence, for your own server, has no wait.",
     };
   return { title: "We can't confirm a server right now", text: "Our supplier has not answered for a while, so there is no price we can promise." };
 }

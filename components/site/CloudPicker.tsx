@@ -70,7 +70,7 @@ export function CloudControls({ pricing: page, choice, onChange, price, usual }:
         {usual && (
           <div role="group" aria-label="Usual numbers" className="mt-2 flex flex-wrap gap-1">
             {USUAL_PEOPLE.map((n) => (
-              <button key={n} type="button" aria-pressed={choice.people === n} onClick={() => people(n)} {...ix("chip")} className="min-h-11 min-w-11 rounded-md px-3 text-small tabular-nums text-foreground sm:min-h-8">{n}</button>
+              <button key={n} type="button" aria-pressed={choice.people === n} onClick={() => people(n)} {...ix("chip")} className="min-h-11 min-w-11 rounded-md bg-muted px-3 text-small tabular-nums text-foreground sm:min-h-8">{n}</button>
             ))}
           </div>
         )}
@@ -119,7 +119,7 @@ export function TablePrice({ pricing, inr, lead, per = "", beforeGst, licence }:
   return (
     <>
       {lead}
-      <MoneyText pricing={pricing} inr={beforeGst ? chargedPaise(inr * 100, inIndia) / 100 : inr} per={inIndia ? `${per} with GST` : per} licence={licence} />
+      <MoneyText pricing={pricing} inr={beforeGst ? chargedPaise(inr * 100, inIndia) / 100 : inr} per={inIndia ? `${per}, GST included` : per} licence={licence} />
     </>
   );
 }
@@ -179,8 +179,9 @@ export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pric
   return (
     <div aria-live="polite" className="min-w-0">
       <p className="text-body-lg font-[620] text-foreground">{words.title}</p>
+      {others.length > 0 && <p className="mt-3 text-small text-foreground">There is one in {others.length === 1 ? "another country" : "other countries"}:</p>}
       {others.length > 0 && (
-        <ul className="mt-3 grid gap-1">
+        <ul className="mt-1 grid gap-1">
           {others.map((r) => (
             <li key={r.code}>
               <button type="button" onClick={() => onChange({ ...choice, region: r.code })} {...ix("row")} className="flex min-h-11 w-full items-center justify-between gap-4 rounded-md px-3 text-left text-body text-foreground">
@@ -218,7 +219,7 @@ export function NoPriceNow({ pricing, price, choice, onChange }: { pricing: Pric
             {/* Always there, beside an error too: it says what the address is kept for. */}
             <span id="cloud-wait-keeps" className={FIELD_HINT}>{WAIT_KEEPS}</span>
           </div>
-          <Button type="submit" disabled={sent === "sending"}>Tell me when there is one</Button>
+          <Button type="submit" disabled={sent === "sending"} className="justify-self-start max-sm:w-full">Tell me when there is one</Button>
         </form>
       )}
     </div>
