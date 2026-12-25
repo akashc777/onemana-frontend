@@ -152,7 +152,7 @@ export function WaitingServersLine() {
   return (
     <p className={`rounded-md border p-3 text-sm text-foreground ${person > 0 ? "border-amber-400" : "border-border"}`}>
       {waits.length === 1 ? "1 paid Cloud order waits" : `${waits.length} paid Cloud orders wait`} for a server.
-      {person > 0 && ` ${person} ${person === 1 ? "isn't" : "aren't"} bought by itself.`} See Workspaces.
+      {person > 0 && (person === 1 ? " 1 isn't bought by itself." : ` ${person} aren't bought by themselves.`)} See Workspaces.
     </p>
   );
 }

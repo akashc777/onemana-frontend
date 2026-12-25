@@ -49,6 +49,9 @@ it("lists paid orders without a server, and says yes once, at the figures shown"
   for (const none of [() => json({}, 404), () => json({ data: { lines: [] } }), () => json({ data: { waiting: null } }), list()])
     expect((await draw(none)).host.textContent).toBe("")
 
+  expect((await draw(list(wait, { ...wait, subscription_id: "s2" }, { ...wait, subscription_id: "s3", ordered: true }))).host.textContent)
+    .toContain("3 paid Cloud orders wait for a server. 2 aren't bought by themselves. See Workspaces.")
+
   let now: CloudWait = wait
   let answer = json({ msg: "that server is gone and the next one costs more; look at the new figures and decide again" }, 409)
   const { host, posts } = await draw(() => list(now)(), () => answer)
