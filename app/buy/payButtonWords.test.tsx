@@ -111,6 +111,16 @@ describe("the pay button's words", () => {
     expect(pay(live).disabled).toBe(true)
     expect(said(pay(live))).toMatch(/^Subscribe for ₹22,000/)
     expect(live.textContent).toContain("Razorpay shows the amount in rupees (₹22,000).")
+    expect(live.querySelector(".pay-bar")!.className).toMatch(/\bsticky bottom-3\b/)
+
+    // No price at all: a button nobody can press doesn't follow a phone's
+    // reader over the fields.
+    await act(async () => root?.unmount())
+    document.body.innerHTML = ""
+    const none = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live: { ...cloud_live, from_paise: 0, sizes: [] } }, initialChoice: { people: 30, region: "any", period: "month" } })
+    expect(pay(none).disabled).toBe(true)
+    expect(said(pay(none))).toBe("Subscribe")
+    expect(none.querySelector(".pay-bar")!.className).not.toMatch(/\bsticky\b/)
 
     // The held price ran out while the form was filled in, so paying asks for
     // it again. A new sum is shown first and nothing is sent until it is

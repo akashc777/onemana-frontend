@@ -181,6 +181,7 @@ export function BuyCheckout({
   const paying = busy || (!!live && held.checking);
   // The rupees on the payment window; none while a live price cannot be read.
   const onWindow = live ? (held.price?.price_paise ? chargedOf(held.price, isIndia) / 100 : 0) : isCloud ? price.inr : pricing.lifetime_inr;
+  const noPrice = !!live && !held.price?.price_paise;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -530,8 +531,10 @@ export function BuyCheckout({
                 edge. Its width never changes, busy or not. */}
             {/* .pay-bar (globals.css): it lets go of the foot while a field
                 has focus, so a keyboard that resizes the page never puts the
-                bar over the field being typed into (storefront audit K8). */}
-            <div className="pay-bar sticky bottom-3 z-20 -mx-2 rounded-ctl bg-background/95 p-2 shadow-e3 md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none">
+                bar over the field being typed into (storefront audit K8).
+                With no price there is nothing to press, so it waits in its
+                place and covers no field. */}
+            <div className={`pay-bar ${noPrice ? "" : "sticky bottom-3 z-20 bg-background/95 shadow-e3 "}-mx-2 rounded-ctl p-2 md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none`}>
             {/* Its words wrap, balanced, rather than run out of the form: a
                 button keeps one line (ui-btn), and these are the site's
                 longest, a price and its estimate (at 390 px they overflowed). */}
