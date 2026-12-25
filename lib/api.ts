@@ -50,6 +50,8 @@ export interface CheckoutOrder {
 
 export interface CloudCheckout {
   subscription_id: string;
+  /** Opens the page that follows the set-up; an older store sends none. */
+  setup_token?: string;
   razorpay_key_id: string;
   name: string;
   email: string;

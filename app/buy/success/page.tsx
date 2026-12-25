@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { LicenseInstall } from "@/components/site/LicenseInstall";
 import { parseLicenseKey } from "@/lib/installCommand";
 import { readPurchase, withoutAddressSecrets } from "@/lib/purchaseHandoff";
+import { setupHref } from "@/lib/setup";
 import { WORKSPACE_ZONE } from "@/lib/workspaceAddress";
 import { cloudLive } from "@/lib/cloudPrice";
 import { fetchPricingClient, setupEstimateFor, taxWords, type SetupEstimate } from "@/lib/pricing";
@@ -43,6 +44,8 @@ function SuccessInner() {
   // Chosen at checkout: the payment names the workspace, so there is nothing
   // to choose here. See lib/workspaceAddress.
   const address = purchase?.slug ? `${purchase.slug}.${WORKSPACE_ZONE}` : "";
+  // The page that follows the set-up, when the store named one.
+  const follow = setupHref(purchase?.setup);
   // Opened from a bookmark, another tab or a link: there is no purchase here
   // to show, so the page says where the receipt is instead of claiming a
   // payment it knows nothing about. ?cloud=1 and ?pending=1 are no proof of
@@ -197,10 +200,16 @@ function SuccessInner() {
             </>
           ) : isCloud ? (
             <>
-              <ButtonLink href="/account" variant="brand">
+              {/* An address still to choose stays first: the set-up waits for it. */}
+              {follow && address && <ButtonLink href={follow} variant="brand">Follow your workspace</ButtonLink>}
+              <ButtonLink href="/account" variant={follow && address ? "ghost" : "brand"}>
                 {address ? "Go to your account" : "Choose your address"}
               </ButtonLink>
-              <ButtonLink href="/docs/cloud" variant="ghost">How OneCamp Cloud works</ButtonLink>
+              {follow ? (
+                !address && <ButtonLink href={follow} variant="ghost">Follow your workspace</ButtonLink>
+              ) : (
+                <ButtonLink href="/docs/cloud" variant="ghost">How OneCamp Cloud works</ButtonLink>
+              )}
             </>
           ) : (
             <>

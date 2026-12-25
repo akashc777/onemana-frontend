@@ -167,10 +167,63 @@ describe("a live Cloud workspace's card", () => {
     expect(orange(host).map((el) => el.textContent)).toEqual([expect.stringMatching(/Open workspace/)])
   })
 
-  it("still shows the address, as words", async () => {
+  it("still shows the address, as words; until it is open, its steps have a page, which keeps the last answer when the store is away", async () => {
     const host = await card()
     expect(host.textContent).toContain("camp.example.com")
     expect(host.textContent).toContain("Backed up nightly on your machine")
+
+    const token = "abcdefghijklmnopqrstuvwxyz234567"
+    const follow = (h: HTMLElement) => h.querySelector('a[href^="/setup/"]')?.getAttribute("href") ?? null
+    const building = { ...live, state: "provisioning", status: "Setting up", working: true }
+    for (const [inst, href, why] of [
+      [building, null, "an older store names no page"],
+      [{ ...building, setup_token: token }, `/setup/${token}`, "one that waits"],
+      [{ ...live, setup_token: token }, null, "one that is open opens by its own button"],
+      [{ ...building, setup_token: "../admin" }, null, "what isn't a token leads nowhere"],
+    ] as [PortalInstance, string | null, string][]) {
+      await act(async () => root?.unmount())
+      expect(follow(await card(inst)), why).toBe(href)
+    }
+    await act(async () => root?.unmount())
+    document.body.innerHTML = ""
+
+    // The page itself: what it asks, and what stays when nobody answers.
+    vi.useFakeTimers()
+    const { savePurchase } = await import("@/lib/purchaseHandoff")
+    savePurchase({ email: "buyer@example.com", slug: "acme-labs", setup: token })
+    const steps = ["Payment received", "Ordering your server", "Your server has arrived", "OneCamp is installed", "Checked and open"].map((name, i) => ({ name, state: ["done", "now"][i] ?? "todo" }))
+    const store = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ steps, sentence: "You can close this page." })))
+    vi.stubGlobal("fetch", store)
+    const { SetupPage } = await import("@/components/setup/SetupPage")
+    const open = async (t: string) => {
+      const el = document.body.appendChild(document.createElement("div"))
+      root = createRoot(el)
+      await act(async () => root?.render(<SetupPage token={t} />))
+      return el
+    }
+    const tab = await open(token)
+    expect(tab.textContent).toContain("Step 2 of 5.")
+    expect(tab.textContent, "the tab that paid").toContain("acme-labs.onemana.dev")
+    expect(document.title).toBe("Step 2 of 5 · OneCamp")
+    expect(store.mock.calls[0][0]).toMatch(new RegExp(`/onecamp/setup/${token}$`))
+    expect(store.mock.calls[0][1]).toMatchObject({ cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" })
+    store.mockRejectedValue(new Error("offline"))
+    await act(async () => void (await vi.advanceTimersByTimeAsync(15000)))
+    expect(store).toHaveBeenCalledTimes(2)
+    expect(tab.textContent, "the last answer stays").toContain("Step 2 of 5.")
+    expect(tab.textContent).toContain("We couldn't check just now.")
+    store.mockResolvedValue(new Response(JSON.stringify({ steps: steps.map((s) => ({ ...s, state: "done" })), sentence: "Your workspace is open." })))
+    await act(async () => void (await vi.advanceTimersByTimeAsync(15000)))
+    expect(document.title).toBe("Ready · OneCamp")
+    await act(async () => void (await vi.advanceTimersByTimeAsync(60000)))
+    expect(store, "an open one asks no more").toHaveBeenCalledTimes(3)
+    await act(async () => root?.unmount())
+    const other = await open(token.replace("abc", "cba"))
+    expect(other.textContent, "somebody else's page in the same tab").not.toContain("acme-labs")
+    await act(async () => root?.unmount())
+    store.mockClear()
+    expect((await open("not-a-token")).textContent).toContain("This page isn't available")
+    expect(store, "what can't be a token is never asked for").not.toHaveBeenCalled()
   })
 })
 
