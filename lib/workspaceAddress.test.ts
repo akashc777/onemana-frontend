@@ -64,6 +64,21 @@ describe("what the live check says", () => {
     const down = await checkSlug("acme")
     expect(down.checked).toBe(false)
     expect(down.available).toBe(false)
+
+    // Only the store's words about the name hold a payment: not its limit, not
+    // a fault, not silence.
+    const answer = (status: number, msg: string) => vi.fn().mockResolvedValue(new Response(JSON.stringify({ msg }), { status }))
+    for (const [name, fetched, canPay] of [
+      ["its limit", answer(429, "too many requests, please slow down"), true],
+      ["a fault", answer(500, "something went wrong"), true],
+      ["no answer", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")), true],
+      ["a name it refuses", answer(400, "choose an address for your workspace"), false],
+    ] as const) {
+      vi.stubGlobal("fetch", fetched)
+      const v = slugVerdict(await checkSlug("acme"))
+      expect(v.canPay, name).toBe(canPay)
+      expect(v.text, name).toContain(canPay ? "could not check acme.onemana.dev just now. You can still go ahead" : "Choose an address for your workspace.")
+    }
   })
 })
 

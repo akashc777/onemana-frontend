@@ -61,7 +61,7 @@ export function WorkspaceAddressField({
           report.current(v);
         })
         .catch(() => {
-          // Aborted by the next keystroke, or the network: neither is a verdict.
+          // Stopped by the next keystroke: not a verdict.
         })
         .finally(() => {
           if (!ctl.signal.aborted) setChecking(false);

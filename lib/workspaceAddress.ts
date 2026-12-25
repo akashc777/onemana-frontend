@@ -37,14 +37,20 @@ export interface SlugCheck {
   reason?: string;
 }
 
-/** Asks the backend about a name (GET /onecamp/cloud/slug-available). */
+/**
+ * Asks the backend about a name (GET /onecamp/cloud/slug-available). Only an
+ * answer about the name can hold a payment: too many questions, a fault or no
+ * answer at all is no verdict, and the checkout checks the name again itself.
+ */
 export async function checkSlug(slug: string, signal?: AbortSignal): Promise<SlugCheck> {
-  const res = await fetch(`${site.backendUrl}/onecamp/cloud/slug-available?slug=${encodeURIComponent(slug)}`, { signal });
-  const data = (await res.json().catch(() => ({}))) as { data?: SlugCheck; msg?: string };
-  if (!res.ok || !data.data) {
-    return { slug, available: false, checked: false, reason: data.msg };
-  }
-  return data.data;
+  const res = await fetch(`${site.backendUrl}/onecamp/cloud/slug-available?slug=${encodeURIComponent(slug)}`, { signal }).catch((why) => {
+    // The next keystroke stopped this one: its own answer is on the way.
+    if (signal?.aborted) throw why;
+    return null;
+  });
+  const said = (await res?.json().catch(() => null)) as { data?: SlugCheck; msg?: string } | null | undefined;
+  if (res?.ok && said?.data) return said.data;
+  return { slug, available: false, checked: false, reason: res?.status === 400 ? said?.msg : undefined };
 }
 
 /** How the field reads after a check: ok (free), bad (refused, with why) or
