@@ -51,16 +51,16 @@ export function TerminateWorkspace({
   return (
     <div className="w-full space-y-2 rounded-md border border-rose-300 p-3 text-xs dark:border-rose-800">
       <p className="text-foreground">
-        Erase <strong>{address}</strong> now? Everything on its machine is destroyed, and this cannot be undone. Type{" "}
+        Erase <strong>{address}</strong> now? Everything in it is destroyed, and this cannot be undone. Type{" "}
         <strong>{address}</strong> to confirm.
       </p>
-      {moneyBack && <p className="text-foreground">{moneyBack}</p>}
+      {moneyBack && <p className="font-medium text-foreground">{moneyBack}</p>}
       <input
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         placeholder={address}
         aria-label={`Type ${address} to confirm`}
-        className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+        className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground max-md:min-h-11"
       />
       {error && <p className="text-rose-600 dark:text-rose-400">{error}</p>}
       <div className="flex gap-2">
