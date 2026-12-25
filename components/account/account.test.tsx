@@ -147,6 +147,9 @@ describe("the workspace card past the number its plan is sized for", () => {
     const due = says({ ...back, state: "due" }, waiting);
     expect(due).toContain("If your server isn't ready by 1 Jan 2027, we send back everything you paid. You don't have to ask.");
     expect(due).not.toContain("Order again");
+    // The day is over and its set-up still runs: the policy's one more day, until the store says how it went.
+    const lastDay = "e're setting up your server right now. If it isn't ready within one more day, we send back everything you paid.";
+    expect(says({ state: "due" }, waiting)).toContain(`W${lastDay}`);
     // The day is over and it has been ended, but the money hasn't left yet.
     expect(says({ state: "due" }, ended)).toContain("No working server came in time, so we're sending back everything you paid. You don't have to ask.");
     const sent = says({ ...back, state: "sent" }, ended, "onecamp_cloud_team_yearly");
@@ -159,7 +162,7 @@ describe("the workspace card past the number its plan is sized for", () => {
       ([plan, created_at], i): PortalSubscription => ({ ...sub(plan, []), id: `s${i}`, created_at, status: "cancelled", money_back: { ...back, state: "done" } }));
     expect(card(twice, ended).match(/everything you paid \(₹9,999\)/g)).toHaveLength(3);
     expect(card(twice, ended).match(/<a [^>]*>Order again/g)).toEqual([expect.stringContaining('size=business"')]);
-    for (const [m, inst] of [[undefined, waiting], [undefined, ended], [{ ...back, state: "later" }, ended], [{ state: "due" }, waiting]] as const) {
+    for (const [m, inst] of [[undefined, waiting], [undefined, ended], [{ ...back, state: "later" }, ended], [{ ...back, state: "later" }, waiting]] as const) {
       expect(says(m, inst)).not.toMatch(/sen(d|t|ding) back|Order again/);
     }
   });

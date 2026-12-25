@@ -87,11 +87,14 @@ export function WorkspaceSection({
     );
   }
   if (!instances) return <div role="status" aria-label="Loading your workspace…" className="mb-10 h-40 rounded-lg bg-muted" />;
-  // Paid for and without a server yet: the day the money goes back. None in time: that it has.
-  const due = subscriptions.filter((s) => s.money_back?.state === "due" && s.money_back.by).map((s) => moneyBackLine(s.money_back));
   const waiting = instances.filter((i) => !i.terminal && i.state !== "live");
-  // Past its day, a set-up that is running may still finish: nothing is said until it has, or has been ended.
-  const back = subscriptions.filter(({ money_back: m }) => moneyBackLine(m) && (m?.state !== "due" || (!m.by && waiting.length === 0)));
+  // Its day is over and its set-up still runs; a cancelled one is owed its money, whatever else waits.
+  const settingUp = (s: PortalSubscription) => !s.money_back?.by && s.status !== "cancelled" && waiting.length > 0;
+  const says = (s: PortalSubscription) => moneyBackLine(s.money_back, settingUp(s));
+  // Paid for and without a server yet: the day the money goes back. None in time: that it has.
+  const waits = (s: PortalSubscription) => s.money_back?.state === "due" && (!!s.money_back.by || settingUp(s));
+  const due = subscriptions.filter(waits).map(says);
+  const back = subscriptions.filter((s) => !waits(s) && says(s));
   // Of several that went back only the newest offers to order again: one button, not one for each.
   const newest = back.reduce((a, s) => (s.created_at > a.created_at ? s : a), back[0]);
   if (onItsWay) {
@@ -132,7 +135,7 @@ export function WorkspaceSection({
         ))}
         {back.map((s) => (
           <div key={s.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <p className="min-w-0 text-small text-foreground sm:flex-1">{moneyBackLine(s.money_back)}</p>
+            <p className="min-w-0 text-small text-foreground sm:flex-1">{says(s)}</p>
             {s === newest && instances.every((i) => i.terminal) && (
               <Link href={cloudBuyHref((["yearly", "business"] as const).find((b) => cloudPlanCode(b) === s.plan_code) ?? "monthly")} className={buttonClasses("ghost", "md", "max-sm:w-full")}>
                 Order again
