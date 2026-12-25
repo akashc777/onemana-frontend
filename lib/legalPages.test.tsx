@@ -22,7 +22,7 @@ import { LegalPageView } from "@/components/site/LegalPageView";
 const PINS: Record<string, { updated: string; words: string }> = {
   "privacy-policy": { updated: "2026-12-25", words: "f09c18f146e8" },
   security: { updated: "2026-12-25", words: "1838c556c522" },
-  "refund-policy": { updated: "2026-06-10", words: "ba704d7017ce" },
+  "refund-policy": { updated: "2026-12-25", words: "848de05b4974" },
   "terms-of-service": { updated: "2026-10-16", words: "2309ccfd9251" },
   "taxes-on-services": { updated: "2026-10-15", words: "3ae2e71c30b3" },
   "account-ownership-policy": { updated: "2026-10-16", words: "53e7fc083c6a" },

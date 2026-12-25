@@ -127,5 +127,11 @@ describe("refund claims in customer-facing copy", () => {
         // Without this, deleting the policy would make the test above pass by
         // vacuum rather than by compliance.
         expect(legalPages["refund-policy"]?.bodyHtml ?? "").not.toBe("")
+        // Its one exception stands beside the refusal, never in place of it:
+        // the ban above goes on working, and the pages have words to point at.
+        const words = (legalPages["refund-policy"]?.bodyHtml ?? "").replace(/<[^>]+>/g, " ").replace(/’|&#39;/g, "'")
+        expect(policyRefusesRefunds()).toBe(true)
+        expect(words).toContain("with one exception, for OneCamp Cloud")
+        expect(words).toMatch(/no server within 7 days of your payment, we send back everything you paid/)
     })
 })
