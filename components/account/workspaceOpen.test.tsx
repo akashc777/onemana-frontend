@@ -91,6 +91,8 @@ async function askForLink([status, code, wait, role, then]: (typeof LINK_ANSWERS
   expect(way(host)!.previousElementSibling!.textContent).toMatch(/Open workspace/)
   expect(way(host)!.textContent).toBe("Not signed in yet, or has your link run out?Send me a new link")
   expect(orange(host)).toHaveLength(1)
+  // A finger's height on a phone.
+  expect(linkButton(host)!.className).toMatch(/\bmax-md:min-h-11\b/)
 
   const said = `The store's words for ${status} ${code}.`
   let answer = () => {}

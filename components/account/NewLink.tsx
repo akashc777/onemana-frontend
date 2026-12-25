@@ -79,7 +79,7 @@ export function NewLink({ inst, onSignedOut }: { inst: PortalInstance; onSignedO
           onClick={() => void ask()}
           disabled={busy || resting}
           aria-busy={busy || undefined}
-          className={buttonClasses("ghost", "sm", `shrink-0 whitespace-nowrap max-sm:w-full ${busy ? "disabled:opacity-100" : ""}`)}
+          className={buttonClasses("ghost", "sm", `shrink-0 whitespace-nowrap max-md:min-h-11 max-sm:w-full ${busy ? "disabled:opacity-100" : ""}`)}
         >
           {busy ? "Sending your link…" : answer?.sent && !resting ? "Send another link" : "Send me a new link"}
         </button>
