@@ -72,7 +72,7 @@ export const rivals: Rival[] = [
         name: "Nextcloud",
         what: "Sovereignty suite: files, Talk, groupware, Assistant",
         billing: "Per user, per year, from 100 users up",
-        agents: "Assistant with local models; no published pre-action audit chain",
+        agents: "Assistant with local models",
         theyWin: "Years of public-sector deployment, an app ecosystem, and air-gap credibility OneCamp has not earned yet",
         source: "https://nextcloud.com/pricing/",
         openSource: true,
@@ -140,7 +140,7 @@ export const onecampRow: Omit<Rival, "theyWin" | "source" | "also"> & { theyWin?
     openSource: true,
     what: "Chat, docs, projects, tables, video, calendar, Gmail and agents in one workspace. Open source (AGPL-3.0)",
     billing: `Free and open source to self-host. A ready-made release, free for up to ${FREE_SEATS} people. One licence for ${PEOPLE.licence.toLowerCase()}, or Cloud by the month`,
-    agents: "The live permissions of the person they act for, with refusals written to a hash chain before the action. The same for any MCP agent, local models included, and for AG-UI and A2A agents",
+    agents: "Only what the person they act for can do at that moment, and every refusal is written down. The same for any MCP agent, local models included, and for AG-UI and A2A agents",
 }
 
 /**
@@ -201,13 +201,16 @@ export const agentsYouBring: AgentYouBring[] = [
 ]
 
 /**
- * The question worth asking every product on the page, including us.
+ * The question worth asking every product on the page, including us: the one a
+ * buyer has before trusting a tool with a team's work. CompareView answers it
+ * for OneCamp, the case that is worse for us (Cloud) as plainly as the other.
  *
- * It is phrased so that "yes" is checkable in five minutes rather than
- * believable in principle, which is the only kind of claim this page is for.
+ *   free up to 25 people         lib/freePlan.ts, oneCamp helpers/seatLimit.go
+ *   a licence never runs out     lib/content.ts "no annual renewal"; the server
+ *                                holds no key and no end date (oneCamp business/Plan/plan.go)
+ *   Cloud's 14 days, then wiped  content/legal/security.md "When you stop paying"
  */
-export const killQuestion =
-    "When an agent tries something the person it acts for is not allowed to do, is the refusal written to an exportable chain before the side effect?"
+export const killQuestion = "If you stop paying tomorrow, what happens to your work?"
 
 /**
  * What the law now asks a deployer to keep, and what this produces against it.
@@ -250,7 +253,7 @@ export const recordKeeping: RecordKeepingRow[] = [
     },
     {
         asked: "A record an auditor can query and take away",
-        produced: "Export as JSON or CSV. Every row carries its position and the hash of the row before it, so a gap or an edit is visible. Anyone holding the file can recompute those hashes in a browser, without the software that wrote them.",
+        produced: "Export as JSON or CSV. Each row is tied to the one before it, so a gap or an edit shows. Anyone holding the file can check it in a browser, without the software that wrote it.",
     },
 ]
 

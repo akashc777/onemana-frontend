@@ -18,7 +18,6 @@ const STATIC_ROUTES = [
   "/pricing",
   "/compare",
   "/open-source",
-  "/verify",
   "/docs",
   "/blog",
   "/changelog",

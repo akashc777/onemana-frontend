@@ -59,7 +59,7 @@ describe("what the comparison page is allowed to claim", () => {
         expect(concession).toBeGreaterThan(-1)
         expect(table).toBeGreaterThan(-1)
         expect(concession).toBeLessThan(table)
-        expect(VIEW.indexOf("<RivalDrawers")).toBeLessThan(VIEW.indexOf('data-paint="agents"'))
+        expect(VIEW.indexOf("<RivalDrawers")).toBeLessThan(VIEW.indexOf("{killQuestion}"))
     })
 
     it("tells the reader when the claims were checked", () => {
@@ -83,10 +83,15 @@ describe("what the comparison page is allowed to claim", () => {
     })
 
     it("asks something a reader could actually go and check", () => {
-        // A governance question phrased as a value ("do you take security
-        // seriously") cannot be answered no, which is what makes it worthless.
+        // A question phrased as a value ("do you take security seriously")
+        // cannot be answered no, which is what makes it worthless.
         expect(killQuestion).toMatch(/\?$/)
-        expect(killQuestion.toLowerCase()).toContain("before the side effect")
+        expect(killQuestion.toLowerCase()).toContain("stop paying")
+        // Our own answer says the case that is worse for us too, where to read
+        // it in full, and the way to the free plan and the prices.
+        const answer = VIEW.slice(VIEW.indexOf("{killQuestion}"), VIEW.indexOf("Plug it in."))
+        for (const said of ["{FREE_SEATS} people", "pay for once", "14 days", "wipe the server", 'href="/security#when-you-stop-paying"', 'href="/free"', 'href="/pricing"']) expect(answer).toContain(said)
+        expect(readFileSync(resolve(__dirname, "..", "content/legal/security.md"), "utf8")).toMatch(/### When you stop paying\s+Your workspace stays up for 14 days/)
     })
 
     it("does not reopen the feature-for-feature fight", () => {

@@ -39,6 +39,8 @@ describe("the compliance page", () => {
         expect(html).toMatch(/role="img" aria-label="[^"]+"/)
         const card = html.slice(html.indexOf("What the record looks like"))
         expect(card).toMatch(/data-record="true" class="strip /)
-        expect(card).toContain('href="/verify"')
+        // What an auditor gets, said before the rows and without the word hash.
+        expect(card.slice(0, card.indexOf("data-record"))).toContain("An auditor gets one file")
+        expect(card).toMatch(/href="\/verify"[^>]*>Check a record you were given</)
     })
 })

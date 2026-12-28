@@ -166,7 +166,7 @@ export function drawPageCard(path: string, ctx: DrawContext): ReactElement | nul
     case "/open-source":
       return <ShareCard title="OneCamp is open source" line="The server, the web app, the desktop app and the Omarchy kit are all on GitHub." path={path} piece={<MarkBox paint="plate" icon="github" label="AGPL-3.0 inside, MIT around it" />} />;
     case "/verify":
-      return <ShareCard title="Verify a record" line="Every row carries the hash it was written with." path={path} piece={<ListBox paint="agents" heading="The record" rows={attemptAndRefusal.map((r) => ({ text: `#${r.seq} ${r.action}` }))} />} />;
+      return <ShareCard title="Verify a record" line="See whether a file from OneCamp was changed after it was made." path={path} piece={<ListBox paint="agents" heading="The record" rows={attemptAndRefusal.map((r) => ({ text: `#${r.seq} ${r.action}` }))} />} />;
     case "/docs":
       return <ShareCard title="The manual" line="Install OneCamp on your server, keep it running, and use what is in it." kind="Docs" path={path} piece={<MarkBox paint="docs" icon="doc" label="Docs" />} />;
     case "/blog":

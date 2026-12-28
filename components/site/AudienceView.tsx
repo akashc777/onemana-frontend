@@ -164,14 +164,17 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
         <section data-paint="plate" className="ob-paint mt-16 sm:mt-24 py-section sm:py-section-lg">
           <div className="container-x">
             <h2 className="ob-big ob-h2">What the record looks like</h2>
+            <p className="m-0 mt-5 max-w-[640px] text-[19px] leading-[29px]">
+              An auditor gets one file: everything your AI agents did or were stopped from doing, who each was working for, and when.
+            </p>
             <div data-record className="strip mt-10 max-w-[860px]">
               <RecordRows
                 rows={attemptAndRefusal}
                 caption={
                   <>
-                    Two rows from the live demo. The second carries the first one&apos;s hash.{" "}
+                    Two rows from the live demo. Each row is tied to the one before it, so a later change shows.{" "}
                     <Link href="/verify" className="au-link">
-                      Check the file yourself
+                      Check a record you were given
                     </Link>
                   </>
                 }

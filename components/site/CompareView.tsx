@@ -15,8 +15,7 @@ import {
     recordKeeping,
     rivalsLine,
 } from "@/lib/compare";
-import { PEOPLE } from "@/lib/freePlan";
-import { site } from "@/lib/site";
+import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
 
 /**
  * The comparison page.
@@ -48,18 +47,20 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                 </p>
             </Section>
 
-            {/* The question, on the agents' paint: the page's actual argument. */}
-            <section data-paint="agents" className="ob-paint">
+            {/* The question a buyer has of any of us, on the neutral plate: it is about no one area. */}
+            <section data-paint="plate" className="ob-paint">
                 <div className="container-x py-section sm:py-section-lg">
                     <p className="m-0 text-[19px] font-[620]">Ask every one of us the same thing</p>
                     <blockquote className="ob-big m-0 mt-5 max-w-[21em] text-[32px] leading-[35px] sm:text-[52px] sm:leading-[54px]">{killQuestion}</blockquote>
                     <p className="m-0 mt-8 max-w-[640px] text-[19px] leading-[29px]">
-                        OneCamp: yes. The demo sends an agent at a channel its person is not in, and hands back the refusal with its place in the chain.
-                        Download that record and <a href="/verify" className="link">the verifier</a> recomputes every row in your browser. No account, no upload.
+                        On your own server, nothing: OneCamp is free there for up to {FREE_SEATS} people, or a licence you pay for once that never runs out. Your work is already on your machine, and it keeps running.
+                    </p>
+                    <p className="m-0 mt-4 max-w-[640px] text-[19px] leading-[29px]">
+                        On OneCamp Cloud you have 14 days after the paid time ends, and then we wipe the server. Take your work out before that: <a href="/security#when-you-stop-paying" className="link">what you can export</a>.
                     </p>
                     <div className="mt-9 flex flex-wrap gap-3">
-                        <a href={site.demoDrillUrl()} target="_blank" rel="noreferrer" className="ob-plate-btn">Run the drill in the demo</a>
-                        <a href="/verify" className="link inline-flex min-h-12 items-center px-4 font-[620]">Check a record yourself</a>
+                        <a href="/free" className="ob-plate-btn">Install free</a>
+                        <a href="/pricing" className="link inline-flex min-h-12 items-center px-4 font-[620]">See the prices</a>
                     </div>
                 </div>
             </section>

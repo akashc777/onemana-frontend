@@ -5,7 +5,6 @@ import { SECTION_END } from "@/components/ui/Section";
 import { RecordRows } from "@/components/site/RecordRows";
 import { attemptAndRefusal } from "@/lib/recordExcerpt";
 import { pageMetadata } from "@/lib/pageMetadata";
-import { site } from "@/lib/site";
 
 const DESCRIPTION =
   "Somebody handed you a record of what an AI agent did. Check it here, in your browser, without OneCamp and without an account. Nothing is uploaded.";
@@ -15,6 +14,8 @@ export const metadata: Metadata = pageMetadata({
   description: DESCRIPTION,
   path: "/verify",
   shareTitle: "Verify a OneCamp record",
+  // For whoever was handed a file, from the docs and the app; not a page to find by searching.
+  robots: { index: false, follow: true },
 });
 
 /**
@@ -29,15 +30,15 @@ export default function VerifyPage() {
         small
         title="Verify a record"
         object={<PrintedStrip title="The record" lines={attemptAndRefusal.map((r) => `#${r.seq} ${r.action}`)} />}
-        lead="Somebody handed you a file from a OneCamp workspace. Every row in it carries the hash it was written with. This page recomputes them, so you can see whether the file is the one the workspace produced or something edited on the way to you."
+        lead="Somebody gave you a file of what AI agents did in their OneCamp workspace. Drop it here to see whether anything in it was changed after it was made."
       />
 
       <div className={`container-x pt-14 ${SECTION_END}`}>
         <div className="max-w-3xl">
           <VerifyRecord />
           <p className="mt-6 text-small text-muted-foreground">
-            You do not need OneCamp, an account, or to trust us: the file is read and hashed in your browser, and the
-            steps this page follows are the ones written inside the file itself.
+            You do not need OneCamp, an account, or to trust us: the file is read in your browser and sent
+            nowhere, and the steps this page follows are written inside the file itself.
           </p>
         </div>
 
@@ -63,11 +64,7 @@ export default function VerifyPage() {
               </div>
             </dl>
             <p className="mt-8 text-small text-muted-foreground">
-              Either file works here. Without one,{" "}
-              <a href={site.demoDrillUrl()} target="_blank" rel="noreferrer" className="link">
-                the live demo
-              </a>{" "}
-              will make you one in about a minute. This is what two of its rows look like:
+              Either file works here. Two rows of one look like this:
             </p>
             <RecordRows rows={attemptAndRefusal} className="mt-5" />
           </div>
