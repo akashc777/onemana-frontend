@@ -144,10 +144,10 @@ describe("legal pages", () => {
   it("find every link to a legal page that the site has", () => {
     const links = legalLinks();
     // The footer's six, the India page's, the checkout's two, /free's, the terms' three,
-    // the privacy policy's one to the security page, that page's two back and the regulated teams' page's one.
-    expect(links.length).toBeGreaterThanOrEqual(17);
+    // the privacy policy's one to the security page, that page's two back, the regulated teams' page's one and /compare's one.
+    expect(links.length).toBeGreaterThanOrEqual(18);
     expect(new Set(links.map((l) => l.at))).toEqual(
-      new Set(["lib/site.ts", "lib/audiences.ts", "components/site/AudienceView.tsx", "app/buy/BuyCheckout.tsx", "app/free/FreeInstall.tsx", "content/legal/terms-of-service.md", "content/legal/privacy-policy.md", "content/legal/security.md"]),
+      new Set(["lib/site.ts", "lib/audiences.ts", "components/site/AudienceView.tsx", "components/site/CompareView.tsx", "app/buy/BuyCheckout.tsx", "app/free/FreeInstall.tsx", "content/legal/terms-of-service.md", "content/legal/privacy-policy.md", "content/legal/security.md"]),
     );
   });
 

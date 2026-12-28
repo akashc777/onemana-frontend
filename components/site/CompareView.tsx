@@ -56,7 +56,7 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                         On your own server, nothing: OneCamp is free there for up to {FREE_SEATS} people, or a licence you pay for once that never runs out. Your work is already on your machine, and it keeps running.
                     </p>
                     <p className="m-0 mt-4 max-w-[640px] text-[19px] leading-[29px]">
-                        On OneCamp Cloud you have 14 days after the paid time ends, and then we wipe the server. Take your work out before that: <a href="/security#when-you-stop-paying" className="link">what you can export</a>.
+                        On OneCamp Cloud you have 14 days after the paid time ends, and then we wipe the server. Take your work out before that: <a href="/security#when-you-stop-paying" className="link">Security</a> says what you can export.
                     </p>
                     <div className="mt-9 flex flex-wrap gap-3">
                         <a href="/free" className="ob-plate-btn">Install free</a>
