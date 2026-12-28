@@ -24,10 +24,8 @@ const page = readFileSync(join(root, "app/page.tsx"), "utf8");
 
 describe("landing diet", () => {
   it("makes at most three governance arguments on the homepage", () => {
-    // Seven of equal weight flattened the three that carry the thesis. The rest
-    // is one "also shipped" line and a link to the docs.
+    // Seven of equal weight flattened the three that carry the thesis.
     expect(governance.points.length).toBeLessThanOrEqual(3);
-    expect(governance.alsoShipped, "the removed points must still be mentioned somewhere").toBeTruthy();
   });
 
   it("answers at most six FAQs on the homepage", () => {

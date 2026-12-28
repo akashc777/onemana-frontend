@@ -223,9 +223,10 @@ tint.
   app's own components with the live demo's data (`components/site/showcase`,
   the box's moments), at 1:1, never a screenshot and never a schematic, held to
   the app's tokens by `showcase.test.tsx`.
-- **The record.** Where a page argues that agents are on the record, it shows
-  rows of the real record (`RecordRows`, from `public/sample-record.json`, the
-  file /verify checks). Mono is for that data only.
+- **The record.** The page for auditors (/for/compliance) and /verify show rows
+  of the real record (`RecordRows`, from `public/sample-record.json`, the file
+  /verify checks). Mono is for that data only. A page for buyers says the same
+  as a note a person reads: who tried what, for whom, why it was stopped, when.
 - **The box.** The home page opens on OneCamp as an object you own
   (`components/site/box`): one small server on the floor, a drawer for each of
   the seven areas in its area's colour, and the app's own page standing in the

@@ -60,7 +60,7 @@ function rows(p: Pricing): Row[] {
     },
     {
       label: "Record of what agents did",
-      cells: ["Every agent run, with what it did and what it was refused, in a hash-chained log", "Audit logs on top-tier plans", "Audit logs on Enterprise editions", "Not published"],
+      cells: ["Every agent run, with what it did and what it was refused, in a log nobody can quietly edit", "Audit logs on top-tier plans", "Audit logs on Enterprise editions", "Not published"],
     },
     { label: "Guests in a channel", cells: ["Yes", "Yes, on paid plans", "Yes, on Professional and up", "Not published"] },
     // Slack Pro includes huddles: audio and video, with screen sharing (slack.com/pricing, read 16 Oct 2026).

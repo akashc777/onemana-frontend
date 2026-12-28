@@ -1,38 +1,34 @@
 "use client"
 
 // landing-diet: product-mock -- the text below is simulated PRODUCT UI (a channel
-// thread, a tool call and an audit row), not marketing copy, and the word budget
-// counts prose a visitor reads. The section's own heading and link line are
-// counted, and they are what the plan budgets for this section.
+// thread, a post being tried and the note left behind), not marketing copy, and
+// the word budget counts prose a visitor reads. The section's own heading and
+// link line are counted, and they are what the plan budgets for this section.
 
 /**
- * GovernedDemo — the one path the product is sold on, walked through, on the
- * home page's night section (design v3, site.md H6).
+ * GovernedDemo — an agent held to what its person may do, walked through, on
+ * the home page's night section (design v3, site.md H6).
  *
- * WHY. The site sells a refusal on the record, so the page that makes the
- * claim shows it: Priya asks, her agent tries, it is refused, and the
- * decision is written down. The hero already plays this story, so this card
- * is the evidence at rest: it opens on the finished state (the refusal, its
- * audit row, the record's line with Prove it) and never moves by itself.
- * "Replay" plays the four steps once, 1.1s each; under reduced motion it
- * steps through them without movement. The refusal arrives as the product
- * marks one, its tag popping in where the call is, not stamped or shaken:
- * the call card stays put and only its state changes.
+ * WHY. The section says an agent can't do more than its person, so it shows
+ * one: Priya asks, her agent tries, it is stopped, and a note says so. The
+ * hero already plays this story, so this card opens on the finished state and
+ * never moves by itself. "Replay" plays the four steps once; under reduced
+ * motion it steps through them without movement. The card of the box stays put
+ * and only its state changes.
  *
- * THE ROW IS THE PRODUCT'S OWN. `mcp.tool_call.refused` is the action the MCP
- * layer actually writes, one row per decision, carrying the tool, the named
- * agent, the human who authorised it and the reason. "You are not a member of
- * this channel" is the sentence the permission layer produces, quoted rather
- * than written for marketing.
+ * THE NOTE IS FOR A PERSON. It says who tried what, for whom, that it was
+ * stopped, why and when: what the app's own record says, without the names
+ * its code uses. Whoever needs the record itself reads it on /for/compliance.
+ * "You are not a member of this channel" is the sentence the permission layer
+ * answers with, quoted rather than written for marketing.
  *
  * IT SAYS WHAT IT IS. "Interactive walkthrough" and not "live app": there is no
  * session behind it. The live demo is one link away and a reader can check.
  *
- * Colour: the agent is indigo, the refusal berry and the chain dusk (G7).
+ * Colour: the agent is indigo and the refusal berry (G7).
  */
 
 import React from "react"
-import Link from "next/link"
 import { AgentSquare, Face } from "@/components/ui/v3"
 import { Padlock } from "@/components/site/home/drawings"
 
@@ -51,36 +47,30 @@ export const STEPS: Step[] = [
         said: { who: "Priya N.", text: "@Release Captain post the Q3 numbers in #finance" },
     },
     {
-        label: "The agent calls a tool",
+        label: "Her agent tries",
         said: { who: "Release Captain", text: "Posting to #finance", agent: true },
         call: "pending",
     },
-    { label: "It is refused", call: "refused" },
-    { label: "The decision is on the record", call: "refused" },
+    { label: "It is stopped", call: "refused" },
+    { label: "Priya can see what happened", call: "refused" },
 ]
 
-/** Steps at which the audit row is visible. */
-const AUDIT_FROM = 3
+/** The step at which the note is out. */
+const NOTE_FROM = 3
 
 /** One step's length when the walkthrough plays (site.md H6). */
 const STEP_MS = 900
 
 /**
- * The row the MCP layer actually writes, quoted rather than composed for
- * marketing. One row per decision, not an attempt followed by an outcome, and
- * it carries the tool, the named agent, the human who authorised it and the
- * reason. Exported so a test can hold the page to the product's own shape.
+ * The note: who tried what, for whom, why it was stopped, and when. Exported
+ * so a test can hold the drawing to it.
  */
-export const AUDIT_ROW = {
-    action: "mcp.tool_call.refused",
-    seq: "#1412",
-    fields: [
-        ["tool", "channel.post"],
-        ["agent", "Release Captain"],
-        ["authorised by", "Priya N."],
-        ["reason", "not a member of #finance"],
-    ] as const,
-    hashes: "prev 9f2c…41ab → this 7d10…c8e5",
+export const NOTE = {
+    agent: "Release Captain",
+    person: "Priya N.",
+    tried: "tried to post in #finance",
+    why: "Priya is not a member of that channel.",
+    when: "Today at 2:14 PM",
 }
 
 /** The card opens on the last step: the evidence, not the build-up. */
@@ -121,11 +111,11 @@ export const GovernedDemo: React.FC = () => {
     }
 
     const call = STEPS[step].call
-    const done = step >= AUDIT_FROM
+    const done = step >= NOTE_FROM
 
     return (
         <figure className="hm-scene" data-step={step} data-moved={moved ? "" : undefined} onKeyDown={onKeyDown}>
-            <figcaption className="hm-cap">Interactive walkthrough. Same permission rules as production.</figcaption>
+            <figcaption className="hm-cap">Interactive walkthrough. The app follows the same rules.</figcaption>
 
             {/* What is asked, and what the agent says. */}
             <ol className="hm-talks">
@@ -149,26 +139,17 @@ export const GovernedDemo: React.FC = () => {
                     </span>
                 </div>
                 <p className="hm-verdict">
-                    <span className="font-mono">channel.post</span>{" "}
-                    {call === "refused" ? <><b>Refused</b> You are not a member of this channel.</> : call ? "Checking Priya's membership, now." : "Waiting."}
+                    {call === "refused" ? <><b>Stopped</b> You are not a member of this channel.</> : call ? "Checking Priya's membership, now." : "Waiting."}
                 </p>
                 <span aria-hidden="true" className="hm-mouth" />
             </div>
 
-            {/* The record comes out of the box as it is written. */}
+            {/* The note comes out of the box as it is written. */}
             <div className="hm-printer">
                 <div className="hm-strip" aria-hidden={!done}>
-                    <p><b>{AUDIT_ROW.action}</b> {AUDIT_ROW.seq}</p>
-                    <dl>
-                        {AUDIT_ROW.fields.map(([k, v]) => (
-                            <React.Fragment key={k}>
-                                <dt>{k}</dt>
-                                <dd>{v}</dd>
-                            </React.Fragment>
-                        ))}
-                    </dl>
-                    <p translate="no">{AUDIT_ROW.hashes}</p>
-                    <Link href="/verify" tabIndex={done ? undefined : -1}>Prove it</Link>
+                    <p>{NOTE.agent}, working for {NOTE.person}, {NOTE.tried}.</p>
+                    <p><b>Stopped.</b> {NOTE.why}</p>
+                    <p><small>{NOTE.when}</small></p>
                 </div>
             </div>
 

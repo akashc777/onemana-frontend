@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { renderToString } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { GovernedDemo, AUDIT_ROW, OPEN_STEP, STEPS } from "@/components/site/GovernedDemo"
+import { GovernedDemo, NOTE, OPEN_STEP, STEPS } from "@/components/site/GovernedDemo"
 
 /**
  * Node, no DOM, in this repo's idiom: the data and the one decision are
@@ -11,20 +11,13 @@ import { GovernedDemo, AUDIT_ROW, OPEN_STEP, STEPS } from "@/components/site/Gov
  */
 
 describe("the governed walkthrough", () => {
-    // A walkthrough showing a row shape the product does not write would be the
-    // exact failure it exists to answer. The MCP layer writes ONE row per
-    // decision (business/MCPServer/audit.go), carrying the tool, the named
-    // agent, the human who authorised it and the reason.
-    it("quotes the product's own audit row", () => {
-        expect(AUDIT_ROW.action).toBe("mcp.tool_call.refused")
-        expect(AUDIT_ROW.fields.map(([k]) => k)).toEqual([
-            "tool",
-            "agent",
-            "authorised by",
-            "reason",
-        ])
-        // One hash on its own demonstrates nothing; the link is the claim.
-        expect(AUDIT_ROW.hashes).toMatch(/prev .+→ this .+/)
+    // The note is for a person: who, for whom, what it tried, that it was
+    // stopped and why, and when. The names the code uses, the hashes and the
+    // page that checks them are for an auditor, and stay on /for/compliance.
+    it("leaves a note a person can read", () => {
+        const strip = renderToString(<GovernedDemo />).split('class="hm-strip"')[1].split('class="hm-play"')[0].replace(/<!-- -->/g, "")
+        for (const said of [NOTE.agent, NOTE.person, NOTE.tried, "Stopped", NOTE.why, NOTE.when]) expect(strip).toContain(said)
+        expect(strip).not.toMatch(/mcp\.|channel\.post|authorised by|hash|prev |<a |Prove/)
     })
 
     it("walks one path and ends on the refusal", () => {
@@ -45,20 +38,18 @@ describe("the governed walkthrough", () => {
     it("says what it is, and does not claim to be the live app", () => {
         const html = renderToString(<GovernedDemo />)
         expect(html).toContain("Interactive walkthrough")
-        expect(html).toMatch(/same permission rules as production/i)
+        expect(html).toMatch(/follows the same rules/i)
         expect(html).not.toMatch(/live app/i)
     })
 
     // The server render is what a crawler, a no-JS reader and a reader who
-    // asked for less motion get: the refusal, its row and the record's line,
-    // with nothing drawing itself in.
+    // asked for less motion get: the refusal and the note, with nothing
+    // drawing itself in.
     it("renders the evidence, still, on the server", () => {
         const html = renderToString(<GovernedDemo />)
         expect(html).toContain("#finance")
         expect(html).toContain("Priya N.")
         expect(html).toContain("You are not a member of this channel.")
-        expect(html).toContain(AUDIT_ROW.action)
-        expect(html).toMatch(/<a[^>]*href="\/verify"[^>]*>.*Prove it<\/a>/)
         expect(html).toContain(">Replay<")
         expect(html).not.toMatch(/\bfx-(slide|shake|stamp|spring)\b/)
     })

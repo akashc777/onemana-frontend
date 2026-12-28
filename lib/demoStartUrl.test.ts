@@ -57,13 +57,9 @@ describe("the demo link", () => {
 })
 
 /**
- * The proof path on the page people actually reach.
- *
- * The drill link and the record checker were both built on /compare, which four
- * visitors opened in thirty days while 361 opened the homepage and nothing
- * else. A proof nobody is offered is a proof nobody has, so the homepage's demo
- * section carries the same two links, and this stops them quietly reverting to
- * a generic demo login the next time somebody tidies that paragraph.
+ * The way from the drawing to the product. The section shows an agent being
+ * stopped, and its one link opens the live demo itself: no exercise to run
+ * and no file to check.
  */
 describe("the homepage demo section", () => {
   const page = readFileSync(join(ROOT, "app/page.tsx"), "utf8")
@@ -72,17 +68,9 @@ describe("the homepage demo section", () => {
   const start = page.indexOf('<section id="demo"')
   const section = page.slice(start, page.indexOf("</section>", start))
 
-  it("sends the visitor to the drill, not to a home screen", () => {
-    // start_demo=1 signs somebody in and leaves them to find the drill. The
-    // section's heading promises they will watch an agent get stopped, so the
-    // link has to land on the thing that stops it.
-    expect(section).toContain("site.demoDrillUrl()")
-    expect(section).not.toContain("site.demoStartUrl")
-  })
-
-  it("offers the record checker next to the drill", () => {
-    // Running the drill produces a record. Without this link the visitor has
-    // watched a refusal and has still only been told it is checkable.
-    expect(section).toContain('href="/verify"')
+  it("offers the live demo, started, and nothing to verify", () => {
+    expect(section).toContain("site.demoStartUrl")
+    expect(section.match(/<Link /g)).toHaveLength(1)
+    expect(section).not.toMatch(/drill|\/verify/i)
   })
 })

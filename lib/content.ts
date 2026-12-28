@@ -25,89 +25,24 @@ import { FREE_SEATS, PEOPLE } from "./freePlan";
 export type FeatureIconKey = "ai" | "chat" | "tasks" | "docs" | "board" | "video" | "calendar" | "teams" | "lock" | "table" | "agent" | "automation" | "api" | "shield" | "audit";
 
 /**
- * The governance thesis. This is the site's lead argument.
+ * What a buyer asks of AI at work, answered on the home page beside the
+ * drawing: does it keep access I have lost, can I see what it did, can it
+ * delete my things. Three, in plain words, each a rule of the server's:
  *
- * Each proof point is phrased as a mechanism rather than a benefit, on purpose: "your data is safe" is
- * what every competitor says, and "the call is refused if it cannot be logged" is something a buyer can
- * go and verify. The second one is worth more precisely because it is falsifiable.
+ *   loses access   business/MCPServer/authorize.go, business/AIAgent/agentRunner.go: checked on every call
+ *   what it did    business/MCPServer/audit.go and business/AI/aiActivity.go: done and refused, for whom, why
+ *   can't delete   no tool of services/AI/aiTools.go deletes, and a connected
+ *                  assistant starts with none that does (ToolsForConnection)
+ *   an email       gmail_send is ExternalEffect, which waits for a person
+ *
+ * Not "it asks before it deletes": a delete the trash can take back runs
+ * without asking, once its person has given an assistant that tool.
  */
 export const governance = {
-  eyebrow: "Safe AI agents",
-  title: "AI that can't go behind your back",
-  subtitle:
-    "Most AI tools ask you to trust them. OneCamp is built so its agents cannot quietly overstep.",
   points: [
-    {
-      icon: "shield" as FeatureIconKey,
-      title: "An agent can only do what you can do",
-      brief: "Checked before every action, against what you're allowed right now.",
-      body: "Before every action, OneCamp checks what the person who set up the agent is allowed to do right now. Remove someone from a channel and their agents lose it at once.",
-    },
-    {
-      icon: "audit" as FeatureIconKey,
-      title: "Nothing happens off the record",
-      brief: "If it can't be written down, it doesn't run.",
-      body: "Every action is written to a log before it runs. If it cannot be written down, it does not run.",
-    },
-    {
-      icon: "lock" as FeatureIconKey,
-      title: "You can see what was blocked",
-      brief: "What it tried, why it was stopped, and who it was working for.",
-      body: "When an agent is stopped, the log says what it tried, why it was stopped, and who it was working for. Nobody can quietly edit the log afterwards.",
-    },
-  ],
-  // What used to be governance points 4 through 7. One line on the homepage;
-  // the detail lives in the docs. Seven essays of equal weight flattened the
-  // three that carry the argument.
-  alsoShipped: "Also: keep AI entirely on your server, transcribe calls without sending audio out, and cut agents off the moment their person leaves.",
-  alsoShippedHref: "/docs",
-};
-
-/**
- * The controls an enterprise buyer looks for before they will take a demo. All shipped; none of this was
- * mentioned anywhere on the site before, which was costing deals silently.
- */
-export const enterpriseControls = {
-  eyebrow: "For companies",
-  title: "What your IT team will ask about",
-  subtitle: "Included with a licence or Cloud. No separate enterprise tier.",
-  groups: [
-    {
-      label: "Identity",
-      items: [
-        "SAML 2.0 single sign-on",
-        "OIDC, for anything modern",
-        "LDAP / Active Directory",
-        "Two-factor auth with recovery codes",
-      ],
-    },
-    {
-      label: "Lifecycle",
-      items: [
-        "SCIM 2.0 provisioning",
-        "Automatic deprovisioning on offboard",
-        "IdP-managed accounts can't add a local password",
-        "Role and project permission model",
-      ],
-    },
-    {
-      label: "Evidence",
-      items: [
-        "Tamper-evident admin audit log",
-        "Chain verification endpoint",
-        "CSV and JSON export with row hashes",
-        "Named actor: human, integration, or agent",
-      ],
-    },
-    {
-      label: "Data",
-      items: [
-        "Runs entirely on your infrastructure",
-        "Residency follows your server",
-        "Local-only AI mode",
-        "PII redaction before any outbound call",
-      ],
-    },
+    { title: "It loses access when you do", brief: "Every action is checked first, against what you can do right then." },
+    { title: "You can see what it did", brief: "And what it was stopped from doing, why, and who it was working for." },
+    { title: "It can't delete unless you let it", brief: "An agent starts with no way to delete, and an email waits for your yes." },
   ],
 };
 
@@ -222,11 +157,12 @@ export const faqs = [
   // by signing in as the person, with everything the account can open. This is
   // the answer OneCamp gives instead, and each clause is a server rule:
   //   acts as you                 agent-bound token capped by live permissions
-  //   deleting waits for approval business/MCPServer/write.go
+  //   can't delete until given it business/MCPServer/publishOps.go ToolsForConnection, agentscope.go
+  //   every call it made          business/MCPServer/audit.go
   //   disconnect ends it at once  business/MCPServer/oauth Disconnect
   {
     q: "Can the assistant I already use work in OneCamp?",
-    a: "Yes. Connect ChatGPT, Claude, Grok Bot or any MCP client by URL and approve it once. It acts as you and never more: deleting waits for a person's approval, every call is on the record, and disconnecting stops it at once.",
+    a: "Yes. Connect ChatGPT, Claude, Grok Bot or any MCP client by URL and approve it once. It acts as you and never more. It can't delete anything until you give it that tool, you can see every call it made, and disconnecting stops it at once.",
   },
   {
     q: "Do you support SSO and SCIM?",

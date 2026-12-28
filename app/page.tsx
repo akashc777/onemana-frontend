@@ -111,8 +111,8 @@ export default async function HomePage() {
         <section id="demo" className="night hm-night">
           <span id="governance" aria-hidden />
           <div className="container-x">
-            <h2 className="hm-h2">Watch an agent get stopped</h2>
-            <p className="hm-sub">Priya can&apos;t post in #finance. Neither can her AI agent, and the attempt is written down.</p>
+            <h2 className="hm-h2">Your AI can&apos;t do more than you can</h2>
+            <p className="hm-sub">Priya can&apos;t post in #finance. Neither can her AI agent, and she can see that it tried.</p>
             <GovernedDemo />
             <div className="hm-promise">
               <ul>
@@ -122,10 +122,7 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ul>
-              <p>
-                The live demo runs the same check. <Link href={site.demoDrillUrl()}>Run the drill yourself</Link>, then{" "}
-                <Link href="/verify">check the record it wrote</Link>.
-              </p>
+              <p><Link href={site.demoStartUrl}>Try it in the live demo</Link></p>
             </div>
           </div>
         </section>

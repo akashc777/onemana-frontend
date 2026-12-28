@@ -92,8 +92,8 @@ export const TABS: Tab[] = [
     id: "agents",
     area: "agents",
     label: "Agents",
-    title: "Agents on the record",
-    text: "An agent can do only what its person can. Every action, and every refusal, is written down.",
+    title: "Agents that can't overstep",
+    text: "An agent can do only what its person can, and you see everything it did or was stopped from doing.",
     place: "drill",
   },
   {
