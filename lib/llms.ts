@@ -103,7 +103,7 @@ ${link("Comparison", page("/compare"), "What other products do better, then what
 ${link("Security", page("/security"), "Where data is, who can reach it, and what happens when a plan ends.")}
 ${link("Templates", page("/templates"), "Projects ready to start from.")}
 ${link("Changelog", page("/changelog"), "What each release changed.")}
-${link("Live demo", site.demoUrl, "The real product with sample data.")}
+${link("Live demo", site.demoStartUrl, "The real product with sample data.")}
 ${link("Sitemap", page("/sitemap.xml"), "Every page of this site.")}
 `;
 }

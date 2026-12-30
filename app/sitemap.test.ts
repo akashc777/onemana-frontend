@@ -49,7 +49,7 @@ describe("the sitemap", () => {
         const links = Array.from(text.matchAll(/\]\((\S+)\)/g), (m) => m[1])
         const known = (url: string) => {
             const path = url.startsWith(site.url) ? url.slice(site.url.length).split("?")[0] : null
-            if (path === null) return url === site.demoUrl || site.githubRepos.some((r) => url === `https://github.com/${r}` || url.startsWith(`https://github.com/${r}/`))
+            if (path === null) return url === site.demoStartUrl || site.githubRepos.some((r) => url === `https://github.com/${r}` || url.startsWith(`https://github.com/${r}/`))
             return path === "/sitemap.xml" || sitemap.includes(`"${path}"`) || slugs.includes(path.replace("/docs/", ""))
         }
         expect(links.length).toBeGreaterThan(20)
