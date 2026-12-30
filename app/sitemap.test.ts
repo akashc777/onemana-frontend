@@ -2,6 +2,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative, sep } from "node:path"
 
 import { describe, expect, it } from "vitest"
+import { LLMS_GUIDES, llmsText } from "@/lib/llms"
+import { defaultPricing } from "@/lib/pricing"
+import { site } from "@/lib/site"
 
 /**
  * Every public page is in the sitemap.
@@ -38,5 +41,23 @@ describe("the sitemap", () => {
         // Out of the list and out of search are one decision for /verify.
         expect(sitemap).not.toContain('"/verify"')
         expect(readFileSync(join(APP, "verify", "page.tsx"), "utf8")).toContain("robots: { index: false")
+
+        // The page for AIs (/llms.txt) links only pages the sitemap lists, guides
+        // that are published, and our own repositories; its prices are the live ones.
+        const slugs = [...LLMS_GUIDES.run, ...LLMS_GUIDES.build].map(String)
+        const text = llmsText({ ...defaultPricing, lifetime_inr: 12345 }, slugs.map((slug) => ({ slug, title: slug, seo_desc: "A line." })))
+        const links = Array.from(text.matchAll(/\]\((\S+)\)/g), (m) => m[1])
+        const known = (url: string) => {
+            const path = url.startsWith(site.url) ? url.slice(site.url.length).split("?")[0] : null
+            if (path === null) return url === site.demoUrl || site.githubRepos.some((r) => url === `https://github.com/${r}` || url.startsWith(`https://github.com/${r}/`))
+            return path === "/sitemap.xml" || sitemap.includes(`"${path}"`) || slugs.includes(path.replace("/docs/", ""))
+        }
+        expect(links.length).toBeGreaterThan(20)
+        expect(links.filter((url) => !known(url))).toEqual([])
+        expect(slugs.filter((slug) => !links.includes(`${site.url}/docs/${slug}`))).toEqual([])
+        expect(text).toContain("₹12,345 once")
+        expect(text).not.toContain("24,999")
+        expect(llmsText(defaultPricing, []), "a guide that isn't published is linked").not.toContain(`${site.url}/docs/`)
+        expect(text, "a line is left empty or unfilled").not.toMatch(/undefined|null|\n\n\n/)
     })
 })
