@@ -195,7 +195,7 @@ describe("what the page says about the regulation", () => {
         // silently rots: this one did, when Regulation (EU) 2026/1744 moved the
         // logging rules for the systems of Annex III from August 2026.
         expect(RECORD_KEEPING_FROM).toBe("2 December 2027")
-        expect(VIEW).toContain("It applies from {RECORD_KEEPING_FROM} to the AI systems listed as high-risk in the Act&apos;s Annex III")
+        expect(VIEW).toContain("It applies from {RECORD_KEEPING_FROM} to the high-risk AI systems of the Act&apos;s Annex III")
         // The date stands in one place, and nothing says the rules apply already.
         expect(VIEW).not.toMatch(/December 2027|August 2026|full application|now asks/)
         expect(RECORD_KEEPING_SOURCE).toMatch(/^https:\/\//)

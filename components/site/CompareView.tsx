@@ -95,7 +95,7 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                 <div className="container-x grid gap-10 pb-section sm:pb-section-lg lg:grid-cols-[1fr_1.5fr] lg:gap-16">
                     <div>
                         <h2 className="ob-big ob-h2">The record the EU AI Act asks for</h2>
-                        <p className="mt-5 text-body text-muted-foreground">It applies from {RECORD_KEEPING_FROM} to the AI systems listed as high-risk in the Act&apos;s Annex III, such as those used in hiring, education or credit. Whether yours is one depends on what you use it for.</p>
+                        <p className="mt-5 text-body text-muted-foreground">It applies from {RECORD_KEEPING_FROM} to the high-risk AI systems of the Act&apos;s Annex III, such as those for hiring or credit.</p>
                     </div>
                     <div>
                         <div aria-hidden="true" className="h-4 rounded-full bg-[var(--ob-slot)]" />
@@ -106,10 +106,10 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                                 ))}
                             </dl>
                             <p className="mb-0 mt-8 text-small text-muted-foreground">
-                                No software meets a regulation for you, and anyone selling you that promise is selling something they cannot deliver. You can check every line here on a running install. Whether it satisfies an obligation is for you and your counsel.{" "}
+                                No software meets a regulation for you, and anyone selling you that promise is selling something they cannot deliver. You can check every line here on a running install. Whether yours is such a system depends on what you use it for, and whether this satisfies an obligation is for you and your counsel.{" "}
                                 Read{" "}
                                 {articles.map((n, i) => (
-                                    <Fragment key={n}>{i > 0 && (i === articles.length - 1 ? " and " : ", ")}<a href={`${RECORD_KEEPING_SOURCE}${n}/`} target="_blank" rel="noreferrer" className="link font-[620]">Article {n}</a></Fragment>
+                                    <Fragment key={n}>{i > 0 && (i === articles.length - 1 ? " and " : ", ")}<a href={`${RECORD_KEEPING_SOURCE}${n}/`} target="_blank" rel="noreferrer" className="link font-[620]">Article&nbsp;{n}</a></Fragment>
                                 ))}.
                             </p>
                         </div>
