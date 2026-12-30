@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { Box, OneAgainstMany, PageTop } from "@/components/site/objects/parts";
 import { RivalDrawers } from "@/components/site/RivalDrawers";
@@ -7,7 +8,7 @@ import type { Pricing } from "@/lib/pricing";
 import {
     AGENTS_CHECKED,
     CLAIMS_CHECKED,
-    RECORD_KEEPING_IN_FORCE,
+    RECORD_KEEPING_FROM,
     agentsYouBring,
     RECORD_KEEPING_SOURCE,
     cancels,
@@ -35,6 +36,7 @@ import { FREE_SEATS, PEOPLE } from "@/lib/freePlan";
  * in lib/compare.ts, so a rival added or dropped cannot leave a wrong number.
  */
 export function CompareView({ pricing }: { pricing: Pricing }) {
+    const articles = Array.from(new Set(recordKeeping.map((r) => r.article))).sort((a, b) => a - b);
     return (
         <>
             <PageTop title="One box, or a pile of them" lead={`${rivalsLine()}. What each does better than OneCamp comes first, with a link to its own page.`} object={<OneAgainstMany />} />
@@ -88,12 +90,12 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                 </p>
             </Section>
 
-            {/* What the law asks a deployer to keep, as the printed strip that answers it. */}
+            {/* What the EU AI Act asks to be recorded, from when and of which systems, as the printed strip that answers it. */}
             <section className="ob-top" style={{ "--floor": "62%" } as React.CSSProperties}>
                 <div className="container-x grid gap-10 pb-section sm:pb-section-lg lg:grid-cols-[1fr_1.5fr] lg:gap-16">
                     <div>
-                        <h2 className="ob-big ob-h2">The record the law now asks for</h2>
-                        <p className="mt-5 text-body text-muted-foreground">The EU AI Act&apos;s record-keeping obligations came into full application on {RECORD_KEEPING_IN_FORCE}.</p>
+                        <h2 className="ob-big ob-h2">The record the EU AI Act asks for</h2>
+                        <p className="mt-5 text-body text-muted-foreground">It applies from {RECORD_KEEPING_FROM} to the AI systems listed as high-risk in the Act&apos;s Annex III, such as those used in hiring, education or credit. Whether yours is one depends on what you use it for.</p>
                     </div>
                     <div>
                         <div aria-hidden="true" className="h-4 rounded-full bg-[var(--ob-slot)]" />
@@ -105,7 +107,10 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                             </dl>
                             <p className="mb-0 mt-8 text-small text-muted-foreground">
                                 No software meets a regulation for you, and anyone selling you that promise is selling something they cannot deliver. You can check every line here on a running install. Whether it satisfies an obligation is for you and your counsel.{" "}
-                                <a href={RECORD_KEEPING_SOURCE} target="_blank" rel="noreferrer" className="link font-[620]">Read Article 12</a>.
+                                Read{" "}
+                                {articles.map((n, i) => (
+                                    <Fragment key={n}>{i > 0 && (i === articles.length - 1 ? " and " : ", ")}<a href={`${RECORD_KEEPING_SOURCE}${n}/`} target="_blank" rel="noreferrer" className="link font-[620]">Article {n}</a></Fragment>
+                                ))}.
                             </p>
                         </div>
                     </div>

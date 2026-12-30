@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import {
     AGENTS_CHECKED,
     CLAIMS_CHECKED,
-    RECORD_KEEPING_IN_FORCE,
+    RECORD_KEEPING_FROM,
     agentsYouBring,
     RECORD_KEEPING_SOURCE,
     countWord,
@@ -192,10 +192,15 @@ describe("what the page says about the regulation", () => {
 
     it("dates the obligation and links the article", () => {
         // A regulatory claim with no date is one nobody can check and one that
-        // silently rots. The date is the first thing a sceptical reader looks for.
-        expect(RECORD_KEEPING_IN_FORCE).toMatch(/2026/)
+        // silently rots: this one did, when Regulation (EU) 2026/1744 moved the
+        // logging rules for the systems of Annex III from August 2026.
+        expect(RECORD_KEEPING_FROM).toBe("2 December 2027")
+        expect(VIEW).toContain("It applies from {RECORD_KEEPING_FROM} to the AI systems listed as high-risk in the Act&apos;s Annex III")
+        // The date stands in one place, and nothing says the rules apply already.
+        expect(VIEW).not.toMatch(/December 2027|August 2026|full application|now asks/)
         expect(RECORD_KEEPING_SOURCE).toMatch(/^https:\/\//)
         expect(VIEW).toContain("RECORD_KEEPING_SOURCE")
+        for (const r of recordKeeping) expect([12, 21, 26], `"${r.asked}" names no article`).toContain(r.article)
     })
 
     it("answers each obligation with something checkable, not an adjective", () => {

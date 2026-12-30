@@ -213,13 +213,17 @@ export const agentsYouBring: AgentYouBring[] = [
 export const killQuestion = "If you stop paying tomorrow, what happens to your work?"
 
 /**
- * What the law now asks a deployer to keep, and what this produces against it.
+ * What the EU AI Act asks to be recorded of a high-risk system, and what this
+ * produces against it.
  *
- * WHY THIS IS ON THE COMPARISON PAGE. The market moved on 2 August 2026, when the
- * EU AI Act's record-keeping obligations came into full application. Until then
- * "our agents are audited" was a preference a buyer could weigh against price.
- * For a deployer of a high-risk system it is now an obligation with a number
- * attached, and the question on this page stopped being a matter of taste.
+ * WHEN AND FOR WHICH SYSTEMS. The logging rules (Articles 12, 21 and 26 of
+ * Regulation (EU) 2024/1689) stand in Chapter III, Sections 2 and 3. Article
+ * 113, as amended by Regulation (EU) 2026/1744, applies those sections to the
+ * systems listed in Annex III from the date below, and to the products of Annex
+ * I from 2 August 2028. They do not apply yet, so the page says the date and
+ * the systems and never tells a reader to hurry. The transparency duties of
+ * Article 50 are another matter: those have applied since 2 August 2026, and
+ * nothing here is about them.
  *
  * WHAT IT DOES NOT CLAIM, and the distinction is the whole reason it can be
  * written at all: compliance is a property of a deployment and its use case, not
@@ -228,31 +232,38 @@ export const killQuestion = "If you stop paying tomorrow, what happens to your w
  * minute. Whether that satisfies an obligation is for the reader and their
  * counsel, and the page says so.
  */
-export const RECORD_KEEPING_SOURCE = "https://artificialintelligenceact.eu/article/12/"
-export const RECORD_KEEPING_IN_FORCE = "2 August 2026"
+export const RECORD_KEEPING_SOURCE = "https://artificialintelligenceact.eu/article/"
+/** From when the rules apply to the systems of Annex III: the one place the date is written. */
+export const RECORD_KEEPING_FROM = "2 December 2027"
 
 export interface RecordKeepingRow {
-    /** What the obligation asks for, in the regulation's own terms. */
+    /** What the Act asks for, in plain words, and only what the article says. */
     asked: string
+    /** The article that asks it, linked under the rows. */
+    article: number
     /** What the product produces against it, stated so it can be checked. */
     produced: string
 }
 
 export const recordKeeping: RecordKeepingRow[] = [
     {
-        asked: "Automatically recorded logs of the system's operation, over its lifetime",
+        asked: "Events recorded automatically, for as long as the system is in use",
+        article: 12,
         produced: "Every agent tool call is written to the audit log before it runs. A failed write refuses the call.",
     },
     {
-        asked: "Traceability: the inputs, the outputs, and the decision points",
+        asked: "Enough in the record to trace how the system worked and where it may be a risk",
+        article: 12,
         produced: "Each row carries the agent, the tool, the human principal it acted for, the decision, and the reason for a refusal.",
     },
     {
-        asked: "Logs kept under the deployer's own control for at least six months",
+        asked: "Logs kept for at least six months by whoever runs the system, where the logs are in their hands",
+        article: 26,
         produced: "The log is a table on your server. The retention floor is 190 days and a shorter window is refused, not accepted quietly.",
     },
     {
-        asked: "A record an auditor can query and take away",
+        asked: "Access to the logs for an authority that asks for them with a reason",
+        article: 21,
         produced: "Export as JSON or CSV. Each row is tied to the one before it, so a gap or an edit shows. Anyone holding the file can check it in a browser, without the software that wrote it.",
     },
 ]
