@@ -112,7 +112,7 @@ export const installerAsks =
  */
 export const selfHostNeeds = [
   "An Ubuntu or Debian server with 4 GB of RAM and 40 GB of disk; the installer adds Docker if it's missing",
-  "No domain needed: it starts on a free address; add yours later",
+  "A public IP address, which rented servers usually come with. No domain needed: it starts on a free address; add yours later",
   "One command to install. It serves the web app too, so there is nothing else to deploy",
 ];
 
