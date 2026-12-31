@@ -4,11 +4,10 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { legalPages } from "./legalPages"
-import { endingPaysBack, finalRule, moneyBackAnswer, moneyBackDays, moneyBackPromise, termsWithException } from "./moneyBack"
-import { defaultPricing } from "./pricing"
 
 /**
- * Marketing copy may not promise a refund the refund policy does not give.
+ * There are no refunds, and there is no exception: no page, component or policy
+ * of the site speaks of one, or of money going back.
  *
  * WHY THIS EXISTS. It already went wrong. The landing page carried the line
  * "Instant license key · GST invoice · 30-day refund policy", with the last part
@@ -17,15 +16,12 @@ import { defaultPricing } from "./pricing"
  * contradicted by the page it links to, is the worst arrangement of those two
  * facts: it is the reason someone buys and the reason they are angry afterwards.
  *
- * THE POLICY IS THE SOURCE OF TRUTH, not a constant in this file. The test reads
- * the published refund policy and only enforces the ban when that policy actually
- * refuses refunds. If the business later offers a 30-day window, editing the
- * policy is what lifts this check, which is the correct order of operations:
- * the promise cannot precede the policy.
+ * The policies are read like every page, and the refund policy has to go on
+ * refusing: a policy that says less would leave the pages nothing to agree with.
  */
 
 /**
- * Where customer-facing copy lives. Admin screens describe refunds we issue manually.
+ * Where customer-facing copy lives. Admin screens describe a mistaken or double charge put right by hand.
  *
  * `lib` IS HERE BECAUSE ITS ABSENCE MADE THIS TEST DECORATIVE. The bullet points
  * under both plans on the checkout page, and the ones on the home page, are string
@@ -39,21 +35,27 @@ import { defaultPricing } from "./pricing"
  * hole in the shape of the thing it guards is worse than none, because it is
  * believed.
  */
-const COPY_ROOTS = ["app", "components/site", "content", "lib"]
+const COPY_ROOTS = ["app", "components", "content", "hooks", "lib"]
 
 /** Directories of internal tooling, which legitimately talk about refunding an order. */
 const NOT_MARKETING = ["components/admin", "app/admin"]
 
 /**
- * Claims of a refund window or guarantee. Deliberately about the SHAPE of a
- * promise rather than one sentence, so a reworded version is caught too.
+ * A refund window or guarantee, an exception to no refunds, and money going
+ * back. Deliberately about the SHAPE of a promise rather than one sentence, so
+ * a reworded version is caught too.
  */
 const REFUND_PROMISE = [
     /\b\d+[- ]day\s+(?:money[- ]back|refund)/i,
-    /\bmoney[- ]back\s+guarantee/i,
+    /money[-_ ]?back/i,
     /\brefund\s+guarantee/i,
     /\bfull\s+refund\b/i,
     /\brisk[- ]free\b/i,
+    /\b(?:we|you)(?:['’](?:ll|ve|re))?\s+(?:will\s+)?(?:process|give|issue|make|get|receive)\s+(?:a\s+|your\s+)?refunds?\b/i,
+    /\brefunds?\b[^.]{0,60}\b(?:exception|except|unless)\b|\bexception\b[^.]{0,60}\brefunds?\b/i,
+    /\bpayments are final,|\botherwise payments are final\b/i,
+    /\bsen(?:d|ds|t|ding)\s+(?:(?:it|all of it|everything|(?:your|the|all) money)\s+)?back\b/i,
+    /\b(?:money|payment|you paid)\b[^.]{0,40}\b(?:goes|go|going|went|gone|comes|sent|paid|given|returned)\s+back\b/i,
 ]
 
 /**
@@ -98,14 +100,7 @@ function policyRefusesRefunds(): boolean {
 }
 
 describe("refund claims in customer-facing copy", () => {
-    it("promises no refund window while the policy refuses refunds", () => {
-        if (!policyRefusesRefunds()) {
-            // The policy changed. Update this test deliberately alongside it
-            // rather than letting it pass silently on a stale assumption.
-            expect(legalPages["refund-policy"]).toBeDefined()
-            return
-        }
-
+    it("speaks of no refund, no exception and no money going back", () => {
         const offenders: string[] = []
         for (const root of COPY_ROOTS) {
             for (const file of walk(root)) {
@@ -120,34 +115,14 @@ describe("refund claims in customer-facing copy", () => {
 
         expect(
             offenders,
-            "customer-facing copy promises a refund the refund policy does not give. " +
-                "Either remove the claim, or change the policy first and then update this test.",
+            "the site speaks of a refund, of an exception to no refunds or of money going back. There are none: remove the words.",
         ).toEqual([])
-
-        // The policy's one exception is said from one file, which says nothing at 0 days.
-        const saying = [...COPY_ROOTS, "components/account", "components/ui"].flatMap((root) => walk(root))
-            .filter((f) => !f.startsWith("content/legal/") && /\bwe(?:'ve|’ve| have| will|'ll)? (?:send|sent) (?:back|all|everything|your money)\b/i.test(stripComments(readFileSync(f, "utf8"))))
-        expect([...new Set(saying)]).toEqual(["lib/moneyBack.ts"])
-        for (const p of [{}, { money_back_days: 0 }, { money_back_days: -7 }, { money_back_days: 2.5 }, { money_back_days: 7, cloud_configured: false }]) {
-            const days = moneyBackDays({ ...defaultPricing, cloud_configured: true, ...p })
-            expect([days, moneyBackPromise(days), moneyBackAnswer(days), termsWithException("Payments are final.", days), finalRule(days), endingPaysBack({ subscription_id: "s1", state: "failed" }, days)], JSON.stringify(p))
-                .toEqual([0, "", "", "Payments are final.", "Payments are final.", ""])
-        }
-        // Beside the pricing page's "no", it says what it is the exception to. With no days it only points to the policy, where Cloud is sold.
-        expect([moneyBackAnswer(0, true), moneyBackAnswer(0, false)]).toEqual([" There is one exception to no refunds, for OneCamp Cloud: it is in our refund policy.", ""])
-        expect(moneyBackAnswer(7, true)).toBe(moneyBackAnswer(7))
-        expect(moneyBackAnswer(7)).toBe(" There is one exception to no refunds, for OneCamp Cloud: if we can't give you a working server within 7 days of your payment, we send all of it back.")
     })
 
     it("still has a published refund policy to check against", () => {
         // Without this, deleting the policy would make the test above pass by
         // vacuum rather than by compliance.
         expect(legalPages["refund-policy"]?.bodyHtml ?? "").not.toBe("")
-        // Its one exception stands beside the refusal, never in place of it:
-        // the ban above goes on working, and the pages have words to point at.
-        const words = (legalPages["refund-policy"]?.bodyHtml ?? "").replace(/<[^>]+>/g, " ").replace(/’|&#39;/g, "'")
         expect(policyRefusesRefunds()).toBe(true)
-        expect(words).toContain("with one exception, for OneCamp Cloud")
-        expect(words).toMatch(/no working server within 7 days of your payment, we send back everything you paid/)
     })
 })

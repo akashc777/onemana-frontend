@@ -10,14 +10,11 @@ import { terminateConfirmed } from "@/lib/adminGaps";
 export function TerminateWorkspace({
   id,
   address,
-  moneyBack = "",
   onDone,
   startOpen = false,
 }: {
   id: string;
   address: string;
-  /** What happens to the customer's money, when it goes back (lib/moneyBack endingPaysBack). */
-  moneyBack?: string;
   onDone: (msg: string) => void;
   startOpen?: boolean;
 }) {
@@ -54,7 +51,6 @@ export function TerminateWorkspace({
         Erase <strong>{address}</strong> now? Everything in it is destroyed, and this cannot be undone. Type{" "}
         <strong>{address}</strong> to confirm.
       </p>
-      {moneyBack && <p className="font-medium text-foreground">{moneyBack}</p>}
       <input
         value={typed}
         onChange={(e) => setTyped(e.target.value)}

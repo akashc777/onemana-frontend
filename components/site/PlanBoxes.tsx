@@ -5,7 +5,6 @@ import { StockLine, StockNote, StockWaysOn } from "@/components/site/CloudStock"
 import { CloudChoice, type CloudOption } from "@/components/site/CloudChoice"
 import { CloudFrom } from "@/components/site/CloudPicker"
 import { MoneyRule } from "@/components/site/MoneyRule"
-import { finalRule, moneyBackDays } from "@/lib/moneyBack";
 import { Box } from "@/components/site/objects/parts"
 import { PlanPrice } from "@/components/site/PlanPrice"
 import { PricesFootnote } from "@/components/site/RegionalMoney"
@@ -90,7 +89,7 @@ export function PlanBoxes({ pricing }: { pricing: Pricing }) {
           </Box>
         </div>
         <div className="pb-14 pt-2">
-          <p className="m-0 text-[19px] font-[560] leading-7 text-foreground"><MoneyRule final={finalRule(moneyBackDays(pricing))} /></p>
+          <p className="m-0 text-[19px] font-[560] leading-7 text-foreground"><MoneyRule /></p>
           <p className="m-0 mt-1 text-small text-foreground"><PricesFootnote /></p>
         </div>
       </div>
@@ -138,7 +137,7 @@ export function SmallBoxes({ pricing, note }: { pricing: Pricing; note: string }
           )}
         </div>
         <p className="m-0 pb-14 text-body text-foreground">
-          {note} <MoneyRule final={finalRule(moneyBackDays(pricing))} /> <Link href="/pricing" className="au-link whitespace-nowrap">Compare every plan</Link>
+          {note} <MoneyRule /> <Link href="/pricing" className="au-link whitespace-nowrap">Compare every plan</Link>
         </p>
       </div>
     </section>

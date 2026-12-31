@@ -51,7 +51,7 @@ afterEach(async () => {
 })
 
 /** The checkout on Cloud at its fixed prices, with the store's answer about servers. */
-const stocked = (cloud_stock: CloudStock, money_back_days?: number) => mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_stock, money_back_days } })
+const stocked = (cloud_stock: CloudStock) => mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_stock } })
 
 async function mount(props: Partial<ComponentProps<typeof BuyCheckout>> = {}) {
   const host = document.createElement("div")
@@ -149,26 +149,15 @@ describe("the pay button's words", () => {
     expect([...page.querySelectorAll("form a")].filter((a) => a.textContent!.startsWith("Install it on your own server"))).toHaveLength(1)
     expect(page.querySelector(".pay-bar")!.className).not.toMatch(/\bshadow-e3\b/)
 
-    // The money goes back when no server comes: said under the server's line and by the button, only while the store promises it.
-    const promise = "If we can't give you a working server within 7 days of your payment, we send all of it back."
-    const words = async (can_buy: boolean, days?: number) => {
-      await act(async () => root!.unmount())
-      return (await stocked({ team: { state: can_buy ? "available" : "none", can_buy } }, days)).textContent!
+    // Payments are final: said on the plan's card and by the button, with or without a server, and with no condition.
+    const final = (words: string) => {
+      expect(words.split("Payments are final")).toHaveLength(3)
+      expect(words.split("Payments are final; we do not offer refunds.")).toHaveLength(2)
+      expect(words).not.toMatch(/payments are final,|otherwise payments|exception|money back/i)
     }
-    const on = await words(true, 7)
-    expect(on.split(promise)).toHaveLength(3)
-    expect(on).toContain(`${promise} You don't have to ask. Otherwise payments are final.`)
-    expect(on).toContain(`${promise} Otherwise payments are final; we do not offer refunds.`)
-    expect(on).not.toMatch(/Payments are final|one exception in our/)
-    // None to be had: nothing can be paid, so only the sentence by the button keeps it.
-    expect((await words(false, 7)).split(promise)).toHaveLength(2)
-    for (const days of [undefined, 0]) {
-      const off = await words(true, days)
-      expect(off).not.toMatch(/send all of it back|otherwise payments/i)
-      expect(off.split("Payments are final")).toHaveLength(3)
-      // The policy has its exception for Cloud whether or not the store says the days: the page points to it, and denies nothing.
-      expect(off.split("Payments are final, with the one exception in our refund policy.")).toHaveLength(3)
-      expect(off).not.toMatch(/do not offer refunds|within \d+ days/)
+    for (const can_buy of [true, false]) {
+      await act(async () => root!.unmount())
+      final((await stocked({ team: { state: can_buy ? "available" : "none", can_buy } })).textContent!)
     }
 
     // Cloud at a live price the store does not confirm: the button is off, as
@@ -177,10 +166,8 @@ describe("the pay button's words", () => {
     document.body.innerHTML = ""
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 502 })))
     const cloud_live = { on: true, read_at: "2026-12-25T06:00:00Z", stale: false, from_paise: 2200000, sizes: [{ code: "s30", people_to: 30, price_paise: 2200000, region_name: "Canada" }] }
-    const live = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live, money_back_days: 7 }, initialChoice: { people: 30, region: "any", period: "month" } })
-    // The money goes back here too when no server comes: said under the price and by the button.
-    expect(live.textContent!.split(promise)).toHaveLength(3)
-    expect(live.textContent).not.toContain("Payments are final")
+    const live = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live }, initialChoice: { people: 30, region: "any", period: "month" } })
+    final(live.textContent!)
     await act(async () => vi.waitFor(() => expect(live.textContent).toContain("The live price did not load. Nothing can be paid yet.")))
     expect(pay(live).disabled).toBe(true)
     // While nothing can be paid, neither the button nor the note names a sum.
@@ -192,9 +179,9 @@ describe("the pay button's words", () => {
     // reader over the fields.
     await act(async () => root?.unmount())
     document.body.innerHTML = ""
-    const none = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live: { ...cloud_live, from_paise: 0, sizes: [] }, money_back_days: 7 }, initialChoice: { people: 30, region: "any", period: "month" } })
+    const none = await mount({ initialPlan: "cloud", initialPricing: { ...defaultPricing, cloud_configured: true, cloud_live: { ...cloud_live, from_paise: 0, sizes: [] } }, initialChoice: { people: 30, region: "any", period: "month" } })
     expect(pay(none).disabled).toBe(true)
-    expect(none.textContent!.split(promise)).toHaveLength(2)
+    final(none.textContent!)
     expect(said(pay(none))).toBe("Subscribe")
     expect(none.querySelector(".pay-bar")!.className).not.toMatch(/\bsticky\b/)
 

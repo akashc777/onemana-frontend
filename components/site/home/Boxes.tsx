@@ -3,7 +3,6 @@ import Link from "next/link"
 import { ButtonLink } from "@/components/ui/Button"
 import { StockNote } from "@/components/site/CloudStock"
 import { MoneyRule } from "@/components/site/MoneyRule"
-import { finalRule, moneyBackDays } from "@/lib/moneyBack";
 import { PlanPrice } from "@/components/site/PlanPrice"
 import { PricesFootnote } from "@/components/site/RegionalMoney"
 import { TaxText } from "@/components/site/TaxText"
@@ -44,7 +43,7 @@ export function Boxes({ pricing }: { pricing: Pricing }) {
         ))}
       </div>
       <div className="hm-rule">
-        <p><MoneyRule final={finalRule(moneyBackDays(pricing))} /></p>
+        <p><MoneyRule /></p>
         <p className="hm-small"><PricesFootnote /> <Link href="/pricing">Compare every plan</Link></p>
       </div>
     </>
