@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { renderToString } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import FreePage from "@/app/free/page"
 import { AREAS } from "@/lib/areas"
@@ -17,8 +17,10 @@ describe("hues that follow a thing", () => {
     // Since v3.1 a plan is no area: its checks take the meaning colour for
     // "included" (success), its ground is neutral, and the areas it holds
     // show as one row of tiles in their own colours.
-    it("shows the free plan's areas on /free as drawers in their own paint, then the rest it includes, on no band", () => {
-        const html = renderToString(<FreePage />)
+    it("shows the free plan's areas on /free as drawers in their own paint, then the rest it includes, on no band", async () => {
+        vi.stubGlobal("fetch", () => Promise.reject(new Error("offline in tests")))
+        const html = renderToString(await FreePage())
+        vi.unstubAllGlobals()
         const list = html.slice(html.indexOf("What the free plan includes"))
         for (const a of AREAS) expect(list, a).toContain(`data-paint="${a}"`)
         for (const item of freeIncludes) expect(list.replace(/&#x27;/g, "'")).toContain(`<li>${item}</li>`)

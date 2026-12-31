@@ -78,7 +78,7 @@ async function pagesFor(region: Region): Promise<Record<string, string>> {
   const out: Record<string, string> = {}
   out.home = as(region, await HomePage())
   out.pricing = as(region, await PricingPage())
-  out.free = as(region, FreePage())
+  out.free = as(region, await FreePage())
   out.about = as(region, <AboutView />)
   for (const plan of ["lifetime", "cloud"] as const) {
     out[`buy-${plan}`] = renderToString(

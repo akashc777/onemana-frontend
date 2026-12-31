@@ -139,12 +139,29 @@ describe("the checkout a Cloud link opens", () => {
     expect(buy).toContain("initialPlan={planFromParams(one(searchParams.plan))}");
   });
 
-  it("is where the free page sends someone with no server", () => {
+  it("is where the free page sends someone with no server", async () => {
     // It linked to /buy, which opens on the lifetime licence: the visitor who
     // had just said they have no server was shown the self-hosted price.
     const free = readFileSync(join(__dirname, "..", "app/free/page.tsx"), "utf8");
     const line = free.slice(free.indexOf("No server?"), free.indexOf("runs it for you"));
     expect(line).toContain('cloudBuyHref("monthly")');
     expect(line).not.toContain('href="/buy"');
+
+    // Only while that checkout takes orders. While it doesn't, the page says
+    // so, and the demo and a rented server are the ways on.
+    const { default: FreePage } = await import("@/app/free/page");
+    const { renderToString } = await import("react-dom/server");
+    const page = async (can_buy: boolean) => {
+      const team = { state: can_buy ? "available" : "paused", can_buy, checked_at: new Date().toISOString() };
+      vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ data: { cloud_stock: { team, business: team } } })));
+      const html = renderToString(await FreePage());
+      vi.unstubAllGlobals();
+      return html;
+    };
+    expect(await page(true)).toContain('href="/buy?plan=cloud"');
+    const shut = await page(false);
+    expect(shut).not.toContain('href="/buy');
+    expect(shut).toContain("taking new orders at the moment");
+    expect(shut).toContain("Try the live demo");
   });
 });

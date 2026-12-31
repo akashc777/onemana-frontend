@@ -6,20 +6,40 @@ import { site } from "@/lib/site";
 import { FREE_SEATS, freeIncludes } from "@/lib/freePlan";
 import { selfHostNeeds } from "@/lib/content";
 import { cloudBuyHref } from "@/lib/paymentTerms";
-import { FreeCommand, FreeEmailKey } from "./FreeInstall";
+import { shut } from "@/lib/cloudStock";
+import { getPricing } from "@/lib/pricing";
+import { FreeInstall } from "./FreeInstall";
+
+export const revalidate = 300;
+
+/**
+ * For a reader with no server. Cloud is named as a way on only while it takes
+ * orders: this page sent people to a checkout that said no new orders were
+ * taken.
+ */
+function NoServer({ cloud }: { cloud: boolean }) {
+  const demo = <a href={site.demoStartUrl} target="_blank" rel="noreferrer" className="au-link">Try the live demo</a>;
+  return cloud ? (
+    <>No server? {demo} now, or <a href={cloudBuyHref("monthly")} className="au-link">OneCamp Cloud</a> runs it for you.</>
+  ) : (
+    <>No server? {demo} now, or rent a small Ubuntu server from any hosting company.</>
+  );
+}
 
 /**
  * The free plan, with the install command on the face of the page.
  *
- * Drawn on the server; the command's key button, the email form and the
+ * Drawn on the server; the command with its key, the email form and the
  * drawers are the client parts.
  */
-export default function FreePage() {
+export default async function FreePage() {
+  const cloud = !shut((await getPricing()).cloud_stock?.team);
+  const noServer = <NoServer cloud={cloud} />;
   return (
     <>
-      <PageTop title={`Free, for up to ${FREE_SEATS} people`} lead="Chat, docs, projects, calls and AI teammates on your own server. Paste one command into it. No email, no card." object={<KeyInBox />}>
+      <PageTop title={`Free, for up to ${FREE_SEATS} people`} lead="Chat, docs, projects, calls and AI teammates on your own server. One command installs it. No card." object={<KeyInBox />}>
         {/* THE COMMAND, ON THE FACE OF THE PAGE. */}
-        <FreeCommand />
+        <FreeInstall noServer={noServer} />
       </PageTop>
 
       {/* What it takes: three things, each plugged into its port. */}
@@ -35,11 +55,10 @@ export default function FreePage() {
             ))}
           </ul>
         </Box>
-        <p className="m-0 mt-9 text-body text-foreground">
-          No server? <a href={cloudBuyHref("monthly")} className="au-link">OneCamp Cloud</a> runs it for you.{" "}
-          <a href="/docs/installation" className="au-link">Read the install guide</a>
+        <p className="m-0 mt-9 max-w-[760px] text-body text-foreground">
+          Allow 10 to 20 minutes the first time. <a href="/docs/installation" className="au-link">Read the install guide</a>
         </p>
-        <FreeEmailKey />
+        <p className="m-0 mt-3 max-w-[760px] text-body text-foreground">{noServer}{!cloud && " OneCamp Cloud, where we run it for you, isn't taking new orders at the moment."}</p>
       </section>
 
       {/* What is in it: all seven drawers, to open. */}

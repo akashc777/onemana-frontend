@@ -3,6 +3,10 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
+import { createElement } from "react"
+import { renderToString } from "react-dom/server"
+
+import { FreeInstall } from "@/app/free/FreeInstall"
 import { installerAsks, selfHostNeeds, steps } from "@/lib/content"
 
 /**
@@ -46,6 +50,13 @@ describe("what a buyer is told before they pay", () => {
 
     it("shows the free page's visitor what they need before the form", () => {
         expect(freePage()).toContain("selfhostneeds")
+        // Without one the installer has no free address to give (choose_domain), and a machine at home ends there.
+        expect(selfHostNeeds.join(" ")).toContain("public IP address")
+        // How long it takes, as the installer and the home page say it.
+        expect(freePage()).toContain("10 to 20 minutes")
+        // The command can be copied from the first paint, and a phone's email form is read before it.
+        const html = renderToString(createElement(FreeInstall, { noServer: null }))
+        expect(html).toMatch(/fr-hand[\s\S]*Email me the command[\s\S]*aria-label="Copy the command"[\s\S]*your-key[\s\S]*fr-desk[\s\S]*>Copy the command</)
     })
 })
 
