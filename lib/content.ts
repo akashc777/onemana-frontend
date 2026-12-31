@@ -124,7 +124,7 @@ export const steps = [
   // second deploy to warn about, and saying there is one costs a buyer for
   // nothing. Kept in step with selfHostNeeds below and pinned by
   // installExpectation.test.ts.
-  { n: "1", title: "Run one command", body: `SSH into a server with 4 GB of RAM and run the installer. It asks for ${installerAsks}, then sets up Docker, SSL, the database and your team's web app.` },
+  { n: "1", title: "Run one command", body: `SSH into an Intel or AMD server with 4 GB of RAM and run the installer. It asks for ${installerAsks}, then sets up Docker, SSL, the database and your team's web app.` },
   { n: "2", title: "Invite your team", body: "Send email invites. With a licence, connect your company sign-in instead." },
   { n: "3", title: "Give the AI a job", body: "Connect a model, build an agent, and read its audit log." },
 ];
@@ -318,7 +318,7 @@ export const lifetimeBenefits = [
   "All modules incl. local AI and agents",
   "SSO, LDAP, SCIM and audit export: the company controls",
   "Commercial licence: no AGPL obligations",
-  "Runs on your own server",
+  "Runs on your own Intel or AMD server (x86-64)",
   "Free updates within your major version",
 ];
 

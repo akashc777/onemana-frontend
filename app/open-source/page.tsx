@@ -83,7 +83,7 @@ export default async function OpenSourcePage() {
           <Box paint="projects" className="h-full" front="sm:!p-9">
             <h3 className="ob-mid ob-h4">The official release</h3>
             <p className="m-0 mt-4 text-[17px] leading-[27px]">
-              One command on a server with 4 GB of RAM installs it, and one command updates it. It is free for up to {FREE_SEATS} people; a licence removes the limit and adds company sign-in.
+              One command on an Intel or AMD server with 4 GB of RAM installs it, and one command updates it. It is free for up to {FREE_SEATS} people; a licence removes the limit and adds company sign-in.
             </p>
             <p className="m-0 mt-5 flex flex-wrap gap-x-6 gap-y-2 text-body">
               <Link href="/free" className="au-link">Install free</Link>
