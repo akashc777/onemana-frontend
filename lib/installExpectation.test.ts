@@ -33,6 +33,9 @@ describe("what a buyer is told before they pay", () => {
     it("names the machine floor in the install steps and the needs list", () => {
         expect(steps[0].body).toContain("4 GB")
         expect(selfHostNeeds.join(" ")).toMatch(/4 GB of RAM and 40 GB of disk/)
+        // The program is built for x86-64 alone, and many of the cheapest rented servers are ARM.
+        expect(selfHostNeeds[0]).toContain("Intel or AMD processor (x86-64, not ARM)")
+        expect(freePage()).toContain("ubuntu server (intel or amd)")
         expect(receipt()).toContain("4 gb of ram")
     })
 

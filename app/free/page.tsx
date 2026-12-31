@@ -22,7 +22,7 @@ function NoServer({ cloud }: { cloud: boolean }) {
   return cloud ? (
     <>No server? {demo} now, or <a href={cloudBuyHref("monthly")} className="au-link">OneCamp Cloud</a> runs it for you.</>
   ) : (
-    <>No server? {demo} now, or rent a small Ubuntu server from any hosting company.</>
+    <>No server? {demo} now, or rent a small Ubuntu server (Intel or AMD) from any hosting company.</>
   );
 }
 
