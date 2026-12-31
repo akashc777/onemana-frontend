@@ -49,7 +49,7 @@ export function OrdersTable() {
   }
 
   async function refund(o: Order) {
-    if (!window.confirm(`Mark the order for ${o.email} as refunded? Do this after you've issued the refund (Razorpay, PayPal, or bank). The customer will be emailed a confirmation. This does not move money itself.`)) return;
+    if (!window.confirm(`Write down the refund for ${o.email}? This sends no money: make the refund in Razorpay's Dashboard first. We ask Razorpay whether it lists one, and then the customer gets an email that it's on its way.`)) return;
     setRefundingId(o.id);
     try {
       await adminApi.refundOrder(o.id);
