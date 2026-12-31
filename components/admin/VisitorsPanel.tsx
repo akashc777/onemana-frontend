@@ -259,17 +259,18 @@ export function VisitorsReport({ data }: { data: VisitStats }) {
         title="The free plan"
         total={freeFunnel[0]?.visitors ?? 0}
         totalLabel={`${freeFunnel[0]?.visitors ?? 0} opened the free plan`}
-        caption="Distinct visitors who opened /free, and who claimed a key, in this window."
+        caption="Distinct visitors who opened /free, and who took a key there by email or on the spot, in this window."
         empty="Nobody opened the free plan in this range."
-        stops={freeFunnel.slice(0, 2)}
+        stops={freeFunnel.slice(0, 3)}
       />
-      {/* Claimed from the demo's own prompt: those never open /free, so they
-          are counted beside the page's funnel, not as a share of it. */}
-      {freeFunnel[2] && (
-        <p className="mt-2 px-1 text-xs text-muted-foreground">
-          Claimed from the demo&apos;s prompt: <span className="font-medium text-foreground">{freeFunnel[2].visitors}</span>
+      {/* What follows the page counts something else (a key's command runs on
+          a server, which nothing connects to a browser): each stands by its own
+          name beside the page's funnel, not as a share of it. */}
+      {freeFunnel.slice(3).map((stop) => (
+        <p key={stop.step} className="mt-2 px-1 text-xs text-muted-foreground first-letter:uppercase">
+          {stop.step}: <span className="font-medium text-foreground">{stop.visitors}</span>
         </p>
-      )}
+      ))}
 
       {/* Devices */}
       <div className="mt-6 rounded-2xl border border-border bg-muted/30 p-5">

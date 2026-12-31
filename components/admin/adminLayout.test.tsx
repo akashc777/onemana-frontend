@@ -104,7 +104,12 @@ const STATS: VisitStats = {
     { step: "reached the buy page", visitors: 12 },
     { step: "opened the payment window", visitors: 0 },
   ],
-  free_funnel: [{ step: "opened the free plan", visitors: 13 }],
+  free_funnel: [
+    { step: "opened the free plan", visitors: 13 },
+    { step: "claimed a free key", visitors: 2 },
+    { step: "took the install command on the spot", visitors: 1 },
+    { step: "ran the install command (keys)", visitors: 4 },
+  ],
 }
 
 /** The opening tag and class list of each element whose class list has `token`. */
@@ -135,6 +140,9 @@ describe("the visitors report on a phone", FIRST_IMPORT, () => {
     expect(step![1]).not.toMatch(/(^|\s)w-\d/)
     const row = html.slice(0, step!.index).match(/<div class="([^"]*)"[^>]*>$/)
     expect(row?.[1]).toContain("grid-cols-[minmax(0,1fr)_minmax(5rem,auto)]")
+    // The free plan: every step under its own name, and one that counts keys with no share of the visitors.
+    expect(html).toContain(">took the install command on the spot</span>")
+    expect(html.replaceAll("<!-- -->", "")).toMatch(/<p class="[^"]*">ran the install command \(keys\): <span class="[^"]*">4<\/span><\/p>/)
   })
 
   it("the map sits in its own boundary", async () => {
