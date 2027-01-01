@@ -8,7 +8,7 @@ import { Cable } from "./drawings"
 const PORTS: { term: string; port: string; detail: string; href?: string; link?: string }[] = [
   { term: "Install", port: "net", detail: "One command on an Ubuntu or Debian server (Intel or AMD) with 4 GB of RAM. Allow 10 to 20 minutes the first time.", href: "/docs/installation", link: "Install guide" },
   { term: "Updates", port: "usb", detail: "One command. It refuses to start against a database it does not match." },
-  { term: "Backups", port: "bays", detail: "Scheduled at install, search included. Copy them somewhere else too." },
+  { term: "Backups", port: "bays", detail: "One command switches on a backup every night, search included. Uploaded files are copied only if you ask." },
   { term: "Company sign-in", port: "key", detail: "SAML, OIDC, LDAP and SCIM. These come with a licence." },
   { term: "Moving from Slack", port: "wide", detail: "There's an importer, and a bridge between channels. Slack apps, workflows and huddles stay behind." },
 ]
