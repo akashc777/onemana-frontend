@@ -11,6 +11,7 @@ import type { Pricing } from "@/lib/pricing";
 import { attemptAndRefusal } from "@/lib/recordExcerpt";
 import { site } from "@/lib/site";
 import { dayLabel, descriptionBlocks, taskCount, templateBySlug, templates, weeksLong } from "@/lib/templates";
+import { trueWords } from "@/lib/trueWords";
 
 /**
  * The cards of the pages in lib/og-pages.ts, in the one card system
@@ -117,8 +118,9 @@ export function drawPageCard(path: string, ctx: DrawContext): ReactElement | nul
     return <ShareCard title={`${site.name} vs ${a.rival.name}`} line={a.title} kind="Compare" path={path} piece={<Versus rival={a.rival.name} fact={leadClause(a.rival.billing)} paint={RIVAL_PAINT[a.slug] ?? "projects"} />} />;
   }
   if (head === "for" && slug) {
-    const a = audienceBySlug(slug);
-    if (!a) return null;
+    const listed = audienceBySlug(slug);
+    if (!listed) return null;
+    const a = trueWords(listed);
     return <ShareCard title={a.title} line={a.eyebrow} path={path} piece={<ListBox paint={AUDIENCE_PAINT[a.slug] ?? "chat"} heading={a.label} rows={a.points.slice(0, 3).map((p) => ({ text: p.title }))} done={3} />} />;
   }
   if (head === "templates" && slug) {

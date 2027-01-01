@@ -1,5 +1,6 @@
 import { alternatives } from "@/lib/alternatives";
 import { audiences } from "@/lib/audiences";
+import { trueWords } from "@/lib/trueWords";
 import { OG_IMAGE_VERSION } from "@/lib/og-card";
 import { templates } from "@/lib/templates";
 
@@ -27,7 +28,7 @@ export const CARD_PAGES: Record<string, string> = {
   "/refund-policy": "a dark box with the policy's mark and the day it was updated",
   "/taxes-on-services": "a dark box with a receipt mark and the day it was updated",
   "/account-ownership-policy": "a dark box with the policy's mark and the day it was updated",
-  ...Object.fromEntries(audiences.map((a) => [`/for/${a.slug}`, `a sheet for ${a.eyebrow.toLowerCase()}: ${a.points.slice(0, 3).map((p) => p.title).join("; ")}`])),
+  ...Object.fromEntries(audiences.map(trueWords).map((a) => [`/for/${a.slug}`, `a sheet for ${a.eyebrow.toLowerCase()}: ${a.points.slice(0, 3).map((p) => p.title).join("; ")}`])),
   ...Object.fromEntries(alternatives.map((a) => [`/alternatives/${a.slug}`, `OneCamp and ${a.rival?.name ?? a.label} side by side: how ${a.rival?.name ?? a.label} is billed, and OneCamp's free plan`])),
   ...Object.fromEntries(templates.map((t) => [`/templates/${t.id}`, `a sheet with the ${t.name.toLowerCase()} template's first tasks and their days`])),
 };
