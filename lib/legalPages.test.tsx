@@ -21,7 +21,7 @@ import { LegalPageView } from "@/components/site/LegalPageView";
  */
 const PINS: Record<string, { updated: string; words: string }> = {
   "privacy-policy": { updated: "2026-12-25", words: "f09c18f146e8" },
-  security: { updated: "2026-12-25", words: "1838c556c522" },
+  security: { updated: "2027-01-02", words: "6b908e374fa3" },
   "refund-policy": { updated: "2026-12-31", words: "ba704d7017ce" },
   "terms-of-service": { updated: "2026-12-31", words: "25a81f8eff46" },
   "taxes-on-services": { updated: "2026-10-15", words: "3ae2e71c30b3" },

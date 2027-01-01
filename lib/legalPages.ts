@@ -53,7 +53,7 @@ export const legalPages: Record<string, LegalPage> = {
   "taxes-on-services": legalPage("Tax and invoices", "", taxesOnServices, "2026-10-15"),
   "account-ownership-policy": legalPage("Account ownership policy", "", accountOwnershipPolicy, "2026-10-16"),
   // Not a policy: what we do and what we do not, each line read in the code first.
-  security: legalPage("Security", "Who can reach your data, what is backed up, and what we do not do.", security, "2026-12-25", "page"),
+  security: legalPage("Security", "Who can reach your data, what is backed up, and what we do not do.", security, "2027-01-02", "page"),
 };
 
 /** A legal page's tab title and canonical address: its own name, as its H1 says it. */
