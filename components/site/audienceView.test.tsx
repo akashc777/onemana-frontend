@@ -36,6 +36,9 @@ describe("the compliance page", () => {
 
     it("draws the record as the app draws it, never a screenshot, and prints two rows of it on paper", () => {
         expect(html).not.toMatch(/<img\b/)
+        // Taking personal data out is a setting, off at first: never said as what always happens.
+        expect(html).toContain("A setting takes email addresses")
+        expect(html).not.toMatch(/redacted before/)
         expect(html).toMatch(/role="img" aria-label="[^"]+"/)
         const card = html.slice(html.indexOf("What the record looks like"))
         expect(card).toMatch(/data-record="true" class="strip /)

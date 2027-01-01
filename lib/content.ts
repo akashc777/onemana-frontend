@@ -151,7 +151,7 @@ export function atLivePrices<T extends { a: string }>(f: T): T {
 export const faqs = [
   {
     q: "Where does the model run?",
-    a: "OneCamp ships no model. Connect OpenAI, Anthropic or any compatible endpoint with your key, or run Ollama on your own server (about 8 GB more memory). Local-only mode refuses cloud providers, and PII is redacted before anything leaves. Cloud runs one for you.",
+    a: "OneCamp ships no model. Connect OpenAI, Anthropic or any compatible endpoint with your key, or run Ollama on your own server (about 8 GB more memory). Local-only mode refuses cloud providers. With one, a setting takes email addresses, phone numbers and card numbers out before anything leaves. Cloud runs one for you.",
   },
   // Personal agents (ChatGPT, Claude, Grok Bot, Meta's Muse) now reach work tools
   // by signing in as the person, with everything the account can open. This is
