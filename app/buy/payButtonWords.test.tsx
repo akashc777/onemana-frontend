@@ -3,8 +3,9 @@ import { act, type ComponentProps } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+const went = vi.hoisted((): string[] => [])
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: () => {}, replace: () => {}, prefetch: () => {} }),
+  useRouter: () => ({ push: (to: string) => void went.push(to), replace: () => {}, prefetch: () => {} }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => "",
 }))
@@ -366,6 +367,40 @@ describe("the pay button's words", () => {
       }
       await act(async () => vi.waitFor(() => expect(paid.map((p) => p.quote_id)).toEqual([...refused, "q2"])))
       expect(quotes).toBe(2)
+    }
+
+    // Declined once, then paid in the same window: nothing may offer a second
+    // payment while the store is asked, however long it takes.
+    type Window = { handler: (r: object) => void; modal: { ondismiss: () => void } }
+    const on: Record<string, (r: object) => void> = {}
+    const opened: Window[] = []
+    vi.stubGlobal("Razorpay", vi.fn(function (options: Window) {
+      opened.push(options)
+      return { open: () => {}, on: (name: string, cb: (r: object) => void) => void (on[name] = cb) }
+    }))
+    await act(async () => root?.unmount())
+    const paying = await mount()
+    await type(paying.querySelector('input[type="email"]') as HTMLInputElement, "buyer@example.com")
+    vi.mocked(fetch).mockImplementation((url) =>
+      String(url).endsWith("/onecamp/checkout/order") ? Promise.resolve(new Response(JSON.stringify({ data: { amount: 1, currency: "INR" } }))) : new Promise(() => {}))
+    await submit(paying)
+    await act(async () => on["payment.failed"]({ error: { reason: "payment_failed" } }))
+    expect(paying.querySelector('[role="alert"]')).not.toBeNull()
+    expect(paying.textContent).not.toContain("Processing…")
+    vi.useFakeTimers()
+    try {
+      await act(async () => void opened[0].handler({ razorpay_order_id: "o" }))
+      await act(async () => opened[0].modal.ondismiss())
+      expect(paying.textContent).toContain("Processing…")
+      expect(paying.querySelector('[role="alert"]')).toBeNull()
+      await submit(paying)
+      expect(opened).toHaveLength(1)
+      expect(went).toEqual([])
+      await act(async () => vi.advanceTimersByTimeAsync(20_000))
+      expect(went).toEqual(["/buy/success?pending=1"])
+      expect(paying.textContent).toContain("Processing…")
+    } finally {
+      vi.useRealTimers()
     }
   })
 })

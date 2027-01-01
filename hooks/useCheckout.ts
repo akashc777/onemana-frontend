@@ -2,7 +2,7 @@
 
 import { trackEvent } from "@/lib/track";
 import { CHECKOUT_THEME } from "@/lib/razorpayCheckout";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cloudCheckoutDescription, LICENCE_CHECKOUT_DESCRIPTION } from "@/lib/paymentTerms";
 import { savePurchase } from "@/lib/purchaseHandoff";
@@ -17,6 +17,9 @@ import {
   QuoteExpired,
 } from "@/lib/api";
 import type { CloudQuote } from "@/lib/cloudPrice";
+
+/** How long the store is asked about a payment that was made; the receipt says the rest. */
+const PATIENCE = 20_000;
 
 interface RazorpaySuccess {
   razorpay_order_id: string;
@@ -72,6 +75,9 @@ export function useCheckout(): CheckoutController {
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
+  // Once the licence is paid nothing on this page takes money again: the
+  // window stays open after a declined try, so a payment can follow it.
+  const paid = useRef(false);
 
   // Razorpay's reason picks the sentence (lib/checkoutFailure), and is counted
   // as a code alone beside the plain checkout-failed the funnel reads.
@@ -85,6 +91,7 @@ export function useCheckout(): CheckoutController {
 
   const start = useCallback(
     async (input: CheckoutInput, contact?: string) => {
+      if (paid.current) return;
       setError("");
       if (typeof window === "undefined" || !window.Razorpay) {
         setError("Payment library is still loading. Please try again in a moment.");
@@ -103,6 +110,9 @@ export function useCheckout(): CheckoutController {
           prefill: { email: order.email, name: order.name, contact: contact ?? "" },
           theme: { color: CHECKOUT_THEME },
           handler: async (resp: unknown) => {
+            paid.current = true;
+            setBusy(true);
+            setError("");
             trackEvent("checkout-paid-lifetime");
             const r = resp as RazorpaySuccess;
             // The key and email go to the receipt through this tab, not its
@@ -110,11 +120,14 @@ export function useCheckout(): CheckoutController {
             let key: string | undefined;
             let pending = false;
             try {
-              const result = await verifyPayment({
-                razorpay_order_id: r.razorpay_order_id,
-                razorpay_payment_id: r.razorpay_payment_id,
-                razorpay_signature: r.razorpay_signature,
-              });
+              const result = await Promise.race([
+                verifyPayment({
+                  razorpay_order_id: r.razorpay_order_id,
+                  razorpay_payment_id: r.razorpay_payment_id,
+                  razorpay_signature: r.razorpay_signature,
+                }),
+                new Promise<never>((_, late) => setTimeout(late, PATIENCE)),
+              ]);
               key = result.license_key;
               pending = result.status === "pending";
             } catch {
@@ -123,7 +136,7 @@ export function useCheckout(): CheckoutController {
             savePurchase({ email: input.email, key, country: input.country });
             router.push(pending ? "/buy/success?pending=1" : "/buy/success");
           },
-          modal: { ondismiss: () => { trackEvent("checkout-closed"); setBusy(false); } },
+          modal: { ondismiss: () => { trackEvent("checkout-closed"); if (!paid.current) setBusy(false); } },
         });
         rzp.on("payment.failed", (resp: unknown) => failed(resp));
         rzp.open();
