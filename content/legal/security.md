@@ -69,7 +69,7 @@ Deleting something hides it at first. Messages and tasks stay in the database, a
 
 ### AI
 
-Setting up a Cloud workspace also starts an AI model on that workspace’s server. OneCamp sends text to an outside AI company only if an admin connects one. An admin can also block every outside AI address, and the block is checked each time a connection opens.
+Setting up a Cloud workspace also starts an AI model on that workspace’s server. OneCamp sends text to an outside AI company only if an admin connects one, or lets people connect their own assistants. An admin can also block every outside AI address OneCamp would call, and the block is checked each time a connection opens.
 
 ### Report a weakness
 

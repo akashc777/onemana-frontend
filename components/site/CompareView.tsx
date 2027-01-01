@@ -85,7 +85,7 @@ export function CompareView({ pricing }: { pricing: Pricing }) {
                     </ul>
                 </Box>
                 <p className="mt-12 max-w-[720px] text-body text-foreground">
-                    Each joins as a named agent acting for a person: it reaches no further than that person can, and stops when you pause it. OneCamp is one licence for{" "}
+                    An admin allows outside agents first. Each then joins as a named agent acting for a person: it reaches no further than that person can, and stops when you pause it. OneCamp is one licence for{" "}
                     {PEOPLE.licence.toLowerCase()}, so an agent is never another seat. Checked {AGENTS_CHECKED}.
                 </p>
             </Section>

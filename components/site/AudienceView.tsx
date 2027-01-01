@@ -43,13 +43,6 @@ function sceneFor(a: Audience): AudienceSceneKind {
 
 /** What each point is about, as the drawer it is in. */
 const POINT_AREA: Record<string, Area> = { chat: "chat", tasks: "projects", board: "projects", calendar: "calendar", docs: "docs", table: "tables", automation: "tables", teams: "calls" };
-/** What the app does once an admin turns it on is said as a setting: taking personal data out is off at first. */
-const said = (body: string) =>
-  body.replace(
-    "Personal data is redacted before anything leaves.",
-    "A setting takes email addresses, phone numbers and card numbers out before anything goes to a cloud model.",
-  );
-
 /** The points the app has a phone screen for, so the screen says it. */
 const POINT_SCENE: Record<string, AudienceSceneKind> = { tasks: "tasks", board: "tasks", calendar: "calendar", docs: "docs", chat: "chat", ai: "agents", audit: "agents" };
 
@@ -116,7 +109,7 @@ export function AudienceView({ a, pricing }: { a: Audience; pricing: Pricing }) 
             return (
               <div key={p.title} data-paint={paint[i]} className={`au-tile ob-paint ${i === 0 ? "au-first" : ""} ${i === shown ? "au-seen" : ""}`}>
                 <h2 className={i === 0 ? "ob-big" : "ob-mid"}>{p.title}</h2>
-                <p>{said(p.body)}</p>
+                <p>{p.body}</p>
                 {i === shown && screen && (
                   <div className="au-glass">
                     <Scene w={screen.w} h={screen.h} label={screen.label}>

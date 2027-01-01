@@ -61,7 +61,7 @@ export const rivals: Rival[] = [
         what: "Open-source everything-app: tracker, docs, chat, virtual office. The original project is frozen; development continues in a community fork",
         billing: "Free to self-host (EPL-2.0), from the community-maintained fork",
         agents: "Pricing page lists AI as TBD on every tier",
-        theyWin: "Far more users, first-class GitHub issue sync, and no licence gate at all",
+        theyWin: "Far more users, and no licence gate at all",
         source: "https://huly.io/pricing",
         openSource: true,
         // The pricing page still lists cloud tiers; the repository's README is
@@ -95,7 +95,7 @@ export const rivals: Rival[] = [
         what: "Block's open-source workspace where people and agents share channels",
         billing: "Free and open source (Apache 2.0); Block's hosted version is free in early beta",
         agents: "Agents join as members with their own keys, permissions and signed actions",
-        theyWin: "Free, backed by Block, with agent identities that sign their own work and ready harnesses for Goose, Codex and Claude Code",
+        theyWin: "Free, backed by Block, with ready harnesses for Goose, Codex and Claude Code",
         source: "https://block.xyz/inside/introducing-buzz-where-humans-and-agents-work-together",
         openSource: true,
     },
@@ -249,12 +249,12 @@ export const recordKeeping: RecordKeepingRow[] = [
     {
         asked: "Events recorded automatically, for as long as the system is in use",
         article: 12,
-        produced: "Every agent tool call is written to the audit log before it runs. A failed write refuses the call.",
+        produced: "Every change an agent makes is written down before it happens. A failed write refuses it.",
     },
     {
         asked: "Enough in the record to trace how the system worked and where it may be a risk",
         article: 12,
-        produced: "Each row carries the agent, the tool, the human principal it acted for, the decision, and the reason for a refusal.",
+        produced: "Each call of an outside agent is a row with the agent, the tool, the person it acted for, the decision, and the reason for a refusal. A run of OneCamp's own agents is one row, and the run keeps its steps.",
     },
     {
         asked: "Logs kept for at least six months by whoever runs the system, where the logs are in their hands",
@@ -264,7 +264,7 @@ export const recordKeeping: RecordKeepingRow[] = [
     {
         asked: "Access to the logs for an authority that asks for them with a reason",
         article: 21,
-        produced: "Export as JSON or CSV. Each row is tied to the one before it, so a gap or an edit shows. Anyone holding the file can check it in a browser, without the software that wrote it.",
+        produced: "With a licence, export as JSON or CSV. Each row is tied to the one before it. Anyone holding the JSON file can check in a browser that no row was changed, without the software that wrote it.",
     },
 ]
 
@@ -285,7 +285,7 @@ export const cancels = [
     { tool: "Asana or Trello", surface: "Tasks, boards, and sprints" },
     { tool: "Airtable", surface: "Tables with typed columns, formulas, linked records, rollups and views" },
     { tool: "Miro", surface: "Whiteboards" },
-    { tool: "Otter or a per-minute transcriber", surface: "Meeting transcription, on your server" },
+    { tool: "Otter or a per-minute transcriber", surface: "Meeting transcription, on your server once you switch it on" },
 ]
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]

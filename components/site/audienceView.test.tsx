@@ -6,6 +6,7 @@ import { alternativeBySlug } from "@/lib/alternatives"
 import { audienceBySlug } from "@/lib/audiences"
 import { PLAN } from "@/lib/plans"
 import { defaultPricing } from "@/lib/pricing"
+import { TRUE_WORDS, trueWords } from "@/lib/trueWords"
 
 /**
  * The /for and /alternatives pages: each point a painted tile, what the rival
@@ -32,13 +33,22 @@ describe("an alternatives page", () => {
 })
 
 describe("the compliance page", () => {
-    const html = renderToString(<AudienceView a={audienceBySlug("compliance")!} pricing={defaultPricing} />)
+    const html = renderToString(<AudienceView a={trueWords(audienceBySlug("compliance")!)} pricing={defaultPricing} />)
 
     it("draws the record as the app draws it, never a screenshot, and prints two rows of it on paper", () => {
         expect(html).not.toMatch(/<img\b/)
-        // Taking personal data out is a setting, off at first: never said as what always happens.
+        // What a page's list says too much of is said as it is, and each pair still finds its sentence there.
         expect(html).toContain("A setting takes email addresses")
-        expect(html).not.toMatch(/redacted before/)
+        expect(html).toContain("If it cannot be written down, it does not happen.")
+        for (const [slug, pairs] of Object.entries(TRUE_WORDS)) {
+            const page = audienceBySlug(slug) ?? alternativeBySlug(slug)!
+            const [listed, shown] = [page, trueWords(page)].map((p) => JSON.stringify(p))
+            for (const [was, is] of pairs) {
+                expect(listed, slug).toContain(JSON.stringify(was).slice(1, -1))
+                expect(shown.replaceAll(is || "\0", ""), slug).not.toContain(JSON.stringify(was).slice(1, -1))
+            }
+            expect(shown, slug).not.toContain('""')
+        }
         expect(html).toMatch(/role="img" aria-label="[^"]+"/)
         const card = html.slice(html.indexOf("What the record looks like"))
         expect(card).toMatch(/data-record="true" class="strip /)

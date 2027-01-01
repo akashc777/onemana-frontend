@@ -162,7 +162,7 @@ export const faqs = [
   //   disconnect ends it at once  business/MCPServer/oauth Disconnect
   {
     q: "Can the assistant I already use work in OneCamp?",
-    a: "Yes. Connect ChatGPT, Claude, Grok Bot or any MCP client by URL and approve it once. It acts as you and never more. It can't delete anything until you give it that tool, you can see every call it made, and disconnecting stops it at once.",
+    a: "Yes, once an admin allows outside agents. Connect ChatGPT, Claude, Grok Bot or any MCP client by URL and approve it once. It acts as you and never more. It can't delete anything until you give it that tool, you can see its latest calls and an admin all of them, and disconnecting stops it at once.",
   },
   {
     q: "Do you support SSO and SCIM?",
